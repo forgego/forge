@@ -14,7 +14,9 @@ Forge generates SQL migrations from your models. It uses Go's Abstract Syntax Tr
 
 ```bash
 # Generate a migration from model changes (writes nothing if nothing changed)
-forge makemigrations <name> --auto
+# For multi-package apps, pass the root models directory (e.g. --models ./app)
+# so tables from sibling packages are not treated as dropped.
+forge makemigrations <name> --auto --models ./app
 
 # Preview, then apply pending migrations
 forge migrate up --dry-run
