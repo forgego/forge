@@ -212,19 +212,14 @@ export function useListActions({
   const handleExportChange = async (format: "csv" | "json") => {
     setExporting(true);
     try {
-      const filteredParams = Object.entries(activeFilters).reduce(
-        (acc, [key, value]) => {
-          if (
+      const filteredParams: Record<string, any> = Object.fromEntries(
+        Object.entries(activeFilters).filter(
+          ([key, value]) =>
             isSafeKey(key) &&
             value !== "" &&
             value !== null &&
             value !== undefined
-          ) {
-            acc[key] = value;
-          }
-          return acc;
-        },
-        {} as Record<string, any>
+        )
       );
       const { blob, filename } = await adminAPI.downloadExport(
         modelName,

@@ -52,12 +52,12 @@ function parseUrlState(): ParsedUrlState {
   const rawPageSize = sp.get("page_size");
   const parsedPageSize = rawPageSize ? Number(rawPageSize) : null;
 
-  const activeFilters: Record<string, any> = {};
-  sp.forEach((value, key) => {
-    if (!RESERVED_PARAMS.has(key) && isSafeKey(key) && value !== "") {
-      activeFilters[key] = value;
-    }
-  });
+  const activeFilters: Record<string, any> = Object.fromEntries(
+    Array.from(sp.entries()).filter(
+      ([key, value]) =>
+        !RESERVED_PARAMS.has(key) && isSafeKey(key) && value !== ""
+    )
+  );
 
   return {
     openId: sp.get("open") || null,
