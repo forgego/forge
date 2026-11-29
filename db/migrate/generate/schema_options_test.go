@@ -282,3 +282,40 @@ func TestAlterColumnReadBack(t *testing.T) {
 		t.Errorf("expected Default='draft' after SET DEFAULT, got %#v", titleField.Default)
 	}
 }
+
+func TestDBIndexUsesDBColumn(t *testing.T) {
+	defs := []*generator.ModelDefinition{
+		{
+			Name: "OptionsModel",
+			Meta: generator.MetaDefinition{TableName: "options_models"},
+			Fields: []generator.FieldDefinition{
+				{Name: "id", Type: "Int64Field", PrimaryKey: true},
+				{
+					Name: "custom_col",
+					Type: "StringField",
+					Options: map[string]interface{}{
+						"db_index":  true,
+						"db_column": "custom_column_name",
+					},
+				},
+			},
+		},
+	}
+
+	changes, err := generate.NewDetector().DetectChanges(defs, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	builder, err := sql.NewSQLBuilder(core.DriverPostgreSQL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	upSQL, err := builder.BuildUpSQL(changes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `CREATE INDEX IF NOT EXISTS idx_options_models_custom_column_name ON options_models ("custom_column_name");`
+	if !strings.Contains(upSQL, want) {
+		t.Fatalf("expected index on db_column %q, got:\n%s", want, upSQL)
+	}
+}

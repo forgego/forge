@@ -703,8 +703,12 @@ func effectiveIndexes(tableName string, def *generator.ModelDefinition) []genera
 		if !dbIdx {
 			continue
 		}
-		name := fmt.Sprintf("idx_%s_%s", tableName, field.Name)
-		sig := indexSignature([]string{field.Name}, false)
+		colName := field.Name
+		if dbCol, ok := field.Options["db_column"].(string); ok && dbCol != "" {
+			colName = dbCol
+		}
+		name := fmt.Sprintf("idx_%s_%s", tableName, colName)
+		sig := indexSignature([]string{colName}, false)
 		if seenNames[name] || seenSigs[sig] {
 			continue
 		}
@@ -712,7 +716,7 @@ func effectiveIndexes(tableName string, def *generator.ModelDefinition) []genera
 		seenSigs[sig] = true
 		indexes = append(indexes, generator.IndexDefinition{
 			Name:   name,
-			Fields: []string{field.Name},
+			Fields: []string{colName},
 			Unique: false,
 		})
 	}
