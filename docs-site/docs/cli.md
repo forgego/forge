@@ -17,7 +17,7 @@ forge version
 
 | Command | Description | Key Flags |
 |---|---|---|
-| `forge new <name>` | Scaffold a new Forge project | `--database` (`postgres`/`sqlite`), `--template` (`simple`/`full`), `--docker` |
+| `forge new <name>` | Scaffold a new Forge project | `--database` (`postgres`/`sqlite`), `--template` (`simple`/`advanced`), `--docker` |
 | `forge add app <name>` | Add `app/<name>/` (`models.go`, `admin.go`, `api.go`) | `--example` |
 | `forge add model <name>` | Add a model to an app | `--app <name>` |
 | `forge add api <name>` | Add an API ViewSet/serializer file | `--app <name>` |
@@ -57,13 +57,15 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 | `forge migrate baseline [--adopt]` | Record a baseline migration version |
 | `forge migrate squash` | Registered command; returns `NotImplemented` |
 
+> **Multi-package projects:** Pass the package directory containing your models (e.g., `--models ./app/blog`), or `--models ./app` only when models live directly in that package. Passing a single subpackage when other apps already have migrations causes `makemigrations` to emit `DROP TABLE` for sibling tables.
+
 ## Server, Admin & Development
 
 | Command | Description |
 |---|---|
 | `forge runserver` | Run `cmd/server/main.go` |
 | `forge createsuperuser` | Create an admin/superuser account |
-| `forge check` | Validate project configuration |
+| `forge check` | Run `go vet` and optional Go linters (`--staticcheck`, `--golangci-lint`) |
 | `forge test` | Run project Go tests |
 | `forge shell` | Minimal command loop (`help`, `history`, `clear`, `models`, `dbinfo`) |
 | `forge version` | Print CLI version |
