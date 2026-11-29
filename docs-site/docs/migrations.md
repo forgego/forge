@@ -52,6 +52,12 @@ forge migrate recover --clean --version <version>
    `schema_migrations` (`version`, `dirty`) and the SHA-256 of each applied up and down file
    in `forge_migration_checksums`.
 
+> **Multi-package projects:** pass the root models directory to `--models`, for example
+> `forge makemigrations add_status --auto --models ./app`. Pointing `--models` at a single
+> subpackage makes `makemigrations` see only that package's models, so it can emit
+> `DROP TABLE` statements for tables belonging to sibling packages. The flag defaults to
+> `./models`.
+
 `makemigrations --auto` warns for each generated operation that deletes data.
 Before applying, `migrate up` checks every pending migration for `DROP TABLE`,
 `DROP COLUMN`, `TRUNCATE`, `DELETE FROM`, `DROP SCHEMA`, and `DROP DATABASE`.
