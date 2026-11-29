@@ -12,7 +12,7 @@ This guide covers everything you need to install and set up Forge for developmen
 
 ### Go Version
 
-Forge requires Go 1.26.10 or higher (Go 1.26.10+ or 1.27.3+ are tested in CI). Check your version:
+Forge requires Go 1.26.10 or higher (Go 1.26.10+ or 1.27.4+ are tested in CI). Check your version:
 
 ```bash
 go version

@@ -45,4 +45,12 @@ forge migrate recover --verify
 
 ## Version-Specific Notes
 
-See the [Changelog](/docs/changelog/) for breaking changes and release-specific migration steps (including upgrading from `v0.1.1` to `v0.2.x`).
+### Upgrading from `v0.1.x` to `v0.2.0`
+
+- **Go toolchain:** Forge `v0.2.0` requires Go `1.26.10+` (`1.26.10` and `1.27.4` are tested in CI).
+- **Framework stores:** `server.stores` is removed; framework state always lives in the database. Pass `server.WithDatabase(database)` to `server.NewServer` and run `forge migrate up`.
+- **Production defaults:** `app.debug` now defaults to `false`, `/info` is off unless `server.info_endpoint: true`, and `server.trusted_proxies` must list your reverse proxy.
+- **Codegen & models:** Run `forge generate --models ./app/<app> --output ./app/<app>` (plus `--api` if used) so models embed `<Model>Generated` and generated viewsets pick up `RejectUnknownRequestFields`.
+- **Migrations:** `makemigrations` now emits indexes for `DBIndex()`, unique indexes for `Meta.UniqueTogether`, and join tables for `ManyToManyField` (skipping synthesis when an explicit `Through` model exists).
+
+See the [Changelog](/docs/changelog/) for the full `v0.1.1 -> v0.2.0` checklist and breaking-change details.

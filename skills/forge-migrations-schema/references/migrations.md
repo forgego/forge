@@ -8,9 +8,10 @@ Forge's migration engine (`db/migrate/` and `db/migrations.go`) compares your Go
 forge makemigrations <name> --auto --models ./app/blog
 ```
 
-1. Scans `--models` (defaults to `./models` if `--models` is omitted; pass `./app/<name>` for `forge new` projects).
+1. Scans `--models` (defaults to `./models` if `--models` is omitted; pass `./app/<name>` for single-app `forge new` projects, or `./app` only when models live directly in that package — `codegen.ASTParser.ParseDirectory` reads one directory non-recursively, so pass a package directory).
 2. Reconstructs prior schema state from `migrations/*_*.up.sql` (`db/migrate/state/loader.go`).
-3. Emits driver-specific SQL (`db/migrate/sql/postgres.go` or `sqlite.go`) into `migrations/<version>_<name>.up.sql` and `.down.sql`.
+3. Derives effective indexes from `Meta.Indexes`, field `schema.DBIndex()` (honoring `schema.DBColumn`), and `Meta.UniqueTogether`, plus join tables for `schema.ManyToManyField` (using `schema.Through(...)` or `<source>_<rel>`, unless an explicit `Through` model already exists).
+4. Emits driver-specific SQL (`db/migrate/sql/postgres.go` or `sqlite.go`) into `migrations/<version>_<name>.up.sql` and `.down.sql` (including reversible `DropIndex` down SQL when index metadata is present).
 
 Note: `--verbose` on `makemigrations` is reserved for future output; use `forge migrate show --verbose` or `forge migrate lint --verbose` to inspect state-loader diagnostics.
 

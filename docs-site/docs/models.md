@@ -140,7 +140,7 @@ schema.StringField("title",
     schema.DBDefault("'Untitled'"),        // Database-level SQL default expression
     schema.DBCollation("en_US.utf8"),       // Collation for collation-sensitive sorting
     schema.DBComment("Public headline"),   // Table column comment
-    schema.DBIndex(),                      // Metadata only; use Meta.Indexes for a migration index
+    schema.DBIndex(),                      // Creates idx_<table>_<column> in migrations
 )
 ```
 
@@ -219,7 +219,7 @@ columns you name.
 
 ## Relationships & Cascade Behaviors
 
-Forge generates foreign-key constraints for `ForeignKeyField` and `OneToOneField`. `ManyToManyField` describes a relation, but migration generation does not create its through table; create that table manually:
+Forge generates foreign-key constraints for `ForeignKeyField` and `OneToOneField`, and `makemigrations` automatically synthesizes join tables for `ManyToManyField` (using `schema.Through(...)` when specified, or `<source_table>_<rel_name>` otherwise, unless an explicit `Through` model already exists):
 
 ```go
 func (Order) Relations() []schema.Relation {
@@ -322,9 +322,9 @@ Supported forms:
   either `CHECK` with a `Condition` or `UNIQUE` with `Fields`.
 - **Hooks:** `schema.NewModelHooks().With...(...)`.
 
-Generation reads the following forms without warning, but `makemigrations` does not
-apply them yet: `DBIndex()` (use `Meta.Indexes`), `UniqueTogether` (use a `UNIQUE`
-constraint), and `ManyToManyField` (no join table is created). `MaxLength` controls
+`makemigrations` automatically creates indexes for `DBIndex()`, unique indexes for
+`UniqueTogether`, and join tables for `ManyToManyField` (unless an explicit
+`Through` model is already defined). `MaxLength` controls
 `VARCHAR(n)` for a `StringField` column. `schema.ChoicesOpts(...)` is still an
 unsupported helper call and produces a diagnostic. Arbitrary metadata expressions
 also produce diagnostics; automatic migration generation refuses any reported

@@ -40,8 +40,9 @@ schema.ManyToManyField("tags", "Tag", schema.Through("post_tags"),
     schema.RelatedName("posts"))
 ```
 
-Create `post_tags` in a manual migration; migration generation does not create
-the through table from this declaration.
+`makemigrations` synthesizes the `post_tags` join table automatically (with
+foreign keys and composite unique index) unless you define an explicit `post_tags`
+model.
 
 ---
 
