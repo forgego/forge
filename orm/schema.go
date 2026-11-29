@@ -17,6 +17,7 @@ type ModelSchema struct {
 	Relations  []RelationInfo
 	Indexes    []IndexInfo
 	PrimaryKey string
+	OrderBy    []string
 	ModelType  reflect.Type
 }
 
@@ -159,10 +160,13 @@ func BuildModelSchema(schemaInstance schema.Schema) (*ModelSchema, error) {
 	ms.ModelType = instanceValue.Type()
 	ms.ModelName = ms.ModelType.Name()
 
-	// Get table name from meta if available
+	// Get table name and default ordering from meta if available
 	meta := schemaInstance.Meta()
 	if meta.TableName != "" {
 		ms.TableName = meta.TableName
+	}
+	if len(meta.OrderBy) > 0 {
+		ms.OrderBy = append([]string(nil), meta.OrderBy...)
 	}
 
 	// Build fields from schema
@@ -533,7 +537,7 @@ func getDefaultLookupsForType(fieldType reflect.Type) []string {
 	// In practice, this would check the actual reflect.Type
 	switch fieldType.Kind() {
 	case reflect.String:
-		return []string{"exact", "in", "contains", "icontains", "startswith", "endswith"}
+		return []string{"exact", "in", "contains", "icontains", "startswith", "istartswith", "endswith", "iendswith"}
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
 		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
 		reflect.Float32, reflect.Float64:

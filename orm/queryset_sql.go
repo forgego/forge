@@ -7,7 +7,7 @@ import (
 
 // hasAnyPathJoins checks if any path joins exist across annotations, where conditions, or order by.
 func (qs *BaseQuerySet[T]) hasAnyPathJoins() bool {
-	if len(qs.annotations) == 0 && len(qs.conditions) == 0 && len(qs.excludes) == 0 && len(qs.orderBy) == 0 {
+	if len(qs.annotations) == 0 && len(qs.conditions) == 0 && len(qs.excludes) == 0 && len(qs.effectiveOrderBy()) == 0 {
 		return false
 	}
 	probeBuilder := qs.newSQLBuilder()
@@ -46,9 +46,13 @@ func (qs *BaseQuerySet[T]) buildSQL() (string, []interface{}, error) {
 	var annotationMulti bool
 	builder.SetJoinResolver(qs.createJoinResolver(&annotationJoins, annotationSeen, &annotationMulti))
 
-	selectClause := qs.buildSelectClause(builder, hasPathJoins)
 	if qs.err != nil {
 		return "", nil, qs.err
+	}
+
+	selectClause, selectErr := qs.buildSelectClauseWithErr(builder, hasPathJoins)
+	if selectErr != nil {
+		return "", nil, selectErr
 	}
 
 	// Build WHERE clause with resolver W
@@ -153,7 +157,48 @@ func (qs *BaseQuerySet[T]) pkSubquery(joins []string, where string) string {
 
 // buildSelectClause builds the SELECT clause
 func (qs *BaseQuerySet[T]) buildSelectClause(builder *SQLBuilder, hasPathJoins bool) string {
+	selectClause, err := qs.buildSelectClauseWithErr(builder, hasPathJoins)
+	if err != nil && qs.err == nil {
+		qs.err = err
+	}
+	return selectClause
+}
+
+func (qs *BaseQuerySet[T]) resolveModelColumn(name string) (string, error) {
+	if qs.schema == nil {
+		return name, nil
+	}
+	field := qs.schema.GetField(name)
+	if field == nil {
+		target := qs.table
+		if target == "" {
+			target = qs.schema.TableName
+		}
+		return "", fmt.Errorf("field %s not found on %s", name, target)
+	}
+	if field.DBColumn != "" {
+		return field.DBColumn, nil
+	}
+	return field.Name, nil
+}
+
+func (qs *BaseQuerySet[T]) resolveDeferredColumns() (map[string]bool, error) {
+	deferred := make(map[string]bool, len(qs.deferFields))
+	for _, name := range qs.deferFields {
+		col, err := qs.resolveModelColumn(name)
+		if err != nil {
+			return nil, err
+		}
+		deferred[col] = true
+	}
+	return deferred, nil
+}
+
+// buildSelectClauseWithErr builds the SELECT clause and returns any resolution error
+// without mutating the queryset.
+func (qs *BaseQuerySet[T]) buildSelectClauseWithErr(builder *SQLBuilder, hasPathJoins bool) (string, error) {
 	var fields []string
+	var selectErr error
 
 	if len(qs.selectFields) > 0 {
 		for _, field := range qs.selectFields {
@@ -165,10 +210,47 @@ func (qs *BaseQuerySet[T]) buildSelectClause(builder *SQLBuilder, hasPathJoins b
 		}
 	} else if len(qs.onlyFields) > 0 {
 		for _, field := range qs.onlyFields {
-			if hasPathJoins && !strings.Contains(field, ".") {
-				fields = append(fields, EscapeIdentifier(qs.table)+"."+EscapeIdentifier(field))
+			col := field
+			if !strings.Contains(field, ".") {
+				resolved, err := qs.resolveModelColumn(field)
+				if err != nil {
+					return "", err
+				}
+				col = resolved
+			}
+			if hasPathJoins && !strings.Contains(col, ".") {
+				fields = append(fields, EscapeIdentifier(qs.table)+"."+EscapeIdentifier(col))
 			} else {
-				fields = append(fields, EscapeIdentifier(field))
+				fields = append(fields, EscapeIdentifier(col))
+			}
+		}
+	} else if len(qs.deferFields) > 0 {
+		deferredCols, err := qs.resolveDeferredColumns()
+		if err != nil {
+			return "", err
+		}
+		if qs.schema != nil && len(qs.schema.Fields) > 0 {
+			for _, f := range qs.schema.Fields {
+				col := f.DBColumn
+				if col == "" {
+					col = f.Name
+				}
+				isPK := f.PrimaryKey || (qs.schema.PrimaryKey != "" && col == qs.schema.PrimaryKey)
+				if !isPK && deferredCols[col] {
+					continue
+				}
+				if hasPathJoins && !strings.Contains(col, ".") {
+					fields = append(fields, EscapeIdentifier(qs.table)+"."+EscapeIdentifier(col))
+				} else {
+					fields = append(fields, EscapeIdentifier(col))
+				}
+			}
+		}
+		if len(fields) == 0 {
+			if hasPathJoins {
+				fields = []string{EscapeIdentifier(qs.table) + ".*"}
+			} else {
+				fields = []string{"*"}
 			}
 		}
 	} else {
@@ -187,14 +269,14 @@ func (qs *BaseQuerySet[T]) buildSelectClause(builder *SQLBuilder, hasPathJoins b
 				expr = newQueryExprAdapter(ann.Expr)
 			}
 			if err := expr.Resolve(qs.schema); err != nil {
-				if qs.err == nil {
-					qs.err = err
+				if selectErr == nil {
+					selectErr = err
 				}
 				continue
 			}
 			annSQL, _, err := expr.ToSQL(builder)
-			if err != nil && qs.err == nil {
-				qs.err = err
+			if err != nil && selectErr == nil {
+				selectErr = err
 			}
 			alias := EscapeIdentifier(ann.Name)
 			fields = append(fields, fmt.Sprintf("%s AS %s", annSQL, alias))
@@ -231,7 +313,7 @@ func (qs *BaseQuerySet[T]) buildSelectClause(builder *SQLBuilder, hasPathJoins b
 		}
 	}
 
-	return selectClause
+	return selectClause, selectErr
 }
 
 // buildWhereClause builds the WHERE clause.
@@ -269,13 +351,20 @@ func (qs *BaseQuerySet[T]) buildWhereClause(builder *SQLBuilder) (string, []inte
 
 // buildOrderByClause builds the ORDER BY clause
 func (qs *BaseQuerySet[T]) buildOrderByClause(builder *SQLBuilder) (string, error) {
-	if len(qs.orderBy) == 0 {
+	orderBy := qs.effectiveOrderBy()
+	if len(orderBy) == 0 {
 		return "", nil
 	}
 
 	var parts []string
-	for _, field := range qs.orderBy {
-		escaped := EscapeIdentifier(field.Field)
+	for _, field := range orderBy {
+		colName := field.Field
+		if !strings.Contains(colName, "__") && qs.schema != nil {
+			if fi := qs.schema.GetField(colName); fi != nil && fi.DBColumn != "" {
+				colName = fi.DBColumn
+			}
+		}
+		escaped := EscapeIdentifier(colName)
 		if builder != nil && strings.Contains(field.Field, "__") {
 			resolved, err := builder.resolveColumn(field.Field)
 			if err != nil {
