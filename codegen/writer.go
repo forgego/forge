@@ -100,6 +100,12 @@ func schemaFieldExpression(field FieldDefinition) string {
 	} else {
 		options = append(options, "schema.Optional()")
 	}
+	if maxLength, ok := field.Options["max_length"].(int); ok && maxLength > 0 {
+		options = append(options, fmt.Sprintf("schema.MaxLength(%d)", maxLength))
+	}
+	if minLength, ok := field.Options["min_length"].(int); ok && minLength > 0 {
+		options = append(options, fmt.Sprintf("schema.MinLength(%d)", minLength))
+	}
 	if optionBool(field.Options, "unique") {
 		options = append(options, "schema.Unique()")
 	}
@@ -126,12 +132,6 @@ func schemaFieldExpression(field FieldDefinition) string {
 	}
 	if dbTablespace, ok := field.Options["db_tablespace"].(string); ok && dbTablespace != "" {
 		options = append(options, "schema.DBTablespace("+strconv.Quote(dbTablespace)+")")
-	}
-	if maxLength, ok := field.Options["max_length"].(int); ok && maxLength > 0 {
-		options = append(options, fmt.Sprintf("schema.MaxLength(%d)", maxLength))
-	}
-	if minLength, ok := field.Options["min_length"].(int); ok && minLength > 0 {
-		options = append(options, fmt.Sprintf("schema.MinLength(%d)", minLength))
 	}
 	if minVal, ok := optionFloat(field.Options, "min_value"); ok {
 		options = append(options, "schema.MinValue("+strconv.FormatFloat(minVal, 'g', -1, 64)+")")
