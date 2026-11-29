@@ -18,6 +18,8 @@ import type {
   ErrorResponse,
   MetadataResponse,
   HistoryResponse,
+  ActivityParams,
+  ActivityResponse,
   SavedView,
   SavedViewRequest,
 } from "./types";
@@ -131,6 +133,11 @@ export class AdminAPIClient {
     id: string | number
   ): Promise<HistoryResponse> {
     const response = await this.client.get(`/${model}/${id}/history`);
+    return response.data;
+  }
+
+  async getActivity(params?: ActivityParams): Promise<ActivityResponse> {
+    const response = await this.client.get("/activity", { params });
     return response.data;
   }
 

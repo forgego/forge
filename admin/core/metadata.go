@@ -18,7 +18,10 @@ type Metadata struct {
 	VerboseNamePlural string                `json:"verbose_name_plural"`
 	Description       string                `json:"description,omitempty"`
 	Icon              string                `json:"icon,omitempty"`
-	Fields            []FieldMetadata       `json:"fields"`
+	Fields []FieldMetadata `json:"fields"`
+	// Fieldsets reflects the static Config.Fieldsets; GetFieldsets is a
+	// per-object hook not reflected in metadata.
+	Fieldsets         []FieldsetMetadata    `json:"fieldsets,omitempty"`
 	Relations         []RelationMetadata    `json:"relations,omitempty"`
 	Permissions       PermissionMetadata    `json:"permissions"`
 	Actions           []ActionMetadata      `json:"actions"`
@@ -59,6 +62,14 @@ type FieldMetadata struct {
 	Multiple        bool        `json:"multiple,omitempty"`     // For file uploads
 	AllowCreate     bool        `json:"allow_create,omitempty"` // For relations
 	UploadSupported *bool       `json:"upload_supported,omitempty"`
+}
+
+// FieldsetMetadata represents metadata for a form fieldset
+type FieldsetMetadata struct {
+	Name        string   `json:"name"`
+	Fields      []string `json:"fields"`
+	Collapsed   bool     `json:"collapsed,omitempty"`
+	Description string   `json:"description,omitempty"`
 }
 
 // Choice represents a choice for a field

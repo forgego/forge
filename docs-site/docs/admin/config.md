@@ -44,6 +44,19 @@ Use generated field references such as `models.ProductFieldsInstance.Name` when 
 | `Ordering` | `[]admin.Field` | Default sort paths |
 | `ListPerPage` | `int` | Page size |
 | `ReadOnlyFields` | `[]string` | Non-editable form fields |
+| `Fieldsets` | `[]admin.Fieldset[T]` | Grouped form sections |
 | `Actions` | `[]admin.Action[T]` | Bulk actions |
 
 `HasAddPermission` takes `(context.Context, *admin.Admin[T], interface{})`. `HasViewPermission`, `HasChangePermission`, and `HasDeletePermission` additionally take `*T`. Dashboard layout is configured separately with `core.SetDashboard`.
+
+## Fieldsets in Metadata
+
+Model metadata (`GET /api/meta/{model}`) includes a `fieldsets` array built from the static `Config.Fieldsets` slice. Each entry has `name`, `fields`, and optional `collapsed` and `description` properties.
+
+- Per-object `GetFieldsets` hooks are not reflected in model metadata.
+- Hidden, excluded, operation-only, and unknown fields are stripped from each fieldset.
+- Fieldsets whose fields are all excluded are omitted from the response.
+
+## Site Configuration Endpoint
+
+`GET /api/config` (under the admin mount prefix) returns the site `title` (defaults to `"Forge Admin"`) and `version` (resolved from the `github.com/forgego/forge` module version in Go build info, or `"dev"` when unavailable or unset), along with the current user, registered plugins, environment, and configured dashboard layout.

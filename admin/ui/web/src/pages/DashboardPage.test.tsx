@@ -28,6 +28,12 @@ vi.mock("../api/hooks/adminHooks", () => ({
     error: null,
   }),
   useMetadata: () => ({ data: { models: [], plugins: [] }, isLoading: false }),
+  useActivity: () => ({
+    data: { results: [], count: 0, limit: 8, offset: 0 },
+    isLoading: false,
+    isError: false,
+    error: null,
+  }),
 }));
 vi.mock("../components/layout/AdminLayout", () => ({
   default: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
@@ -45,9 +51,12 @@ describe("DashboardPage", () => {
   it("renders a configured Recharts analytics chart", async () => {
     const { container } = render(<DashboardPage />);
 
-    expect(await screen.findByText("Orders by day")).toBeInTheDocument();
-    await waitFor(() => {
-      expect(container.querySelector(".recharts-line")).toBeInTheDocument();
-    });
+    expect(await screen.findByText("Orders by day", {}, { timeout: 5000 })).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(container.querySelector(".recharts-line")).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
   });
 });

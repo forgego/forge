@@ -21,9 +21,10 @@ export interface FieldRendererProps {
   value: any;
   onChange: (val: any) => void;
   relation?: any;
-  mode: "create" | "edit";
+  mode: "create" | "edit" | "detail";
   overrideKey?: string;
   metadata?: any;
+  readOnly?: boolean;
 }
 
 export interface InlineFieldRendererProps {

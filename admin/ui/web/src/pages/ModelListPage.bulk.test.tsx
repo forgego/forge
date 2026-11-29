@@ -75,6 +75,7 @@ function renderPage() {
 describe("ModelListPage bulk action feedback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/warehouses");
   });
 
   it("reports each skipped record when an action partially succeeds", async () => {
@@ -153,7 +154,7 @@ describe("ModelListPage bulk action feedback", () => {
     await waitFor(() => expect(action).toBeDisabled());
     expect(action.querySelector("svg.animate-spin")).toBeInTheDocument();
     finish({ success: true, affected: 1, message: "activated" });
-    await waitFor(() => expect(action.querySelector("svg.animate-spin")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("bulk-toolbar")).not.toBeInTheDocument());
   });
 
   it("shows a success toast after an action completes", async () => {
@@ -164,7 +165,7 @@ describe("ModelListPage bulk action feedback", () => {
     await waitFor(() => expect(toastMock).toHaveBeenCalledWith({
       title: "Success", description: "Warehouse activated",
     }));
-    expect(screen.getByText("Select rows to enable bulk actions")).toBeInTheDocument();
+    expect(screen.queryByTestId("bulk-toolbar")).not.toBeInTheDocument();
   });
 
   it("retains selected rows after an action request fails", async () => {

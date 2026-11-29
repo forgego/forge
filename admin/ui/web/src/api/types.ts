@@ -85,6 +85,13 @@ export interface PaginationConfig {
   max_page_size: number;
 }
 
+export interface FieldsetMetadata {
+  name: string;
+  fields: string[];
+  collapsed?: boolean;
+  description?: string;
+}
+
 export interface Metadata {
   contract_version?: number;
   name: string;
@@ -93,6 +100,7 @@ export interface Metadata {
   description?: string;
   icon?: string;
   fields: FieldMetadata[];
+  fieldsets?: FieldsetMetadata[];
   relations?: RelationMetadata[];
   permissions: PermissionMetadata;
   actions: ActionMetadata[];
@@ -226,6 +234,19 @@ export interface HistoryEntry {
 
 export interface HistoryResponse {
   entries: HistoryEntry[];
+}
+
+export interface ActivityParams {
+  limit?: number;
+  offset?: number;
+  model?: string;
+}
+
+export interface ActivityResponse {
+  results: HistoryEntry[];
+  count: number;
+  limit: number;
+  offset: number;
 }
 
 export interface SavedView {

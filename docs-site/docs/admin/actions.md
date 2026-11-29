@@ -54,3 +54,38 @@ database history store and custom managers implementing
 `core.TransactionalHistoryManager` join that transaction. Legacy custom history
 managers still compile and are called inside the model transaction, but their
 separate writes cannot be rolled back if the database transaction later fails.
+
+## Change Diff Format
+
+Update history entries record only changed, non-hidden fields in `change_stats`
+as a JSON map of old and new values:
+
+```json
+{
+  "price": { "old": 1999, "new": 2499 },
+  "status": { "old": "draft", "new": "published" }
+}
+```
+
+Older entries that stored a flat field map (`{"field": value}`) remain supported
+for display and continue to have hidden fields stripped on read.
+
+## Global Activity Endpoint
+
+`GET <admin api>/activity` returns recent audit log entries across models
+(authentication required).
+
+| Query Param | Default | Rules |
+| :--- | :--- | :--- |
+| `limit` | `50` | Integer `1`–`200`; invalid values return HTTP 400 (`invalid_limit`). |
+| `offset` | `0` | Integer `>= 0`; invalid values return HTTP 400 (`invalid_offset`). |
+| `model` | *(none)* | Optional model name filter. |
+
+The response is a JSON object with `results`, `count`, `limit`, and `offset`.
+Only entries for models the caller has module and view permission to access are
+returned, and hidden or excluded fields are stripped from each entry's
+`change_stats`. When no history manager is configured, the endpoint returns an
+empty list.
+
+**Window limitation:** The built-in history store queries at most the 1000 most
+recent log entries, so `count` and offset/limit paging cover only that window.

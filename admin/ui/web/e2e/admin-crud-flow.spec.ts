@@ -67,7 +67,7 @@ test.describe('Admin CRUD Flow', () => {
     await page.click('[data-testid="bulk-action-activate"]');
     await expect(page.getByTestId('bulk-action-dialog')).toBeVisible();
     await page.getByTestId('bulk-action-dialog-confirm').click();
-    await expect(page.getByTestId('bulk-toolbar')).toContainText(/Select rows/);
+    await expect(page.getByTestId('bulk-toolbar')).toHaveCount(0);
 
     // 6) Filter: inactive only hides the active row, then reset shows it.
     await page.click('[data-testid="filter-button"]');

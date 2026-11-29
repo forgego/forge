@@ -1,37 +1,54 @@
-import { useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { adminAPI } from '../api/client';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { Loader2, Eye, EyeOff, Database, ShieldCheck, Zap } from 'lucide-react';
+import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { adminAPI } from "../api/client";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+
+function resolveSiteTitle(): string {
+  if (typeof document !== "undefined") {
+    const metaTitle = document
+      .querySelector('meta[name="forge-site-title"]')
+      ?.getAttribute("content")
+      ?.trim();
+    if (metaTitle) return metaTitle;
+  }
+  return "Forge Admin";
+}
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const siteTitle = resolveSiteTitle();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
       const response = await adminAPI.login({ username, password });
-      localStorage.setItem('admin_token', response.token);
-      navigate({ to: '/' });
-    } catch (err: any) {
-      const status = err.response?.status;
-      const data = err.response?.data;
+      localStorage.setItem("admin_token", response.token);
+      navigate({ to: "/" });
+    } catch (err: unknown) {
+      const errObj = err as {
+        response?: {
+          status?: number;
+          data?: { error?: { message?: string }; message?: string };
+        };
+      };
+      const status = errObj.response?.status;
+      const data = errObj.response?.data;
       const message =
         data?.error?.message ||
         data?.message ||
         (status === 503
-          ? 'Admin login is not configured on the server.'
-          : 'Invalid username or password');
+          ? "Admin login is not configured on the server."
+          : "Invalid username or password");
       setError(message);
     } finally {
       setLoading(false);
@@ -39,121 +56,169 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background px-4 py-10">
-      <Card className="w-full max-w-3xl overflow-hidden shadow-lg md:grid md:grid-cols-2 p-0">
-        {/* Brand panel */}
-        <div className="relative hidden md:flex flex-col justify-between overflow-hidden bg-surface-sunken p-8 text-foreground dark:bg-primary/[0.12] dark:text-foreground dark:border-r dark:border-border">
+    <div className="grid min-h-screen grid-cols-1 bg-surface-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      {/* Left form column */}
+      <main className="mx-auto flex w-full max-w-[420px] flex-col justify-center gap-6 px-6 py-10">
+        <div className="flex items-center gap-2.5">
           <div
             aria-hidden
-            className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-primary/30 blur-3xl"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-primary/20 blur-3xl"
-          />
-          <div className="relative flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground text-lg font-bold shadow-lg">
-              F
-            </div>
-            <span className="text-lg font-bold tracking-tight">Forge Admin</span>
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-sm bg-foreground"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4 fill-none stroke-primary"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 20V6l7-3 7 3v14M5 11h14M9 20v-5h6v5" />
+            </svg>
           </div>
-          <div className="relative space-y-5">
-            <p className="text-xl font-semibold leading-snug tracking-tight">
-              Every model, record and audit trail — one quiet console.
-            </p>
-            <ul className="space-y-3 text-body text-muted-foreground">
-              <li className="flex items-start gap-2.5">
-                <Database className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
-                Schema-driven CRUD with search, filters and bulk actions
-              </li>
-              <li className="flex items-start gap-2.5">
-                <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
-                Deny-by-default permissions and immutable audit history
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Zap className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
-                Command palette, keyboard shortcuts and saved views
-              </li>
-            </ul>
+          <div className="min-w-0 leading-tight">
+            <span className="block truncate font-display text-ui font-bold text-foreground">
+              {siteTitle}
+            </span>
+            <span className="block font-mono text-meta text-subtle-foreground">
+              admin
+            </span>
           </div>
-          <p className="relative text-xs text-muted-foreground">
-            Type-safe Go backend · React admin UI
+        </div>
+
+        <div className="space-y-1.5">
+          <h1 className="font-display text-display text-foreground">Sign in</h1>
+          <p className="text-body text-muted-foreground">
+            Use your staff account to access the admin console.
           </p>
         </div>
 
-        {/* Form */}
-        <div className="p-6 sm:p-8">
-          <div className="md:hidden mx-auto mb-4 w-11 h-11 rounded-xl bg-primary flex items-center justify-center text-primary-foreground text-xl font-bold">
-            F
+        <form onSubmit={handleLogin} className="grid gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="username"
+              className="text-body font-medium text-foreground"
+            >
+              Username
+            </label>
+            <Input
+              id="username"
+              data-testid="username-input"
+              type="text"
+              placeholder="admin"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              required
+            />
           </div>
-          <CardHeader className="space-y-1.5 p-0 mb-6">
-            <CardTitle className="text-2xl font-bold tracking-tight">Welcome back</CardTitle>
-            <CardDescription>
-              Sign in to access the admin dashboard
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-2">
-                <label htmlFor="username" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                  Username
-                </label>
-                <Input
-                  id="username"
-                  data-testid="username-input"
-                  type="text"
-                  placeholder="admin"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  autoComplete="username"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="password" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                  Password
-                </label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    data-testid="password-input"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="current-password"
-                    className="pr-10"
-                    required
-                  />
-                  <button
-                    type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-              {error && (
-                <div role="alert" aria-live="assertive" className="text-sm text-destructive font-medium rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2">
-                  {error}
-                </div>
-              )}
-              <Button type="submit" data-testid="login-button" className="w-full h-10" disabled={loading}>
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Signing in...
-                  </>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="password"
+              className="text-body font-medium text-foreground"
+            >
+              Password
+            </label>
+            <div className="relative">
+              <Input
+                id="password"
+                data-testid="password-input"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                className="pr-10"
+                required
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-subtle-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden />
                 ) : (
-                  'Sign In'
+                  <Eye className="h-4 w-4" aria-hidden />
                 )}
-              </Button>
-            </form>
-          </CardContent>
-        </div>
-      </Card>
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="rounded border border-danger/30 bg-danger-surface px-3 py-2 text-body font-medium text-danger"
+            >
+              {error}
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            data-testid="login-button"
+            className="h-10 w-full"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                Signing in...
+              </>
+            ) : (
+              "Sign in"
+            )}
+          </Button>
+        </form>
+      </main>
+
+      {/* Quiet right brand panel */}
+      <aside
+        aria-label="Admin overview"
+        className="relative hidden items-end overflow-hidden border-l border-border bg-nav p-10 md:flex"
+      >
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full text-border-strong"
+        >
+          <defs>
+            <pattern
+              id="login-grid-dots"
+              width="28"
+              height="28"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="14" cy="14" r="1" fill="currentColor" />
+            </pattern>
+            <pattern
+              id="login-grid-accent"
+              width="112"
+              height="112"
+              patternUnits="userSpaceOnUse"
+            >
+              <rect
+                x="53"
+                y="53"
+                width="6"
+                height="6"
+                rx="1"
+                className="fill-primary/25"
+              />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#login-grid-dots)" />
+          <rect width="100%" height="100%" fill="url(#login-grid-accent)" />
+        </svg>
+
+        <blockquote className="relative m-0 max-w-[42ch] font-display text-lead font-medium leading-snug text-foreground">
+          Every model you register shows up here with list, search, filters,
+          forms and history.
+          <span className="mt-2.5 block font-mono text-meta font-normal text-subtle-foreground">
+            forge admin
+          </span>
+        </blockquote>
+      </aside>
     </div>
   );
 }

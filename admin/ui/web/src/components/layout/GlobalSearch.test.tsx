@@ -1,6 +1,9 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { GlobalSearch } from "./GlobalSearch";
+import { useRecentsStore } from "../../store/recents";
+import { useThemeStore } from "../../store/themeStore";
+import { DENSITY_STORAGE_KEY } from "./DensityToggle";
 
 const navigateMock = vi.hoisted(() => vi.fn());
 const globalSearchMock = vi.hoisted(() => vi.fn());
@@ -28,7 +31,7 @@ const models = [
     verbose_name: "Order",
     verbose_name_plural: "Orders",
     count: 5,
-    permissions: { view: true, add: true, change: true, delete: true },
+    permissions: { view: true, add: false, change: true, delete: true },
   },
 ];
 
@@ -36,6 +39,10 @@ describe("GlobalSearch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
+    localStorage.clear();
+    document.documentElement.removeAttribute("data-density");
+    useRecentsStore.setState({ recents: [] });
+    useThemeStore.setState({ theme: "light", resolvedTheme: "light" });
     globalSearchMock.mockResolvedValue({ results: [] });
   });
 
@@ -43,7 +50,7 @@ describe("GlobalSearch", () => {
     vi.useRealTimers();
   });
 
-  it("opens the palette and lists models", () => {
+  it("opens the palette and lists models, pages, and permission-aware actions", () => {
     render(<GlobalSearch models={models as any} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
@@ -54,6 +61,12 @@ describe("GlobalSearch", () => {
     expect(screen.getByTestId("global-search-input")).toBeInTheDocument();
     expect(screen.getByText("Products")).toBeInTheDocument();
     expect(screen.getByText("Orders")).toBeInTheDocument();
+    expect(screen.getByText("Dashboard")).toBeInTheDocument();
+    expect(screen.getByText("Activity")).toBeInTheDocument();
+    expect(screen.getByText("Schema")).toBeInTheDocument();
+    // Only Product has add permission
+    expect(screen.getByText("New Product")).toBeInTheDocument();
+    expect(screen.queryByText("New Order")).not.toBeInTheDocument();
   });
 
   it("opens the command palette with Ctrl+K and closes it with Escape", () => {
@@ -67,15 +80,58 @@ describe("GlobalSearch", () => {
     expect(screen.queryByRole("dialog", { name: "Global search" })).not.toBeInTheDocument();
   });
 
-  it("filters the model list as the user types", () => {
+  it("opens with '/' when focus is not in an input", () => {
+    render(
+      <div>
+        <input data-testid="other-input" />
+        <GlobalSearch models={models as any} />
+      </div>
+    );
+
+    const otherInput = screen.getByTestId("other-input");
+    fireEvent.keyDown(otherInput, { key: "/" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(screen.getByRole("dialog", { name: "Global search" })).toBeInTheDocument();
+  });
+
+  it("filters the model list as the user types and navigates on Enter", () => {
     render(<GlobalSearch models={models as any} />);
-    fireEvent.click(screen.getByTestId("global-search-trigger"));
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
 
     fireEvent.change(screen.getByTestId("global-search-input"), {
       target: { value: "ord" },
     });
     expect(screen.queryByText("Products")).not.toBeInTheDocument();
     expect(screen.getByText("Orders")).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByTestId("global-search-input"), {
+      key: "Enter",
+    });
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: "/$model",
+      params: { model: "orders" },
+    });
+    expect(useRecentsStore.getState().recents[0]?.path).toBe("/orders");
+  });
+
+  it("shows recent items when query is empty and hides them while filtering", () => {
+    useRecentsStore.getState().addRecent({
+      path: "/products/42/view",
+      label: "Field jacket",
+      subtitle: "Products",
+    });
+
+    render(<GlobalSearch models={models as any} />);
+    fireEvent.click(screen.getByTestId("global-search-trigger"));
+    expect(screen.getByText("Recent")).toBeInTheDocument();
+    expect(screen.getByText("Field jacket")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("global-search-input"), {
+      target: { value: "ord" },
+    });
+    expect(screen.queryByText("Field jacket")).not.toBeInTheDocument();
   });
 
   it("shows record results from the API and navigates with Enter", async () => {
@@ -108,6 +164,24 @@ describe("GlobalSearch", () => {
     expect(navigateMock).toHaveBeenCalledWith({ to: "/products/7/view" });
   });
 
+  it("executes density, theme, and logout actions from the palette", () => {
+    const onLogout = vi.fn();
+    render(<GlobalSearch models={models as any} onLogout={onLogout} />);
+
+    fireEvent.click(screen.getByTestId("global-search-trigger"));
+    fireEvent.click(screen.getByText("Switch to compact density"));
+    expect(document.documentElement.getAttribute("data-density")).toBe("compact");
+    expect(localStorage.getItem(DENSITY_STORAGE_KEY)).toBe("compact");
+
+    fireEvent.click(screen.getByTestId("global-search-trigger"));
+    fireEvent.click(screen.getByText("Switch to dark theme"));
+    expect(useThemeStore.getState().theme).toBe("dark");
+
+    fireEvent.click(screen.getByTestId("global-search-trigger"));
+    fireEvent.click(screen.getByText("Log out"));
+    expect(onLogout).toHaveBeenCalledTimes(1);
+  });
+
   it("closes on Escape", () => {
     render(<GlobalSearch models={models as any} />);
     fireEvent.click(screen.getByTestId("global-search-trigger"));
@@ -117,5 +191,64 @@ describe("GlobalSearch", () => {
       key: "Escape",
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("reopens with Ctrl+K after selecting a model with Enter", () => {
+    render(<GlobalSearch models={models as any} />);
+
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Global search" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("global-search-input"), {
+      target: { value: "ord" },
+    });
+    fireEvent.keyDown(screen.getByTestId("global-search-input"), {
+      key: "Enter",
+    });
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: "/$model",
+      params: { model: "orders" },
+    });
+    expect(screen.queryByRole("dialog", { name: "Global search" })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Global search" })).toBeInTheDocument();
+  });
+
+  it("queues Ctrl+K during layout unmount/remount navigation and opens when remounted", () => {
+    const { unmount } = render(<GlobalSearch models={models as any} />);
+
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    fireEvent.change(screen.getByTestId("global-search-input"), {
+      target: { value: "ord" },
+    });
+    fireEvent.keyDown(screen.getByTestId("global-search-input"), {
+      key: "Enter",
+    });
+    unmount();
+
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+
+    render(<GlobalSearch models={models as any} />);
+    expect(screen.getByRole("dialog", { name: "Global search" })).toBeInTheDocument();
+  });
+
+  it("shows Ctrl K on non-Mac platforms and ⌘K on Mac", () => {
+    const platformSpy = vi.spyOn(navigator, "platform", "get");
+    const uaSpy = vi.spyOn(navigator, "userAgent", "get");
+
+    platformSpy.mockReturnValue("Linux x86_64");
+    uaSpy.mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+    const { unmount } = render(<GlobalSearch models={models as any} />);
+    expect(screen.getByTestId("global-search-trigger")).toHaveTextContent("Ctrl K");
+    unmount();
+
+    platformSpy.mockReturnValue("MacIntel");
+    uaSpy.mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+    render(<GlobalSearch models={models as any} />);
+    expect(screen.getByTestId("global-search-trigger")).toHaveTextContent("⌘K");
+
+    platformSpy.mockRestore();
+    uaSpy.mockRestore();
   });
 });

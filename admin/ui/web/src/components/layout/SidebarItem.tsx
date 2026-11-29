@@ -21,6 +21,7 @@ export const SidebarItem = ({
   const hasChildren = item.children && item.children.length > 0;
   const [expanded, setExpanded] = useState(false);
   const active = isMenuEntryActive(item, pathname);
+  const exactMatch = isEntryMatch(item, pathname);
 
   // Auto-expand if active child
   useEffect(() => {
@@ -46,29 +47,36 @@ export const SidebarItem = ({
       <button
         type="button"
         onClick={handleClick}
-        aria-current={isEntryMatch(item, pathname) ? "page" : undefined}
+        aria-current={exactMatch ? "page" : undefined}
         aria-expanded={hasChildren ? expanded : undefined}
         className={cn(
-          "flex w-full items-center gap-3 px-3 py-2 rounded-md transition-all hover:bg-accent hover:text-accent-foreground text-sm text-left group select-none mb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          active && "bg-accent text-accent-foreground font-medium",
-          depth > 0 && "text-muted-foreground",
+          "relative flex h-[30px] w-full select-none items-center gap-2 rounded-sm px-2 text-left text-body text-muted-foreground transition-colors duration-fast hover:bg-surface-sunken hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          exactMatch &&
+            "bg-surface-2 font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:bg-surface-2",
+          !exactMatch && active && "font-medium text-foreground",
           compact && "justify-center px-2"
         )}
         style={{
           paddingLeft:
             depth === 0 || compact
-              ? "0.75rem"
-              : `${depth * 1 + 0.75}rem`,
+              ? "0.5rem"
+              : `${depth * 0.75 + 0.5}rem`,
         }}
         title={compact ? item.label : undefined}
       >
         {depth === 0 && (
-          <Package className="h-4 w-4 text-muted-foreground group-hover:text-foreground shrink-0" aria-hidden />
+          <Package
+            className={cn(
+              "h-4 w-4 shrink-0 text-subtle-foreground",
+              active && "text-foreground"
+            )}
+            aria-hidden
+          />
         )}
         {compact && depth > 0 ? (
           <span
             aria-hidden
-            className="h-6 w-6 rounded-md bg-muted/70 border border-border/60 flex items-center justify-center text-micro font-semibold text-muted-foreground group-hover:text-foreground"
+            className="flex h-5 w-5 items-center justify-center rounded-sm border border-border bg-surface-sunken text-micro font-semibold text-muted-foreground"
           >
             {item.label?.charAt(0).toUpperCase()}
           </span>
@@ -79,14 +87,14 @@ export const SidebarItem = ({
           <ChevronDown
             aria-hidden
             className={cn(
-              "h-3 w-3 transition-transform shrink-0 text-muted-foreground",
+              "h-3.5 w-3.5 shrink-0 text-subtle-foreground transition-transform duration-fast",
               expanded && "rotate-180"
             )}
           />
         )}
       </button>
       {hasChildren && expanded && !compact && (
-        <div className="space-y-1 pt-1">
+        <div className="mt-0.5 space-y-0.5">
           {item.children.map((child: any, idx: number) => (
             <SidebarItem
               key={idx}

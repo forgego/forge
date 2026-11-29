@@ -42,40 +42,48 @@ export const StatTile = forwardRef<
     <article
       ref={ref}
       className={cn(
-        "group flex flex-col gap-canvas rounded-lg border border-border-subtle bg-surface-2 p-canvas transition-colors duration-base ease-out hover:border-border",
+        "group flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-surface-2 px-4 pb-3 pt-3.5 transition-colors duration-fast ease-out hover:border-border-strong",
         className
       )}
       {...props}
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-micro text-muted-foreground">{label}</p>
+      <div className="flex items-start justify-between gap-2">
+        <p className="truncate text-micro uppercase text-subtle-foreground">
+          {label}
+        </p>
         {Icon && (
-          <span className="text-muted-foreground/60">
+          <span className="shrink-0 text-subtle-foreground">
             <Icon className="h-4 w-4" aria-hidden />
           </span>
         )}
       </div>
-      
-      <div className="flex items-end justify-between gap-3">
-        <p className="font-mono text-metric tabular-nums text-foreground">
+
+      <div className="flex items-end justify-between gap-2">
+        <p className="font-mono text-display font-medium tabular-nums text-foreground">
           {value}
         </p>
         {delta !== undefined && (
           <StatusBadge tone={delta >= 0 ? "success" : "danger"}>
-            {delta >= 0 ? <TrendingUp className="h-3 w-3" aria-hidden /> : <TrendingDown className="h-3 w-3" aria-hidden />}
+            {delta >= 0 ? (
+              <TrendingUp className="h-3 w-3" aria-hidden />
+            ) : (
+              <TrendingDown className="h-3 w-3" aria-hidden />
+            )}
             {Math.abs(delta)}%
           </StatusBadge>
         )}
       </div>
-      
+
       {chartData && chartData.length > 0 && (
         <Suspense fallback={<Skeleton className="h-10 w-full" />}>
           <StatSparkline data={chartData} dataKey={chartKey} />
         </Suspense>
       )}
-      
+
       {description && (
-        <p className="text-meta text-muted-foreground">{description}</p>
+        <p className="truncate text-meta text-subtle-foreground">
+          {description}
+        </p>
       )}
     </article>
   );

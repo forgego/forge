@@ -28,6 +28,9 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 	// Build filters metadata
 	filtersMetadata := buildFiltersMetadata(s, config)
 
+	// Build fieldsets metadata
+	fieldsetsMetadata := buildFieldsetsMetadata(s, config, fieldsMetadata)
+
 	// Determine list display
 	listDisplay := config.ListDisplay
 	if len(listDisplay) == 0 {
@@ -49,6 +52,7 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 		Description:       config.Description,
 		Icon:              getOrDefault(config.Icon, "", "file"),
 		Fields:            fieldsMetadata,
+		Fieldsets:         fieldsetsMetadata,
 		Relations:         relationsMetadata,
 		Permissions:       PermissionMetadata{}, // Set by GetMetadata based on user
 		Actions:           actionsMetadata,
@@ -145,6 +149,84 @@ func buildFieldsMetadata(s schema.Schema) ([]FieldMetadata, error) {
 	}
 
 	return result, nil
+}
+
+// buildFieldsetsMetadata resolves configured static fieldsets, filtering
+// out hidden, excluded, operation-only, and unknown field names and dropping
+// any fieldset that ends up empty.
+func buildFieldsetsMetadata[T any](
+	s schema.Schema,
+	config *Config[T],
+	fields []FieldMetadata,
+) []FieldsetMetadata {
+	if config == nil || len(config.Fieldsets) == 0 {
+		return nil
+	}
+	configured := config.Fieldsets
+
+	visibleFields := make(map[string]bool, len(fields))
+	for _, f := range fields {
+		visibleFields[f.Name] = true
+	}
+
+	disallowed := buildDisallowedFieldsetNames(s, config)
+
+	result := make([]FieldsetMetadata, 0, len(configured))
+	for _, fs := range configured {
+		filtered := make([]string, 0, len(fs.Fields))
+		for _, name := range fs.Fields {
+			if !visibleFields[name] || disallowed[strings.ToLower(name)] {
+				continue
+			}
+			filtered = append(filtered, name)
+		}
+		if len(filtered) == 0 {
+			continue
+		}
+		result = append(result, FieldsetMetadata{
+			Name:        fs.Name,
+			Fields:      filtered,
+			Collapsed:   fs.Collapsed,
+			Description: fs.Description,
+		})
+	}
+	if len(result) == 0 {
+		return nil
+	}
+	return result
+}
+
+func buildDisallowedFieldsetNames[T any](s schema.Schema, config *Config[T]) map[string]bool {
+	disallowed := make(map[string]bool)
+	addNames := func(names ...string) {
+		for _, name := range names {
+			if trimmed := strings.TrimSpace(name); trimmed != "" {
+				disallowed[strings.ToLower(trimmed)] = true
+			}
+		}
+	}
+
+	if config != nil {
+		addNames(config.Exclude...)
+		addNames(config.OperationOnlyFields...)
+	}
+
+	if s != nil {
+		addNames(s.Meta().OperationOnlyFields...)
+		for _, field := range s.Fields() {
+			if !field.Serialize || field.OperationOnly {
+				addNames(field.Name, field.DBColumn)
+			}
+		}
+		addNames(schema.NonSerializableFieldNames(s)...)
+		addNames(schema.OperationOnlyFieldNames(s)...)
+	}
+
+	var zero T
+	addNames(schema.NonSerializableFieldNames(&zero)...)
+	addNames(schema.OperationOnlyFieldNames(&zero)...)
+
+	return disallowed
 }
 
 // markConfiguredReadOnly flags the admin's ReadOnlyFields as read-only in the

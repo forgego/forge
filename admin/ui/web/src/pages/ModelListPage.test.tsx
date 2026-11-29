@@ -12,6 +12,8 @@ const useBulkDeleteMock = vi.hoisted(() => vi.fn());
 const useSavedViewsMock = vi.hoisted(() => vi.fn());
 const useSaveSavedViewMock = vi.hoisted(() => vi.fn());
 const useDeleteSavedViewMock = vi.hoisted(() => vi.fn());
+const useModelDetailMock = vi.hoisted(() => vi.fn());
+const useModelHistoryMock = vi.hoisted(() => vi.fn());
 const useLogoutMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@tanstack/react-router", () => ({
@@ -24,6 +26,8 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("../api/hooks/adminHooks", () => ({
   useModelMetadata: (...args: any[]) => useModelMetadataMock(...args),
   useModelList: (...args: any[]) => useModelListMock(...args),
+  useModelDetail: (...args: any[]) => useModelDetailMock(...args),
+  useModelHistory: (...args: any[]) => useModelHistoryMock(...args),
   useDeleteObject: (...args: any[]) => useDeleteObjectMock(...args),
   useBulkDelete: (...args: any[]) => useBulkDeleteMock(...args),
   useSavedViews: (...args: any[]) => useSavedViewsMock(...args),
@@ -81,6 +85,7 @@ describe("ModelListPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/products");
     useParamsMock.mockReturnValue({ model: "products" });
     useModelMetadataMock.mockReturnValue({ data: mockMetadata, isLoading: false, error: null });
     useModelListMock.mockReturnValue({ data: mockListData, isLoading: false, error: null });
@@ -89,6 +94,12 @@ describe("ModelListPage", () => {
     useSavedViewsMock.mockReturnValue({ data: { views: [] } });
     useSaveSavedViewMock.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
     useDeleteSavedViewMock.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+    useModelDetailMock.mockReturnValue({
+      data: { id: 1, title: "Laptop Pro", price: 1299 },
+      isLoading: false,
+      error: null,
+    });
+    useModelHistoryMock.mockReturnValue({ data: { entries: [] }, isLoading: false });
     useLogoutMock.mockReturnValue({ mutate: vi.fn(), isPending: false });
   });
 
@@ -282,5 +293,116 @@ describe("ModelListPage", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("opens inspector on row click, syncs ?open param, and closes on Esc returning focus to the row", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModelListPage />
+      </QueryClientProvider>
+    );
+
+    const row = screen.getByText("Laptop Pro").closest("tr")!;
+    fireEvent.click(row);
+
+    expect(screen.getByTestId("record-inspector")).toBeInTheDocument();
+    expect(window.location.search).toContain("open=1");
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByTestId("record-inspector")).not.toBeInTheDocument();
+    expect(window.location.search).not.toContain("open=");
+    expect(row).toHaveFocus();
+  });
+
+  it("opens inspector initially from ?open=2 query parameter", () => {
+    window.history.replaceState(null, "", "/products?open=2");
+    useModelDetailMock.mockReturnValue({
+      data: { id: 2, title: "Wireless Mouse", price: 49 },
+      isLoading: false,
+      error: null,
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModelListPage />
+      </QueryClientProvider>
+    );
+
+    const inspector = screen.getByTestId("record-inspector");
+    expect(inspector).toBeInTheDocument();
+    expect(inspector).toHaveTextContent("Wireless Mouse");
+  });
+
+  it("navigates to full record on Ctrl/Cmd-click of a row", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModelListPage />
+      </QueryClientProvider>
+    );
+
+    const row = screen.getByText("Laptop Pro").closest("tr")!;
+    fireEvent.click(row, { ctrlKey: true });
+
+    expect(useNavigateMock).toHaveBeenCalledWith({
+      to: "/$model/$id",
+      params: { model: "products", id: "1" },
+    });
+    expect(screen.queryByTestId("record-inspector")).not.toBeInTheDocument();
+  });
+
+  it("requires confirmation with count and label for dangerous bulk actions", () => {
+    useModelMetadataMock.mockReturnValue({
+      data: {
+        ...mockMetadata,
+        actions: [{ name: "archive", label: "Archive Products", dangerous: true }],
+      },
+      isLoading: false,
+      error: null,
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModelListPage />
+      </QueryClientProvider>
+    );
+
+    fireEvent.click(screen.getByTestId("select-1"));
+    fireEvent.click(screen.getByTestId("bulk-action-archive"));
+
+    const dialog = screen.getByTestId("bulk-action-dialog");
+    expect(dialog).toHaveTextContent("Archive Products");
+    expect(dialog).toHaveTextContent("1 selected record");
+  });
+
+  it("renders saved view tabs and applies filters, ordering, and display", () => {
+    useSavedViewsMock.mockReturnValue({
+      data: {
+        views: [
+          {
+            id: "v1",
+            name: "Expensive",
+            filters: { status: "active" },
+            ordering: ["-price"],
+            display: ["title"],
+            created_at: "",
+            updated_at: "",
+          },
+        ],
+      },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModelListPage />
+      </QueryClientProvider>
+    );
+
+    fireEvent.click(screen.getByTestId("view-tab-v1"));
+    const calls = useModelListMock.mock.calls;
+    const lastParams = calls[calls.length - 1][1];
+    expect(lastParams.ordering).toBe("-price");
+    expect(lastParams.status).toBe("active");
+    expect(screen.queryByTestId("sort-price")).not.toBeInTheDocument();
+    expect(screen.getByTestId("sort-title")).toBeInTheDocument();
   });
 });

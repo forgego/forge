@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
-import { adminPass, adminUser, apiURL } from './env';
+import { adminPass, adminUser, apiURL, baseURL } from './env';
 
 type Row = Record<string, any>;
 
@@ -102,6 +102,50 @@ export class AdminApi {
       country_code: 'NL',
       country_name: 'Netherlands',
       is_active: false,
+      ...overrides,
+    });
+  }
+
+  /**
+   * Seeds a row through the public REST API (`/api/v1/<resource>/`).
+   *
+   * Used for models whose admin config marks a required field read-only
+   * (Customer.password_hash, Order.order_number), because admin create strips
+   * ReadOnlyFields before required-field validation runs.
+   */
+  private async createPublic(resource: string, data: Row): Promise<Row> {
+    const response = await this.request.post(new URL(`/api/v1/${resource}/`, baseURL).toString(), { data });
+    expect(response.status(), `create ${resource}: ${await response.text()}`).toBe(201);
+    return response.json();
+  }
+
+  async createCustomer(tag: string, overrides: Row = {}) {
+    return this.createPublic('customers', {
+      email: `${tag}@example.com`,
+      password_hash: 'e2e-hashed-password',
+      first_name: 'Test',
+      last_name: tag,
+      is_active: true,
+      ...overrides,
+    });
+  }
+
+  async createOrder(tag: string, overrides: Row = {}) {
+    const customerId = overrides.customer_id ?? (await this.createCustomer(tag)).id;
+    const orderNumber = ((overrides.order_number as string) ?? `ORD-${tag}`).slice(0, 50);
+    return this.createPublic('orders', {
+      order_number: orderNumber,
+      customer_id: customerId,
+      customer_email: `${tag}@example.com`,
+      customer_first_name: 'Test',
+      customer_last_name: tag,
+      subtotal: 100,
+      tax_amount: 8,
+      shipping_amount: 10,
+      total: 118,
+      status: 'pending',
+      payment_status: 'pending',
+      fulfillment_status: 'unfulfilled',
       ...overrides,
     });
   }

@@ -1,5 +1,9 @@
-import { Card, CardContent } from "../ui/card";
 import { Loader2 } from "lucide-react";
+import { cn } from "../../lib/utils";
+import {
+  parseChangeStats,
+  type ParsedFieldChange,
+} from "../history/AuditHistoryViewer";
 
 export const formatTimestamp = (timestamp?: string) => {
   if (!timestamp) return "Unknown time";
@@ -8,38 +12,30 @@ export const formatTimestamp = (timestamp?: string) => {
   return date.toLocaleString();
 };
 
-export const formatChangeStats = (changeStats?: string) => {
-  if (!changeStats) return [];
-  try {
-    const parsed = JSON.parse(changeStats);
-    if (Array.isArray(parsed)) {
-      return parsed.map((item) => String(item));
-    }
-    if (parsed && typeof parsed === "object") {
-      return Object.entries(parsed).map(([field, details]) => {
-        if (details && typeof details === "object") {
-          const detailObj = details as Record<string, any>;
-          const fromValue =
-            detailObj.from ?? detailObj.old ?? detailObj.before;
-          const toValue = detailObj.to ?? detailObj.new ?? detailObj.after;
-          if (fromValue !== undefined || toValue !== undefined) {
-            return `${field}: ${fromValue ?? "∅"} → ${toValue ?? "∅"}`;
-          }
-        }
-        return `${field}: ${String(details)}`;
-      });
-    }
-    return [String(parsed)];
-  } catch (error) {
-    return [changeStats];
+export const formatParsedChange = (change: ParsedFieldChange): string => {
+  if (change.oldValue !== undefined || change.newValue !== undefined) {
+    return `${change.field}: ${change.oldValue ?? "∅"} → ${change.newValue ?? "∅"}`;
   }
+  if (change.rawText !== undefined) {
+    if (change.field && change.field !== "note" && change.field !== "change") {
+      return `${change.field} → ${change.rawText}`;
+    }
+    return change.rawText;
+  }
+  return change.field;
+};
+
+export const formatChangeStats = (changeStats?: string): string[] => {
+  return parseChangeStats(changeStats).map(formatParsedChange);
 };
 
 export const getActionLabel = (action?: string) => {
   switch (action) {
     case "add":
+    case "create":
       return "Created";
     case "change":
+    case "update":
       return "Updated";
     case "delete":
       return "Deleted";
@@ -51,66 +47,142 @@ export const getActionLabel = (action?: string) => {
 interface HistorySectionProps {
   historyData: any;
   historyLoading: boolean;
+  sectionId?: string;
+  headingId?: string;
+  className?: string;
 }
 
 export function HistorySection({
   historyData,
   historyLoading,
+  sectionId = "section-history",
+  headingId = "section-history-heading",
+  className,
 }: HistorySectionProps) {
+  const entries = historyData?.entries ?? [];
+
   return (
-    <Card className="overflow-hidden max-w-4xl mx-auto">
-      <CardContent className="p-4 sm:p-8 space-y-6">
-        <div>
-          <h2 className="text-xl font-semibold text-foreground/90">
-            History
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Track who changed this record and what was updated.
-          </p>
-        </div>
+    <section
+      id={sectionId}
+      aria-labelledby={headingId}
+      data-record-section
+      className={cn(
+        "rounded-lg border border-border bg-surface-2 scroll-mt-20",
+        className
+      )}
+    >
+      <header className="flex flex-wrap items-baseline gap-2.5 border-b border-border-subtle px-5 py-3.5">
+        <h2
+          id={headingId}
+          className="font-display text-lead font-semibold text-foreground"
+        >
+          History
+        </h2>
+        <p className="text-meta text-muted-foreground">
+          From the audit log
+        </p>
+      </header>
+
+      <div className="p-5">
         {historyLoading ? (
-          <div className="flex items-center gap-2 text-muted-foreground">
+          <div className="flex items-center gap-2 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>Loading history…</span>
           </div>
-        ) : historyData?.entries?.length ? (
-          <ul className="relative border-l border-border/50 pl-6 space-y-6">
-            {historyData.entries.map((entry: any) => {
-              const changes = formatChangeStats(entry.change_stats);
+        ) : entries.length > 0 ? (
+          <ul className="relative m-0 list-none space-y-4 p-0 before:absolute before:bottom-1.5 before:left-[5px] before:top-1.5 before:w-px before:bg-border-strong">
+            {entries.map((entry: any) => {
+              const parsedChanges = parseChangeStats(entry.change_stats);
               const userLabel =
-                entry.user_name ||
-                entry.user_id ||
-                "System";
+                entry.user_name || entry.user_id || "System";
+              const action = String(entry.action || "change").toLowerCase();
+              const isAdd = action === "add" || action === "create";
+              const isDelete = action === "delete";
+
               return (
-                <li key={entry.id} className="relative">
-                  <span className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-primary/70 border border-background shadow" />
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-semibold text-foreground">
+                <li key={entry.id} className="relative pl-6">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute left-0 top-1 h-[11px] w-[11px] rounded-full border-2 bg-surface-2",
+                      isAdd
+                        ? "border-success"
+                        : isDelete
+                          ? "border-danger"
+                          : "border-info"
+                    )}
+                  />
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 text-body">
+                      <span className="font-medium text-foreground">
                         {userLabel}
                       </span>
                       <span className="text-muted-foreground">
                         {getActionLabel(entry.action)}
                       </span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="font-mono text-meta tabular-nums text-subtle-foreground">
                         {formatTimestamp(entry.timestamp)}
                       </span>
                     </div>
+
                     {entry.object_repr && (
-                      <p className="text-sm text-muted-foreground">
+                      <p className="font-mono text-meta text-muted-foreground">
                         {entry.object_repr}
                       </p>
                     )}
-                    {changes.length > 0 ? (
-                      <ul className="space-y-1 text-sm text-foreground/80">
-                        {changes.map((change: any, index: number) => (
-                          <li key={`${entry.id}-change-${index}`}>
-                            {change}
-                          </li>
-                        ))}
-                      </ul>
+
+                    {parsedChanges.length > 0 ? (
+                      <div className="mt-1.5 overflow-hidden rounded border border-border-subtle bg-surface-sunken font-mono text-meta">
+                        {parsedChanges.map((change, index) => {
+                          const hasDiff =
+                            change.oldValue !== undefined ||
+                            change.newValue !== undefined;
+                          const isFlatMap =
+                            !hasDiff &&
+                            change.rawText !== undefined &&
+                            change.field !== "note" &&
+                            change.field !== "change";
+
+                          return (
+                            <div
+                              key={`${entry.id}-change-${index}`}
+                              className="border-b border-border-subtle px-2.5 py-1.5 last:border-b-0"
+                            >
+                              {hasDiff ? (
+                                <span>
+                                  <span className="font-medium text-foreground">
+                                    {change.field}
+                                  </span>
+                                  :{" "}
+                                  <s className="text-danger decoration-danger/50">
+                                    {change.oldValue ?? "∅"}
+                                  </s>{" "}
+                                  →{" "}
+                                  <ins className="text-success no-underline">
+                                    {change.newValue ?? "∅"}
+                                  </ins>
+                                </span>
+                              ) : isFlatMap ? (
+                                <span>
+                                  <span className="font-medium text-foreground">
+                                    {change.field}
+                                  </span>{" "}
+                                  →{" "}
+                                  <ins className="text-success no-underline">
+                                    {change.rawText}
+                                  </ins>
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground">
+                                  {change.rawText}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     ) : (
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-meta text-muted-foreground">
                         No change details recorded.
                       </p>
                     )}
@@ -120,11 +192,11 @@ export function HistorySection({
             })}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body text-muted-foreground">
             No history events recorded yet.
           </p>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

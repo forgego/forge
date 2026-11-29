@@ -7,6 +7,23 @@ export const info = {
 
 export const primaries = [
   {
+    name: "ember",
+    label: "Ember (Default)",
+    active: "17 88.3% 40.4%",
+    cssVars: {
+      light: {
+        "--primary": "17 88.3% 40.4%",
+        "--primary-foreground": "0 0% 100%",
+        "--ring": "17 88.3% 40.4%",
+      },
+      dark: {
+        "--primary": "19 100% 62%",
+        "--primary-foreground": "22 86.2% 5.7%",
+        "--ring": "19 100% 62%",
+      },
+    },
+  },
+  {
     name: "iris",
     label: "Iris (Indigo)",
     active: "243 75% 58%",

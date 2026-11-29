@@ -1,11 +1,13 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"math"
 	"reflect"
+	"sort"
 	"strings"
 	"time"
 
@@ -218,12 +220,188 @@ func (a *Admin[T]) updateObject(ctx context.Context, tx *db.Tx, id interface{}, 
 
 	user, _ := apicore.UserFromContext(ctx)
 	repr := a.getObjectLabel(updated)
-	changesJSON, _ := json.Marshal(filtered)
-	if err := a.writeHistoryWithTx(ctx, tx, user, fmt.Sprintf("%v", intID), repr, ActionChange, string(changesJSON)); err != nil {
+	changesJSON := a.buildChangeDiffJSON(instance, updated, updates)
+	if err := a.writeHistoryWithTx(ctx, tx, user, fmt.Sprintf("%v", intID), repr, ActionChange, changesJSON); err != nil {
 		return nil, err
 	}
 
 	return updated, nil
+}
+
+type historyFieldDiff struct {
+	Old interface{} `json:"old"`
+	New interface{} `json:"new"`
+}
+
+func (a *Admin[T]) buildChangeDiffJSON(before, after *T, updates orm.UpdateMap) string {
+	if len(updates) == 0 {
+		return "{}"
+	}
+
+	hiddenSet := make(map[string]bool)
+	for _, name := range schema.NonSerializableFieldNames(new(T)) {
+		hiddenSet[name] = true
+	}
+
+	schemaFields := make(map[string]schema.Field)
+	if a.schema != nil {
+		for _, field := range a.schema.Fields() {
+			schemaFields[field.Name] = field
+		}
+	}
+
+	keys := make([]string, 0, len(updates))
+	for key := range updates {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	diff := make(map[string]historyFieldDiff)
+	for _, key := range keys {
+		if hiddenSet[key] {
+			continue
+		}
+
+		var oldVal, newVal interface{}
+		var foundOld, foundNew bool
+
+		if field, ok := schemaFields[key]; ok {
+			if resolved, resolvedOK := schema.ResolveField(before, field); resolvedOK {
+				isHidden := false
+				for _, alias := range resolved.Names() {
+					if hiddenSet[alias] {
+						isHidden = true
+						break
+					}
+				}
+				if isHidden {
+					continue
+				}
+				oldVal, foundOld = fieldValueByIndex(before, resolved.StructField.Index)
+				newVal, foundNew = fieldValueByIndex(after, resolved.StructField.Index)
+			}
+		}
+
+		if !foundOld {
+			oldVal, foundOld = fieldValueByName(before, key)
+		}
+		if !foundNew {
+			newVal, foundNew = fieldValueByName(after, key)
+		}
+		if !foundNew {
+			newVal = updates[key]
+		}
+
+		if foundOld && historyValuesEqual(oldVal, newVal) {
+			continue
+		}
+
+		diff[key] = historyFieldDiff{
+			Old: oldVal,
+			New: newVal,
+		}
+	}
+
+	raw, err := json.Marshal(diff)
+	if err != nil {
+		return "{}"
+	}
+	return string(raw)
+}
+
+func fieldValueByIndex(obj interface{}, index []int) (interface{}, bool) {
+	if obj == nil || len(index) == 0 {
+		return nil, false
+	}
+	v := reflect.ValueOf(obj)
+	for _, idx := range index {
+		for v.Kind() == reflect.Ptr {
+			if v.IsNil() {
+				return nil, false
+			}
+			v = v.Elem()
+		}
+		if v.Kind() != reflect.Struct || idx < 0 || idx >= v.NumField() {
+			return nil, false
+		}
+		v = v.Field(idx)
+	}
+	if !v.IsValid() || !v.CanInterface() {
+		return nil, false
+	}
+	return v.Interface(), true
+}
+
+func fieldValueByName(obj interface{}, key string) (interface{}, bool) {
+	if obj == nil || key == "" {
+		return nil, false
+	}
+	v := reflect.ValueOf(obj)
+	for v.Kind() == reflect.Ptr {
+		if v.IsNil() {
+			return nil, false
+		}
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return nil, false
+	}
+	t := v.Type()
+	for i := 0; i < t.NumField(); i++ {
+		sf := t.Field(i)
+		if !sf.IsExported() {
+			continue
+		}
+		if sf.Anonymous {
+			if nested, ok := fieldValueByName(v.Field(i).Interface(), key); ok {
+				return nested, true
+			}
+			continue
+		}
+		jsonName, _, _ := strings.Cut(sf.Tag.Get("json"), ",")
+		dbName, _, _ := strings.Cut(sf.Tag.Get("db"), ",")
+		for _, candidate := range []string{sf.Name, jsonName, dbName} {
+			if candidate != "" && candidate != "-" && strings.EqualFold(candidate, key) {
+				return v.Field(i).Interface(), true
+			}
+		}
+	}
+	return nil, false
+}
+
+func historyValuesEqual(a, b interface{}) bool {
+	if a == nil && b == nil {
+		return true
+	}
+	if ta, ok := asTime(a); ok {
+		if tb, ok := asTime(b); ok {
+			return ta.Equal(tb)
+		}
+		return false
+	}
+	if reflect.DeepEqual(a, b) {
+		return true
+	}
+	aj, aErr := json.Marshal(a)
+	bj, bErr := json.Marshal(b)
+	if aErr == nil && bErr == nil {
+		return bytes.Equal(aj, bj)
+	}
+	return false
+}
+
+func asTime(v interface{}) (time.Time, bool) {
+	switch tv := v.(type) {
+	case time.Time:
+		return tv, true
+	case *time.Time:
+		if tv == nil {
+			return time.Time{}, false
+		}
+		return *tv, true
+	default:
+		return time.Time{}, false
+	}
 }
 
 func (a *Admin[T]) DeleteObject(ctx context.Context, id interface{}) error {

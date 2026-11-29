@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"reflect"
+	"runtime/debug"
 	"strings"
 
 	"github.com/forgego/forge/admin/core"
@@ -39,9 +40,18 @@ func (r *Router) handleConfig(w http.ResponseWriter, req *http.Request) {
 		})
 	}
 
+	title := strings.TrimSpace(r.siteTitle)
+	if title == "" {
+		title = "Forge Admin"
+	}
+	version := strings.TrimSpace(r.siteVersion)
+	if version == "" {
+		version = defaultAdminVersion()
+	}
+
 	config := map[string]interface{}{
-		"title":       "Forge Admin",
-		"version":     "1.0.0",
+		"title":       title,
+		"version":     version,
 		"user":        user,
 		"plugins":     plugins,
 		"environment": adminEnvironment(),
@@ -49,6 +59,42 @@ func (r *Router) handleConfig(w http.ResponseWriter, req *http.Request) {
 	}
 
 	respondJSON(w, http.StatusOK, config)
+}
+
+const forgeModulePath = "github.com/forgego/forge"
+
+func defaultAdminVersion() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok || info == nil {
+		return "dev"
+	}
+	if info.Main.Path == forgeModulePath {
+		if v := cleanModuleVersion(info.Main.Version); v != "" {
+			return v
+		}
+	}
+	for _, dep := range info.Deps {
+		if dep == nil || dep.Path != forgeModulePath {
+			continue
+		}
+		if dep.Replace != nil {
+			if v := cleanModuleVersion(dep.Replace.Version); v != "" {
+				return v
+			}
+		}
+		if v := cleanModuleVersion(dep.Version); v != "" {
+			return v
+		}
+	}
+	return "dev"
+}
+
+func cleanModuleVersion(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" || v == "(devel)" {
+		return ""
+	}
+	return v
 }
 
 // handleMetaList returns list of all models
