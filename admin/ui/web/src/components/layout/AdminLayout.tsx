@@ -15,6 +15,84 @@ import { loadExtensions } from "../../lib/extensions/loader";
 import { usePinsStore } from "../../store/pins";
 import { useRecentsStore } from "../../store/recents";
 
+function formatGroupLabel(value: string): string {
+  return value
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+export function groupAdminModels(
+  models: any[],
+  configData?: any
+): { label: string; models: any[] }[] {
+  const configGroups =
+    configData?.model_groups ??
+    configData?.modelGroups ??
+    configData?.model_groups_by_app ??
+    null;
+  const modelGroupMap = new Map<string, string>();
+
+  if (Array.isArray(configGroups)) {
+    configGroups.forEach((group: any) => {
+      const label = group.label || group.name || group.app || "Other";
+      const groupModels: string[] =
+        group.models || group.model_names || group.modelNames || [];
+      groupModels.forEach((modelName: string) => {
+        modelGroupMap.set(modelName, label);
+      });
+    });
+  } else if (configGroups && typeof configGroups === "object") {
+    Object.entries(configGroups).forEach(([label, groupModels]) => {
+      if (Array.isArray(groupModels)) {
+        groupModels.forEach((modelName: string) => {
+          modelGroupMap.set(modelName, label);
+        });
+      }
+    });
+  }
+
+  const grouped = new Map<string, any[]>();
+  models.forEach((model: any) => {
+    const configLabel = modelGroupMap.get(model.name);
+    const derivedGroup = (() => {
+      if (model.name.includes(".")) {
+        return model.name.split(".")[0];
+      }
+      if (model.name.includes("__")) {
+        return model.name.split("__")[0];
+      }
+      return ""; // no group
+    })();
+    const rawGroup = configLabel || model.group || derivedGroup;
+    const label = rawGroup ? formatGroupLabel(rawGroup) : "";
+    const existing = grouped.get(label) || [];
+    existing.push(model);
+    grouped.set(label, existing);
+  });
+
+  if (grouped.has("") && grouped.size > 1) {
+    const ungrouped = grouped.get("") || [];
+    grouped.delete("");
+    const other = grouped.get("Other") || [];
+    grouped.set("Other", [...other, ...ungrouped]);
+  }
+
+  return Array.from(grouped.entries())
+    .map(([label, groupModels]) => ({
+      label,
+      models: groupModels.sort((a: any, b: any) =>
+        (a.verbose_name_plural || a.name || "").localeCompare(
+          b.verbose_name_plural || b.name || ""
+        )
+      ),
+    }))
+    .sort((a, b) => {
+      if (a.label === "Other" && b.label !== "Other") return 1;
+      if (a.label !== "Other" && b.label === "Other") return -1;
+      return a.label.localeCompare(b.label);
+    });
+}
+
 export default function AdminLayout({
   children,
 }: {
@@ -155,69 +233,10 @@ export default function AdminLayout({
     }
   }, [location.pathname, models]);
 
-  const formatGroupLabel = (value: string) =>
-    value
-      .replace(/[_-]+/g, " ")
-      .replace(/\b\w/g, (char) => char.toUpperCase());
-
-  const groupByModel = useMemo(() => {
-    const configGroups =
-      configData?.model_groups ??
-      configData?.modelGroups ??
-      configData?.model_groups_by_app ??
-      null;
-    const modelGroupMap = new Map<string, string>();
-
-    if (Array.isArray(configGroups)) {
-      configGroups.forEach((group: any) => {
-        const label = group.label || group.name || group.app || "Other";
-        const groupModels: string[] =
-          group.models || group.model_names || group.modelNames || [];
-        groupModels.forEach((modelName: string) => {
-          modelGroupMap.set(modelName, label);
-        });
-      });
-    } else if (configGroups && typeof configGroups === "object") {
-      Object.entries(configGroups).forEach(([label, groupModels]) => {
-        if (Array.isArray(groupModels)) {
-          groupModels.forEach((modelName: string) => {
-            modelGroupMap.set(modelName, label);
-          });
-        }
-      });
-    }
-
-    const grouped = new Map<string, any[]>();
-    models.forEach((model: any) => {
-      const configLabel = modelGroupMap.get(model.name);
-      const derivedGroup = (() => {
-        if (model.name.includes(".")) {
-          return model.name.split(".")[0];
-        }
-        if (model.name.includes("__")) {
-          return model.name.split("__")[0];
-        }
-        return ""; // no group
-      })();
-      const label = formatGroupLabel(configLabel || derivedGroup);
-      const existing = grouped.get(label) || [];
-      existing.push(model);
-      grouped.set(label, existing);
-    });
-
-    return Array.from(grouped.entries())
-      .map(([label, groupModels]) => ({
-        label,
-        models: groupModels.sort((a: any, b: any) =>
-          a.verbose_name_plural.localeCompare(b.verbose_name_plural)
-        ),
-      }))
-      .sort((a, b) => {
-        if (a.label === "" && b.label !== "") return -1;
-        if (a.label !== "" && b.label === "") return 1;
-        return a.label.localeCompare(b.label);
-      });
-  }, [configData, models]);
+  const groupByModel = useMemo(
+    () => groupAdminModels(models, configData),
+    [configData, models]
+  );
 
   const pluginSections = useMemo(
     () =>

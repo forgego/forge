@@ -174,6 +174,7 @@ func TestHandleMetaList_UsesModelCountFromListObjects(t *testing.T) {
 		metadata: &core.Metadata{
 			VerboseName:       "Product",
 			VerboseNamePlural: "Products",
+			Group:             "catalog",
 			Permissions:       core.PermissionMetadata{View: true},
 		},
 		listResponse: &core.PaginatedResponse{Count: 42},
@@ -194,6 +195,7 @@ func TestHandleMetaList_UsesModelCountFromListObjects(t *testing.T) {
 	require.Len(t, payload.Models, 1)
 	assert.Equal(t, int64(42), payload.Models[0].Count)
 	assert.Equal(t, "products", payload.Models[0].Name)
+	assert.Equal(t, "catalog", payload.Models[0].Group)
 }
 
 func TestHandleMetaList_FallsBackToZeroWhenListFails(t *testing.T) {
@@ -232,6 +234,7 @@ func TestHandleMetaList_ExtensionsExposure(t *testing.T) {
 		metadata: &core.Metadata{
 			VerboseName:       "Product",
 			VerboseNamePlural: "Products",
+			Group:             "catalog",
 			Permissions:       core.PermissionMetadata{View: true},
 		},
 	})
@@ -426,6 +429,7 @@ func TestRegisterRoutes_RequiresAuthenticationForProtectedEndpoints(t *testing.T
 		metadata: &core.Metadata{
 			VerboseName:       "Product",
 			VerboseNamePlural: "Products",
+			Group:             "catalog",
 			Permissions:       core.PermissionMetadata{View: true},
 		},
 	})
@@ -467,6 +471,7 @@ func TestRegisterRoutes_RejectsInvalidOrMalformedTokens(t *testing.T) {
 		metadata: &core.Metadata{
 			VerboseName:       "Product",
 			VerboseNamePlural: "Products",
+			Group:             "catalog",
 			Permissions:       core.PermissionMetadata{View: true},
 		},
 	})

@@ -16,6 +16,7 @@ import {
   type BulkResult,
 } from "../../components/list/bulk-result";
 import { useToast } from "../../hooks/use-toast";
+import { isSafeKey } from "../../lib/safeRecord";
 
 export interface UseListActionsOptions {
   modelName: string;
@@ -213,7 +214,12 @@ export function useListActions({
     try {
       const filteredParams = Object.entries(activeFilters).reduce(
         (acc, [key, value]) => {
-          if (value !== "" && value !== null && value !== undefined) {
+          if (
+            isSafeKey(key) &&
+            value !== "" &&
+            value !== null &&
+            value !== undefined
+          ) {
             acc[key] = value;
           }
           return acc;

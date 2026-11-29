@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Sidebar } from "./Sidebar";
@@ -122,5 +123,103 @@ describe("Sidebar", () => {
     expect(screen.getByTestId("nav-orders")).toBeInTheDocument();
     expect(screen.getByTestId("nav-products")).toBeInTheDocument();
     expect(screen.getByTestId("sidebar-pinned-group")).toBeInTheDocument();
+  });
+
+  it("renders a collapsible header per group with model count and toggles models on click", () => {
+    function ControlledSidebar() {
+      const [expandedSections, setExpandedSections] = useState<
+        Record<string, boolean>
+      >({});
+      return (
+        <Sidebar
+          siteTitle="Northwind Goods"
+          models={models}
+          groupByModel={[
+            { label: "Sales", models: [models[0]] },
+            { label: "Catalog", models: [models[1]] },
+          ]}
+          pluginSections={[]}
+          pinnedModels={[]}
+          togglePinnedModel={vi.fn()}
+          expandedSections={expandedSections}
+          setExpandedSections={setExpandedSections}
+          sidebarOpen={false}
+          setSidebarOpen={vi.fn()}
+          pathname="/"
+          go={vi.fn()}
+          onLogout={vi.fn()}
+          logoutPending={false}
+          prefersReducedMotion={true}
+        />
+      );
+    }
+
+    render(<ControlledSidebar />);
+
+    const salesHeader = screen.getByTestId("sidebar-group-sales");
+    const catalogHeader = screen.getByTestId("sidebar-group-catalog");
+    expect(salesHeader).toHaveAttribute("aria-expanded", "true");
+    expect(salesHeader).toHaveTextContent("Sales");
+    expect(salesHeader).toHaveTextContent("1");
+    expect(catalogHeader).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("nav-orders")).toBeInTheDocument();
+    expect(screen.getByTestId("nav-products")).toBeInTheDocument();
+
+    fireEvent.click(salesHeader);
+    expect(salesHeader).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("nav-orders")).not.toBeInTheDocument();
+    expect(screen.getByTestId("nav-products")).toBeInTheDocument();
+
+    fireEvent.click(salesHeader);
+    expect(salesHeader).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("nav-orders")).toBeInTheDocument();
+  });
+
+  it("forces collapsed groups expanded while model filter is non-empty", () => {
+    render(
+      <Sidebar
+        siteTitle="Northwind Goods"
+        models={models}
+        groupByModel={[
+          { label: "Sales", models: [models[0]] },
+          { label: "Catalog", models: [models[1]] },
+        ]}
+        pluginSections={[]}
+        pinnedModels={[]}
+        togglePinnedModel={vi.fn()}
+        expandedSections={{ "group:Sales": false, "group:Catalog": false }}
+        setExpandedSections={vi.fn()}
+        sidebarOpen={false}
+        setSidebarOpen={vi.fn()}
+        pathname="/"
+        go={vi.fn()}
+        onLogout={vi.fn()}
+        logoutPending={false}
+        prefersReducedMotion={true}
+      />
+    );
+
+    expect(screen.getByTestId("sidebar-group-sales")).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    expect(screen.getByTestId("sidebar-group-catalog")).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    expect(screen.queryByTestId("nav-orders")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("nav-products")).not.toBeInTheDocument();
+
+    const filterInput = screen.getByLabelText("Filter models");
+    fireEvent.change(filterInput, { target: { value: "prod" } });
+
+    expect(screen.getByTestId("sidebar-group-catalog")).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    expect(screen.getByTestId("nav-products")).toBeInTheDocument();
+
+    fireEvent.change(filterInput, { target: { value: "" } });
+    expect(screen.queryByTestId("nav-products")).not.toBeInTheDocument();
   });
 });

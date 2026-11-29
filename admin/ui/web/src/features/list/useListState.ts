@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { SavedView } from "../../api/types";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { isSafeKey } from "../../lib/safeRecord";
 
 export type ListDensity = "comfortable" | "compact";
 
@@ -53,7 +54,7 @@ function parseUrlState(): ParsedUrlState {
 
   const activeFilters: Record<string, any> = {};
   sp.forEach((value, key) => {
-    if (!RESERVED_PARAMS.has(key) && value !== "") {
+    if (!RESERVED_PARAMS.has(key) && isSafeKey(key) && value !== "") {
       activeFilters[key] = value;
     }
   });

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Activity,
   ChevronDown,
+  ChevronRight,
   LayoutDashboard,
   LogOut,
   Network,
@@ -358,83 +359,127 @@ export function Sidebar({
               No models match
             </p>
           ) : (
-            filteredGroups.map((group) => (
-              <div key={group.label || "models"} className="mt-3.5 space-y-0.5">
-                {group.label !== "" && groupByModel.length > 1 && (
-                  <div className="flex items-center justify-between px-2 pb-1.5">
-                    <span className="text-micro uppercase tracking-[0.08em] text-subtle-foreground">
-                      {group.label}
-                    </span>
-                  </div>
-                )}
-                {group.models.map((model: any) => {
-                  const active =
-                    pathname === `/${model.name}` ||
-                    pathname.startsWith(`/${model.name}/`);
-                  const pinned = pinnedModels.includes(model.name);
-                  return (
-                    <div
-                      key={model.name}
-                      className="group relative flex items-center"
+            filteredGroups.map((group, groupIndex) => {
+              const hasLabel = group.label !== "";
+              const sectionKey = `group:${group.label}`;
+              const isSectionExpanded = expandedSections[sectionKey] ?? true;
+              const isExpanded =
+                normalizedFilter.length > 0 ? true : isSectionExpanded;
+              const groupSlug = group.label
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-|-$/g, "");
+
+              return (
+                <div
+                  key={group.label || "models"}
+                  className={cn(
+                    "space-y-0.5",
+                    groupIndex === 0
+                      ? "mt-3.5"
+                      : "mt-4 border-t border-border/60 pt-3"
+                  )}
+                >
+                  {hasLabel && (
+                    <button
+                      type="button"
+                      data-testid={`sidebar-group-${groupSlug}`}
+                      aria-expanded={isExpanded}
+                      onClick={() =>
+                        setExpandedSections((prev) => ({
+                          ...prev,
+                          [sectionKey]: !isSectionExpanded,
+                        }))
+                      }
+                      className="flex w-full items-center gap-1.5 rounded-sm px-2 pb-1.5 pt-0.5 text-left text-subtle-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <button
-                        type="button"
-                        data-testid={`nav-${model.name}`}
-                        onClick={() => go("/$model", { model: model.name })}
-                        aria-current={active ? "page" : undefined}
-                        className={navItemClass(active)}
-                      >
-                        {active &&
-                          !isDashboardActive &&
-                          !isActivityActive &&
-                          !isSchemaActive &&
-                          renderActiveBar()}
-                        <ModelIcon
-                          name={model.icon}
-                          className={cn(
-                            "h-4 w-4 shrink-0",
-                            active ? "text-foreground" : "text-subtle-foreground"
-                          )}
-                        />
-                        <span className="flex-1 truncate">
-                          {model.verbose_name_plural}
-                        </span>
-                        {typeof model.count === "number" && (
-                          <span className="ml-auto shrink-0 font-mono text-meta tabular-nums text-subtle-foreground transition-opacity duration-fast group-hover:opacity-0 group-focus-within:opacity-0">
-                            {model.count.toLocaleString()}
-                          </span>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={
-                          pinned
-                            ? `Unpin ${model.verbose_name_plural}`
-                            : `Pin ${model.verbose_name_plural}`
-                        }
-                        aria-pressed={pinned}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          togglePinnedModel(model.name);
-                        }}
+                      <ChevronRight
+                        aria-hidden
                         className={cn(
-                          "absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-sm opacity-0 transition-opacity duration-fast focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100",
-                          pinned
-                            ? "text-primary-ink hover:bg-primary-soft"
-                            : "text-subtle-foreground hover:bg-surface-sunken hover:text-foreground"
+                          "h-3 w-3 shrink-0 transition-transform duration-fast",
+                          isExpanded && "rotate-90"
                         )}
-                      >
-                        <Pin
-                          className="h-3.5 w-3.5"
-                          fill={pinned ? "currentColor" : "none"}
-                          aria-hidden
-                        />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            ))
+                      />
+                      <span className="flex-1 truncate text-micro uppercase tracking-[0.08em]">
+                        {group.label}
+                      </span>
+                      <span className="shrink-0 font-mono text-meta tabular-nums text-subtle-foreground">
+                        {group.models.length}
+                      </span>
+                    </button>
+                  )}
+                  {isExpanded &&
+                    group.models.map((model: any) => {
+                      const active =
+                        pathname === `/${model.name}` ||
+                        pathname.startsWith(`/${model.name}/`);
+                      const pinned = pinnedModels.includes(model.name);
+                      return (
+                        <div
+                          key={model.name}
+                          className="group relative flex items-center"
+                        >
+                          <button
+                            type="button"
+                            data-testid={`nav-${model.name}`}
+                            onClick={() => go("/$model", { model: model.name })}
+                            aria-current={active ? "page" : undefined}
+                            className={navItemClass(active)}
+                          >
+                            {active &&
+                              !isDashboardActive &&
+                              !isActivityActive &&
+                              !isSchemaActive &&
+                              renderActiveBar()}
+                            <ModelIcon
+                              name={model.icon}
+                              className={cn(
+                                "h-4 w-4 shrink-0",
+                                active
+                                  ? "text-foreground"
+                                  : "text-subtle-foreground"
+                              )}
+                            />
+                            <span className="flex-1 truncate">
+                              {model.verbose_name_plural}
+                            </span>
+                            {typeof model.count === "number" && (
+                              <span className="ml-auto shrink-0 font-mono text-meta tabular-nums text-subtle-foreground transition-opacity duration-fast group-hover:opacity-0 group-focus-within:opacity-0">
+                                {model.count.toLocaleString()}
+                              </span>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={
+                              pinned
+                                ? `Unpin ${model.verbose_name_plural}`
+                                : `Pin ${model.verbose_name_plural}`
+                            }
+                            aria-pressed={pinned}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              togglePinnedModel(model.name);
+                            }}
+                            className={cn(
+                              "absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-sm opacity-0 transition-opacity duration-fast focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100",
+                              pinned
+                                ? "text-primary-ink hover:bg-primary-soft"
+                                : "text-subtle-foreground hover:bg-surface-sunken hover:text-foreground"
+                            )}
+                          >
+                            <Pin
+                              className="h-3.5 w-3.5"
+                              fill={pinned ? "currentColor" : "none"}
+                              aria-hidden
+                            />
+                          </button>
+                        </div>
+                      );
+                    })}
+                </div>
+              );
+            })
           )}
 
           {/* Plugins section */}

@@ -99,6 +99,7 @@ export interface Metadata {
   verbose_name_plural: string;
   description?: string;
   icon?: string;
+  group?: string;
   fields: FieldMetadata[];
   fieldsets?: FieldsetMetadata[];
   relations?: RelationMetadata[];
@@ -120,6 +121,7 @@ export interface ModelListMetadata {
   verbose_name: string;
   verbose_name_plural: string;
   icon?: string;
+  group?: string;
   count: number;
   permissions: PermissionMetadata;
 }

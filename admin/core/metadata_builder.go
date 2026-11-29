@@ -43,6 +43,12 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 		searchFields = toFieldSlice(inferSearchFields(fieldsMetadata))
 	}
 
+	group := config.Group
+	if group == "" {
+		var zero T
+		group = defaultGroupForType(reflect.TypeOf(zero))
+	}
+
 	// Build metadata
 	metadata := &Metadata{
 		ContractVersion:   AdminContractVersion,
@@ -51,6 +57,7 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 		VerboseNamePlural: getOrDefault(config.VerboseNamePlural, meta.VerboseNamePlural, name+"s"),
 		Description:       config.Description,
 		Icon:              getOrDefault(config.Icon, "", "file"),
+		Group:             group,
 		Fields:            fieldsMetadata,
 		Fieldsets:         fieldsetsMetadata,
 		Relations:         relationsMetadata,

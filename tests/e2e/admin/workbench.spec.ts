@@ -55,6 +55,13 @@ test.describe('workbench shell', () => {
   test('filters sidebar models and clears the filter', async ({ adminPage: page }) => {
     await page.goto(adminURL('/'));
     const sidebar = page.getByRole('complementary', { name: 'Admin navigation' });
+    const catalogGroup = sidebar.getByTestId('sidebar-group-catalog');
+    await expect(catalogGroup).toBeVisible();
+    await expect(sidebar.getByTestId('nav-categories')).toBeVisible();
+
+    await catalogGroup.click();
+    await expect(sidebar.getByTestId('nav-categories')).toHaveCount(0);
+    await catalogGroup.click();
     await expect(sidebar.getByTestId('nav-categories')).toBeVisible();
 
     const filterInput = sidebar.getByLabel('Filter models');

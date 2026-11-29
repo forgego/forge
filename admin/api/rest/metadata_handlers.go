@@ -124,6 +124,7 @@ func (r *Router) handleMetaList(w http.ResponseWriter, req *http.Request) {
 			VerboseName:       meta.VerboseName,
 			VerboseNamePlural: meta.VerboseNamePlural,
 			Icon:              meta.Icon,
+			Group:             meta.Group,
 			Count:             count,
 			Permissions:       meta.Permissions,
 		})

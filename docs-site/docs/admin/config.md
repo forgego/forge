@@ -38,6 +38,7 @@ Use generated field references such as `models.ProductFieldsInstance.Name` when 
 
 | Option | Type | Purpose |
 | :--- | :--- | :--- |
+| `Group` | `string` | Sidebar group (app) label; defaults to the Go package name of `T` (e.g. models in `app/catalog` appear under `"Catalog"`). Set `Group: "Sales"` to override |
 | `ListDisplay` | `[]admin.Field` | Columns |
 | `SearchFields` | `[]admin.Field` | Search paths |
 | `ListFilter` | `[]admin.Field` | Filter paths |

@@ -12,28 +12,29 @@ const AdminContractVersion = 1
 // Metadata represents the complete metadata for an admin model
 // This is what gets serialized to JSON for the frontend
 type Metadata struct {
-	ContractVersion   int                   `json:"contract_version"`
-	Name              string                `json:"name"`
-	VerboseName       string                `json:"verbose_name"`
-	VerboseNamePlural string                `json:"verbose_name_plural"`
-	Description       string                `json:"description,omitempty"`
-	Icon              string                `json:"icon,omitempty"`
-	Fields []FieldMetadata `json:"fields"`
+	ContractVersion   int             `json:"contract_version"`
+	Name              string          `json:"name"`
+	VerboseName       string          `json:"verbose_name"`
+	VerboseNamePlural string          `json:"verbose_name_plural"`
+	Description       string          `json:"description,omitempty"`
+	Icon              string          `json:"icon,omitempty"`
+	Group             string          `json:"group,omitempty"`
+	Fields            []FieldMetadata `json:"fields"`
 	// Fieldsets reflects the static Config.Fieldsets; GetFieldsets is a
 	// per-object hook not reflected in metadata.
-	Fieldsets         []FieldsetMetadata    `json:"fieldsets,omitempty"`
-	Relations         []RelationMetadata    `json:"relations,omitempty"`
-	Permissions       PermissionMetadata    `json:"permissions"`
-	Actions           []ActionMetadata      `json:"actions"`
-	Filters           []FilterMetadata      `json:"filters"`
-	ListDisplay       []string              `json:"list_display"`
-	ListFilter        []string              `json:"list_filter,omitempty"`
-	SearchFields      []string              `json:"search_fields,omitempty"`
-	Ordering          []string              `json:"ordering,omitempty"`
-	Pagination        PaginationConfig      `json:"pagination"`
-	PageType          string                `json:"page_type,omitempty"` // "list", "form", "list-form", "detail"
-	UIOverrides       map[string]string     `json:"ui_overrides,omitempty"`
-	Layout            *components.Component `json:"layout,omitempty"` // Server-Driven UI Layout
+	Fieldsets    []FieldsetMetadata    `json:"fieldsets,omitempty"`
+	Relations    []RelationMetadata    `json:"relations,omitempty"`
+	Permissions  PermissionMetadata    `json:"permissions"`
+	Actions      []ActionMetadata      `json:"actions"`
+	Filters      []FilterMetadata      `json:"filters"`
+	ListDisplay  []string              `json:"list_display"`
+	ListFilter   []string              `json:"list_filter,omitempty"`
+	SearchFields []string              `json:"search_fields,omitempty"`
+	Ordering     []string              `json:"ordering,omitempty"`
+	Pagination   PaginationConfig      `json:"pagination"`
+	PageType     string                `json:"page_type,omitempty"` // "list", "form", "list-form", "detail"
+	UIOverrides  map[string]string     `json:"ui_overrides,omitempty"`
+	Layout       *components.Component `json:"layout,omitempty"` // Server-Driven UI Layout
 }
 
 // FieldMetadata represents metadata for a single field
@@ -144,6 +145,7 @@ type ModelListMetadata struct {
 	VerboseName       string             `json:"verbose_name"`
 	VerboseNamePlural string             `json:"verbose_name_plural"`
 	Icon              string             `json:"icon,omitempty"`
+	Group             string             `json:"group,omitempty"`
 	Count             int64              `json:"count"`
 	Permissions       PermissionMetadata `json:"permissions"`
 }

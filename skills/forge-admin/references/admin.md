@@ -28,6 +28,8 @@ srv.RegisterRoutes(func(r *server.Router) {
 
 ## `admin.Config[T]` Options (`admin/core/config.go`)
 
+- `Group string` — sidebar group (app) label; defaults to the Go package name of `T` (e.g. `app/catalog` -> `"Catalog"`); set `Group: "Sales"` to override
+
 ### List View
 - `ListDisplay []admin.Field`
 - `ListDisplayLinks []admin.Field`
