@@ -333,7 +333,7 @@ func getGoType(ft schema.FieldType) reflect.Type {
 	case schema.TypeFloat64:
 		return reflect.TypeOf(float64(0))
 	case schema.TypeDecimal:
-		return reflect.TypeOf((*interface{})(nil)).Elem() // Would be decimal.Decimal
+		return reflect.TypeOf(float64(0))
 	case schema.TypeBytes:
 		return reflect.TypeOf([]byte(nil))
 	default:
