@@ -35,8 +35,8 @@ The `release-gate` job runs every package serially against PostgreSQL with
 
 | Component | Tier | What is tested | Evidence |
 | --- | --- | --- | --- |
-| Go 1.26.10+ and 1.27.3+ | Supported | `go.mod` requires Go 1.26.10 or newer, including standard-library security fixes. Unit tests run on Go 1.26.10 and 1.27.3. The other jobs use 1.27.3. | `unit-tests` matrix, all other jobs |
-| Go older than 1.26.10 | Not supported | `go` requires a newer toolchain to build the module. Go 1.27.0–1.27.2 are also outside the tested matrix; use 1.27.3 or newer for current security fixes. | [`go.mod`](https://github.com/forgego/forge/blob/master/go.mod) |
+| Go 1.26.10+ and 1.27.4+ | Supported | `go.mod` requires Go 1.26.10 or newer, including standard-library security fixes. Unit tests run on Go 1.26.10 and 1.27.4. The other jobs use 1.27.4. | `unit-tests` matrix, all other jobs |
+| Go older than 1.26.10 | Not supported | `go` requires a newer toolchain to build the module. Go 1.27.0–1.27.2 are also outside the tested matrix; use 1.27.4 or newer for current security fixes. | [`go.mod`](https://github.com/forgego/forge/blob/master/go.mod) |
 | PostgreSQL 15 | Supported | The CI service image is `postgres:15` (major tag only). | `integration-tests`, `cli-e2e`, `release-gate`, `ecommerce-sample` |
 | PostgreSQL 16 and later | Partially tested | Nothing in Forge is known to depend on 15. The admin browser journeys run against `postgres:16` (on pushes to master, and on pull requests that touch the admin or the ecommerce example); the ORM, migration and CLI suites do not run against 16, and no job runs 17 or later. | `Admin browser E2E result` job |
 | PostgreSQL 14 and earlier | Not supported | Not tested. | None |
@@ -109,7 +109,7 @@ The `release-gate` job runs every package serially against PostgreSQL with
 
 ## Not in this release
 
-These are out of scope for the v0.1 line and for the first v1 release. Where an
+These are out of scope for the v0.x line and for the first v1 release. Where an
 API exists, it fails with `NotImplemented`.
 
 - GraphQL.
@@ -145,7 +145,7 @@ variables, the code `forge generate` writes, the migration file format and the
   code, CLI flags, configuration keys or migration bookkeeping. Each break is
   listed under **Breaking** in the [changelog](/docs/changelog/) with the steps
   to upgrade.
-- A patch release (v0.1.2, ...) contains fixes. It does not break the public
+- A patch release (v0.2.1, ...) contains fixes. It does not break the public
   API on purpose; if a security fix has to, the changelog says so.
 - Regenerate code (`forge generate`) after every upgrade. Hand edits to
   generated files are not preserved.

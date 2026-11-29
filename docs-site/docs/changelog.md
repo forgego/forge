@@ -66,8 +66,14 @@ the change.
   with Forge's `validation.NewValidator` to accept required numeric zero/false
   while rejecting missing values. Explicit application tags retain their rules.
 - Update build toolchains to Go 1.26.10 or a patched Go 1.27 release (CI uses
-  1.27.3), including generated projects and Docker builders. Dependency updates
-  remove the admin npm audit findings and docs-site critical findings.
+  1.27.4), including generated projects (`forge new` templates) and Docker builders.
+  Dependency updates remove the admin npm audit findings and docs-site critical findings.
+- `makemigrations` now emits indexes for field-level `DBIndex()`, unique indexes for
+  `Meta.UniqueTogether`, join tables for `ManyToManyField` (or uses an explicit
+  `Through` model when present), and reversible `DROP INDEX` down migrations
+  ([#465](https://github.com/forgego/forge/pull/465)).
+- `orm.AggregateValues` supports `Sum` and `Avg` on `schema.DecimalField`
+  ([#480](https://github.com/forgego/forge/pull/480)).
 - Before rolling out the identity UTC fix, use UTC for every database session
   and external writer that relies on timestamp defaults. Switch all application
   writers consistently. Existing UTC rows need no conversion. Existing rows
@@ -81,9 +87,8 @@ the change.
 - Consumer acceptance on 2026-10-20 found that regenerating all apps with
   `--api` after `forge auth` duplicates its handwritten user serializer. Generate
   the auth model without `--api` and target other apps separately.
-- `DBIndex`, `UniqueTogether` and implicit many-to-many joins still produce no
-  corresponding migration SQL. Use inspected literal Meta indexes/constraints
-  and explicit join models; strict generation alone does not certify a schema.
+- Strict generation alone does not certify a schema; review generated SQL before
+  applying to production.
 - The published v0.1.1 scaffold fails its default build with missing embedded
   static files; the current checkout fixes that template but is unpublished.
 - Docs-site npm audit still reports high findings from the unpatched `braces`

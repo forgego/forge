@@ -49,7 +49,7 @@ Fields use functional constructors. Pass option functions after the name, for ex
 - `DBDefault(expr)`: Sets a database-level default SQL expression (e.g. `DBDefault("NOW()")` or `DBDefault("'active'")`).
 - `DBColumn(name)`: Explicit SQL column name override.
 - `DBType(sqlType)`: Explicit SQL column type override.
-- `DBIndex()`: Stores index metadata. Declare an index in `Meta.Indexes` for migration generation.
+- `DBIndex()`: Creates a database index (`idx_<table>_<column>`) during migration generation.
 - `DBCollation(name)`: Specifies character collation.
 - `DBComment(text)`: Adds a database comment to the column.
 
