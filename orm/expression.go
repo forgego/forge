@@ -312,6 +312,24 @@ func (f Field[string]) IContains(val string) ComparisonExpression[string] {
 	}
 }
 
+// IStartsWith creates an ILIKE 'value%' comparison (case-insensitive, string only)
+func (f Field[string]) IStartsWith(val string) ComparisonExpression[string] {
+	return ComparisonExpression[string]{
+		Field: f,
+		Op:    OpIStartsWith,
+		Value: val,
+	}
+}
+
+// IEndsWith creates an ILIKE '%value' comparison (case-insensitive, string only)
+func (f Field[string]) IEndsWith(val string) ComparisonExpression[string] {
+	return ComparisonExpression[string]{
+		Field: f,
+		Op:    OpIEndsWith,
+		Value: val,
+	}
+}
+
 // IExact creates an ILIKE 'value' comparison (case-insensitive exact, string only)
 func (f Field[string]) IExact(val string) ComparisonExpression[string] {
 	return ComparisonExpression[string]{
@@ -996,6 +1014,30 @@ func (f FieldRef) IContains(value string) Expression {
 			table:     "",
 		},
 		Op:    OpIContains,
+		Value: value,
+	}
+}
+
+// IStartsWith creates an ILIKE 'value%' comparison (case-insensitive, string only)
+func (f FieldRef) IStartsWith(value string) Expression {
+	return &ComparisonExpression[string]{
+		Field: Field[string]{
+			fieldPath: f.path,
+			table:     "",
+		},
+		Op:    OpIStartsWith,
+		Value: value,
+	}
+}
+
+// IEndsWith creates an ILIKE '%value' comparison (case-insensitive, string only)
+func (f FieldRef) IEndsWith(value string) Expression {
+	return &ComparisonExpression[string]{
+		Field: Field[string]{
+			fieldPath: f.path,
+			table:     "",
+		},
+		Op:    OpIEndsWith,
 		Value: value,
 	}
 }

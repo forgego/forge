@@ -23,5 +23,5 @@ Embedded PostgreSQL and SQLite migrations are tracked in `forge_identity_migrati
 
 ## Integration with Admin & API
 
-- **Admin**: Override default env-var login (`FORGE_ADMIN_USERNAME`/`FORGE_ADMIN_PASSWORD`) via `adminSite.SetLoginAuthenticator(...)`.
+- **Admin**: Add a custom authenticator via `adminSite.SetLoginAuthenticator(...)` (runs first, then falls back to `FORGE_ADMIN_USERNAME`/`FORGE_ADMIN_PASSWORD` on `rest.ErrInvalidLogin` if those env vars are set).
 - **REST API**: Configure `ViewSetConfig.Authentication` (`api/authentication`) and `ViewSetConfig.Permissions` (`api/permissions`).

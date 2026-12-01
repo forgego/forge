@@ -109,14 +109,21 @@ func (pqs *ProjectionQuerySet[T, P]) All(ctx context.Context) ([]*P, error) {
 
 	// Build ORDER BY
 	orderClause := ""
-	if len(baseQS.orderBy) > 0 {
+	effectiveOrder := baseQS.effectiveOrderBy()
+	if len(effectiveOrder) > 0 {
 		orderParts := []string{}
-		for _, order := range baseQS.orderBy {
+		for _, order := range effectiveOrder {
+			colName := order.Field
+			if baseQS.schema != nil {
+				if fi := baseQS.schema.GetField(colName); fi != nil && fi.DBColumn != "" {
+					colName = fi.DBColumn
+				}
+			}
 			dir := "ASC"
 			if !order.Ascending {
 				dir = "DESC"
 			}
-			orderParts = append(orderParts, EscapeIdentifier(order.Field)+" "+dir)
+			orderParts = append(orderParts, EscapeIdentifier(colName)+" "+dir)
 		}
 		orderClause = " ORDER BY " + joinStrings(orderParts, ", ")
 	}

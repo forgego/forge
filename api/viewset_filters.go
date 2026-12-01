@@ -32,7 +32,7 @@ func FilterableFields(model interface{}) []string {
 
 func listControlParameter(key string) bool {
 	switch key {
-	case "page", "page_size", "limit", "offset", "cursor", "ordering", "search", "format":
+	case "page", "page_size", "limit", "offset", "cursor", "ordering", "search", "format", "version":
 		return true
 	default:
 		return false
@@ -41,7 +41,7 @@ func listControlParameter(key string) bool {
 
 func filterLookupAllowed(lookup string) bool {
 	switch lookup {
-	case "exact", "ne", "gt", "gte", "lt", "lte", "contains", "icontains", "startswith", "endswith", "in", "isnull":
+	case "exact", "ne", "gt", "gte", "lt", "lte", "contains", "icontains", "startswith", "istartswith", "endswith", "iendswith", "in", "isnull":
 		return true
 	default:
 		return false

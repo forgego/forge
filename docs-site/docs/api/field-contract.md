@@ -83,7 +83,7 @@ Read-only keys that clients echo back from an earlier response, such as `id` and
 
 | Request value | Effect |
 | :--- | :--- |
-| key omitted | The field keeps its stored value. On create, it gets its schema default, or the Go zero value if there is none. |
+| key omitted | On `PATCH`, the field keeps its stored value. On `PUT`, an omitted optional writable field is reset to its Go-side schema `Default` (if any) or its Go zero value (primary-key and read-only fields keep their stored values). On create (`POST`), it gets its schema default, or the Go zero value if there is none. |
 | explicit zero (`0`, `""`, `false`) | The zero value is written, except on create for the fields in [Zero values the database fills on create](#zero-values-the-database-fills-on-create). |
 | `null` on a pointer, slice, map or interface field | The field is cleared to nil. |
 | `null` on any other field, such as `string`, `int64` or `bool` | The value is ignored, so the field keeps its current value. It is not set to zero. |
@@ -118,7 +118,7 @@ A required foreign key or required unique field is written as sent, never turned
 
 A missing one fails with `400` naming the field. A field with only a `DBDefault` is still required, because the viewset never applies a database default to a row that already exists. A write-only required field, such as a password, is never in a response, so a client must send it again on every `PUT`; use `PATCH` to change other fields without it.
 
-Optional fields left out of a `PUT` keep their stored values; `PUT` does not reset them. `PATCH` is a partial update and writes only the keys present. After the keys are applied, the whole object is validated, so a `PATCH` that leaves a required field empty also fails with `400`.
+Optional writable fields left out of a `PUT` are reset to their Go-side schema `Default` (if set and not a database function default) or their Go zero value; primary-key and read-only fields keep their stored values. `PATCH` is a partial update that preserves omitted fields and writes only the keys present. After the keys are applied, the whole object is validated, so a `PATCH` that leaves a required field empty also fails with `400`.
 
 ---
 

@@ -61,8 +61,8 @@ srv.RegisterRoutes(func(r *server.Router) {
   - `Fields`, `Exclude`, `ReadOnlyFields`, `RawIDFields`, `AutocompleteFields` take `[]string`.
 - **`Fieldset[T]` fields**: Uses `Name`, `Fields`, `Collapsed`, `Description` (not `Title` or `Collapsible`).
 - **Permission hook signatures**: Include `admin *admin.Admin[T]` as the second parameter (`HasAddPermission(ctx, a, user)`, `HasChangePermission(ctx, a, user, obj)`).
-- **Bulk actions**: Return `201` (all succeeded) or `207` (partial success with `BulkActionResponse.Errors` codes `invalid_id`, `not_found`, `permission_denied`).
-- **Auth**: Admin REST login (`POST /api/login`) is bearer-token based, validating against `FORGE_ADMIN_USERNAME` / `FORGE_ADMIN_PASSWORD` (or `Site.SetLoginAuthenticator`) with rate-limited lockout.
+- **Bulk actions**: Return `200` (all succeeded), `207` (partial success with `BulkActionResponse.Errors` codes `invalid_id`, `not_found`, `permission_denied`), or `400` (all failed).
+- **Auth**: Admin REST login (`POST /api/login`) is bearer-token based, running `Site.SetLoginAuthenticator` first when configured and falling back to `FORGE_ADMIN_USERNAME` / `FORGE_ADMIN_PASSWORD` on `rest.ErrInvalidLogin` if those env vars are set, with rate-limited lockout.
 
 ## References
 

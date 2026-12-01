@@ -1,42 +1,46 @@
 ---
 sidebar_position: 11
-description: The OpenAPI document skeleton in api/docs and what it does not generate yet.
+description: Generating and serving an OpenAPI 3.0 document with api/docs and api.DocsRoutes.
 image: /social-card.png
 ---
 
 # OpenAPI
 
-Forge does not generate an OpenAPI description of your API yet. The
-`github.com/forgego/forge/api/docs` package serves an OpenAPI 3.0 document that
-carries only the `info` block: `paths` and `components.schemas` are empty,
-because viewsets, serializers and routes are not introspected. The example below
-shows how to serve the JSON document from your application.
+The `github.com/forgego/forge/api/docs` package generates and serves an OpenAPI 3.0 document. When you pass routes via `WithRoutes(api.DocsRoutes(apiRouter.Routes()))`, `OpenAPIGenerator.Generate()` populates `paths` and `components.schemas` (`<resource>`, `<resource>Input`, `<resource>List`, and `Problem`) along with standard success and error responses. Without `WithRoutes(...)`, the document contains only the `info` block and an empty `paths` object.
+
+`api.DocsRoutes` copies `Method`, `Path`, `Resource`, `Action`, and `Detail` from the router's `RouteDescriptor` entries, leaving `Fields` and `Security` empty for callers to populate manually on each `docs.Route`.
 
 ## Serving the document
 
 ```go
-import "github.com/forgego/forge/api/docs"
+import (
+	"github.com/forgego/forge/api"
+	"github.com/forgego/forge/api/docs"
+)
 
-generator := docs.NewOpenAPIGenerator("Shop API", "1.0.0")
+routes := api.DocsRoutes(apiRouter.Routes())
+for i := range routes {
+	if routes[i].Resource == "products" {
+		routes[i].Fields = []docs.Field{
+			{Name: "id", Type: "integer"},
+			{Name: "name", Type: "string", Required: true},
+			{Name: "price", Type: "number", Required: true},
+		}
+	}
+}
+
+generator := docs.NewOpenAPIGenerator("Shop API", "1.0.0").WithRoutes(routes)
 generator.Description = "Catalog and orders"
 router.Get("/api/openapi.json", generator.Handler())
 ```
 
-`GET /api/openapi.json` then returns:
+`GET /api/openapi.json` serves the generated OpenAPI 3.0 JSON, including:
 
-```json
-{
-  "openapi": "3.0.0",
-  "info": {"title": "Shop API", "version": "1.0.0", "description": "Catalog and orders"},
-  "paths": {},
-  "components": {}
-}
-```
+- `paths`: operations grouped by normalized path with path parameters extracted from `{param}` segments, JSON request bodies referencing `#/components/schemas/<resource>Input` for `POST`/`PUT`/`PATCH`, success responses (`201` for create, `204` for delete, `200` otherwise), and error responses (`400`, `401`, `403`, `404`, `500`) referencing `#/components/schemas/Problem`.
+- `components.schemas`: `<resource>` (omitting `WriteOnly` and `Hidden` fields), `<resource>Input` (including `WriteOnly`, omitting `Hidden`, with `required` list), `<resource>List` (paginated `count`/`next`/`previous`/`results`), and `Problem`.
+- `components.securitySchemes`: populated automatically for any scheme names listed in `Route.Security`.
 
-`generator.Generate()` returns the same document as an `*docs.OpenAPISpec`.
-To publish a complete description today, fill `Paths` and
-`Components.Schemas` on that value yourself, or maintain an OpenAPI file by
-hand and serve it as a static file.
+`generator.Generate()` returns the same document as a `*docs.OpenAPISpec`, which you can customize further before encoding.
 
 ## Next Steps
 

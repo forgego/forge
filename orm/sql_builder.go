@@ -204,26 +204,21 @@ func (b *SQLBuilder) BuildWhere(conditions []QueryExpr, excludes []QueryExpr) (s
 
 // BuildOrderBy builds an ORDER BY clause
 func (b *SQLBuilder) BuildOrderBy(orderBy []string) string {
-	if len(orderBy) == 0 {
+	parsed := ParseOrderBy(orderBy)
+	if len(parsed) == 0 {
 		return ""
 	}
 
 	var parts []string
-	for _, field := range orderBy {
-		// Handle descending order (fields starting with "-")
-		if strings.HasPrefix(field, "-") {
-			fieldName := strings.TrimPrefix(field, "-")
-			col, err := b.resolveColumn(fieldName)
-			if err != nil {
-				col = EscapeIdentifier(fieldName)
-			}
-			parts = append(parts, col+" DESC")
-		} else {
-			col, err := b.resolveColumn(field)
-			if err != nil {
-				col = EscapeIdentifier(field)
-			}
+	for _, field := range parsed {
+		col, err := b.resolveColumn(field.Field)
+		if err != nil {
+			col = EscapeIdentifier(field.Field)
+		}
+		if field.Ascending {
 			parts = append(parts, col+" ASC")
+		} else {
+			parts = append(parts, col+" DESC")
 		}
 	}
 

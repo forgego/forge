@@ -354,6 +354,59 @@ func TestListObjects_FiltersOrderingPagination(t *testing.T) {
 			expectedSize:  10,
 		},
 		{
+			name: "an __istartswith lookup matches prefix only",
+			params: ListParams{
+				Filters: map[string]interface{}{
+					"name__istartswith": "alice",
+				},
+			},
+			expectedCount: 1,
+			expectedNames: []string{"Alice Smith"},
+			expectedPage:  1,
+			expectedPages: 1,
+			expectedSize:  10,
+		},
+		{
+			name: "an __istartswith lookup excludes substring-only matches",
+			params: ListParams{
+				Filters: map[string]interface{}{
+					"name__istartswith": "smith",
+				},
+			},
+			expectedCount: 0,
+			expectedNames: []string{},
+			expectedPage:  1,
+			expectedPages: 0,
+			expectedSize:  10,
+		},
+		{
+			name: "an __iendswith lookup matches suffix only",
+			params: ListParams{
+				Filters: map[string]interface{}{
+					"name__iendswith": "smith",
+				},
+				Ordering: []string{"id"},
+			},
+			expectedCount: 2,
+			expectedNames: []string{"Alice Smith", "David Smith"},
+			expectedPage:  1,
+			expectedPages: 1,
+			expectedSize:  10,
+		},
+		{
+			name: "an __iendswith lookup excludes prefix-only matches",
+			params: ListParams{
+				Filters: map[string]interface{}{
+					"name__iendswith": "alice",
+				},
+			},
+			expectedCount: 0,
+			expectedNames: []string{},
+			expectedPage:  1,
+			expectedPages: 0,
+			expectedSize:  10,
+		},
+		{
 			name: "an __in lookup",
 			params: ListParams{
 				Filters: map[string]interface{}{
@@ -448,4 +501,24 @@ func TestAdminFormsAreGeneratedFromModels(t *testing.T) {
 	assert.Equal(t, "text", fieldMap["name"].Widget)
 	assert.True(t, fieldMap["name"].Required)
 	assert.False(t, fieldMap["email"].Required)
+}
+
+func TestParseLookup_IStartsWithAndIEndsWith(t *testing.T) {
+	field, lookup := parseLookup("name__istartswith")
+	assert.Equal(t, "name", field)
+	assert.Equal(t, "istartswith", lookup)
+
+	field, lookup = parseLookup("author__name__iendswith")
+	assert.Equal(t, "author__name", field)
+	assert.Equal(t, "iendswith", lookup)
+
+	startSQL, startArgs, err := buildLookupExpression("name", "istartswith", "Al").ToSQL(orm.NewSQLBuilder())
+	require.NoError(t, err)
+	assert.Equal(t, `LOWER("name") LIKE LOWER($1)`, startSQL)
+	assert.Equal(t, []interface{}{"Al%"}, startArgs)
+
+	endSQL, endArgs, err := buildLookupExpression("name", "iendswith", "th").ToSQL(orm.NewSQLBuilder())
+	require.NoError(t, err)
+	assert.Equal(t, `LOWER("name") LIKE LOWER($1)`, endSQL)
+	assert.Equal(t, []interface{}{"%th"}, endArgs)
 }

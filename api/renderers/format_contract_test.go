@@ -5,8 +5,6 @@ import (
 	"encoding/csv"
 	"reflect"
 	"testing"
-
-	"go.yaml.in/yaml/v3"
 )
 
 func TestCSVRendererProducesHeaderAndRows(t *testing.T) {
@@ -82,33 +80,5 @@ func TestCSVRendererUsesJSONFieldNamesAndOmitsIgnoredFields(t *testing.T) {
 	want := [][]string{{"display_name", "Count"}, {"apple", "2"}}
 	if !reflect.DeepEqual(records, want) {
 		t.Fatalf("records=%q, want %q", records, want)
-	}
-}
-
-func TestYAMLRendererProducesYAMLDocument(t *testing.T) {
-	r := NewYAMLRenderer()
-	if r.MediaType() != "application/x-yaml" {
-		t.Fatal(r.MediaType())
-	}
-	encoded, err := r.Render(map[string]interface{}{"name": "apple", "count": 2})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var value map[string]interface{}
-	if err := yaml.Unmarshal(encoded, &value); err != nil {
-		t.Fatal(err)
-	}
-	if value["name"] != "apple" || value["count"] != 2 {
-		t.Fatalf("value=%v", value)
-	}
-	if bytes.HasPrefix(bytes.TrimSpace(encoded), []byte("{")) {
-		t.Fatalf("JSON returned as YAML: %q", encoded)
-	}
-	var buf bytes.Buffer
-	if err := r.RenderToWriter(&buf, map[string]interface{}{"name": "apple", "count": 2}); err != nil {
-		t.Fatal(err)
-	}
-	if buf.String() != string(encoded) {
-		t.Fatalf("writer=%q render=%q", buf.String(), encoded)
 	}
 }

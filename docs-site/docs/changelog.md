@@ -379,7 +379,7 @@ holds the recorded hashes of your applied migrations.
   validation and invalid-value (PostgreSQL data exception) failures return
   4xx errors without raw database text, in single and bulk create and update
   alike, and other database errors are a generic 500;
-  deleting a referenced record is a 409, as is a bulk delete in which every
+  deleting a referenced record returns 400 (`in_use`), as does a bulk delete in which every
   record is referenced. Bulk result items carry the classified code
   (`validation_error`, `conflict`, `invalid_reference`) instead of
   `create_failed` or `update_failed`. Edits send only changed fields;
@@ -419,13 +419,16 @@ holds the recorded hashes of your applied migrations.
   journeys against PostgreSQL, and an install smoke test from the public
   module proxy on every tag and weekly.
 - Shared stores for running more than one instance (#293, #298). With the new
-  `server.stores: database` setting, sessions (`forge_session`), API
-  throttling counters, admin bearer tokens, the admin login lockout, saved
-  views and admin change history are kept in PostgreSQL or SQLite instead of
-  process memory, so they survive restarts and are shared by every instance
-  on the database. Throttle counts are one atomic upsert per request and
-  expired rows are deleted by the instances without a cron job. The tables
-  are framework migrations embedded in Forge: `forge migrate up` applies
+  `server.stores: database` setting, sessions (`forge_sessions` table,
+  `forge_session` cookie), API throttling counters (`forge_rate_limits`), admin
+  bearer tokens (`forge_admin_tokens`), the admin login lockout
+  (`forge_rate_limits`), saved views (`forge_admin_saved_views`), and admin
+  change history (`forge_admin_log`) — along with `forge_saved_filters` and
+  `idempotency_keys` from framework migration `000002` — are kept in PostgreSQL
+  or SQLite instead of process memory, so they survive restarts and are shared
+  by every instance on the database. Throttle counts are one atomic upsert per
+  request and expired rows are deleted by the instances without a cron job. The
+  tables are framework migrations embedded in Forge: `forge migrate up` applies
   them before the application's migrations and tracks them in
   `forge_framework_migrations` (`stores.Migrate` does the same from Go), and
   `forge migrate status` shows their version. `forge new` projects set

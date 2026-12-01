@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	forgeerrors "github.com/forgego/forge/errors"
+	"github.com/forgego/forge/schema"
 )
 
 var aggregateChainError = forgeerrors.NewNotImplementedError("QuerySet.Aggregate chained into a row query; use AggregateValues")
@@ -308,6 +309,52 @@ func (qs *BaseQuerySet[T]) OrderBy(fields ...any) QuerySet[T] {
 	return clone
 }
 
+// ParseOrderField parses a single ordering specification (e.g. "-created_at" or "name")
+// into an OrderField. Returns (OrderField{}, false) if the specification is blank.
+func ParseOrderField(spec string) (OrderField, bool) {
+	trimmed := strings.TrimSpace(spec)
+	if trimmed == "" {
+		return OrderField{}, false
+	}
+	descending := strings.HasPrefix(trimmed, "-")
+	fieldName := strings.TrimLeft(trimmed, "-")
+	if fieldName == "" {
+		return OrderField{}, false
+	}
+	return OrderField{
+		Field:     fieldName,
+		Ascending: !descending,
+	}, true
+}
+
+// ParseOrderBy parses a slice of ordering specifications (e.g. from schema.Meta.OrderBy)
+// into OrderFields, skipping blank entries.
+func ParseOrderBy(specs []string) []OrderField {
+	if len(specs) == 0 {
+		return nil
+	}
+	fields := make([]OrderField, 0, len(specs))
+	for _, spec := range specs {
+		if f, ok := ParseOrderField(spec); ok {
+			fields = append(fields, f)
+		}
+	}
+	return fields
+}
+
+// DefaultModelOrderBy returns a copy of Meta().OrderBy when model implements schema.Schema.
+func DefaultModelOrderBy(model interface{}) []string {
+	s, ok := model.(schema.Schema)
+	if !ok {
+		return nil
+	}
+	ordering := s.Meta().OrderBy
+	if len(ordering) == 0 {
+		return nil
+	}
+	return append([]string(nil), ordering...)
+}
+
 // extractOrderFieldPath extracts the field path from an OrderFieldSpec
 func extractOrderFieldPath(field any) string {
 	// Use type assertion to OrderFieldSpec interface
@@ -320,7 +367,9 @@ func extractOrderFieldPath(field any) string {
 	}
 	// Allow plain string field names, including "-field" prefix
 	if s, ok := field.(string); ok {
-		return strings.TrimPrefix(s, "-")
+		if parsed, ok := ParseOrderField(s); ok {
+			return parsed.Field
+		}
 	}
 	return ""
 }
@@ -337,14 +386,31 @@ func extractOrderFieldAscending(field any) bool {
 	}
 	// String supports "-" prefix for descending
 	if s, ok := field.(string); ok {
-		return !strings.HasPrefix(s, "-")
+		if parsed, ok := ParseOrderField(s); ok {
+			return parsed.Ascending
+		}
 	}
 	return true
+}
+
+// effectiveOrderBy returns explicit OrderBy fields when set, or falls back to
+// the model's Meta().OrderBy default ordering.
+func (qs *BaseQuerySet[T]) effectiveOrderBy() []OrderField {
+	if len(qs.orderBy) > 0 {
+		return qs.orderBy
+	}
+	if qs.schema == nil || len(qs.schema.OrderBy) == 0 {
+		return nil
+	}
+	return ParseOrderBy(qs.schema.OrderBy)
 }
 
 // Reverse reverses the current ordering
 func (qs *BaseQuerySet[T]) Reverse() QuerySet[T] {
 	clone := qs.clone()
+	if len(clone.orderBy) == 0 {
+		clone.orderBy = qs.effectiveOrderBy()
+	}
 	for i := range clone.orderBy {
 		clone.orderBy[i].Ascending = !clone.orderBy[i].Ascending
 	}
@@ -405,11 +471,15 @@ func (qs *BaseQuerySet[T]) Only(fields ...any) QuerySet[T] {
 // Defer sets fields to defer loading - accepts both string and FieldExpression[T]
 func (qs *BaseQuerySet[T]) Defer(fields ...any) QuerySet[T] {
 	clone := qs.clone()
+	if len(fields) == 0 {
+		clone.deferFields = nil
+		return clone
+	}
 	paths := make([]string, len(fields))
 	for i, field := range fields {
 		paths[i] = ExtractPathFromAny(field)
 	}
-	clone.deferFields = paths
+	clone.deferFields = append(clone.deferFields, paths...)
 	return clone
 }
 

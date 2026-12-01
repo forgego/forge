@@ -10,6 +10,7 @@ import (
 	"github.com/forgego/forge/api/permissions"
 	"github.com/forgego/forge/api/renderers"
 	"github.com/forgego/forge/api/throttling"
+	"github.com/forgego/forge/api/versioning"
 )
 
 // Settings holds API framework configuration
@@ -29,6 +30,9 @@ type Settings struct {
 
 	// Parsers
 	DefaultParsers []parsers.Parser
+
+	// Versioning
+	DefaultVersioning versioning.Version
 
 	// Pagination
 	PageSize    int
@@ -154,4 +158,13 @@ func SetDefaultThrottles(throttleClasses ...throttling.Throttle) {
 	}
 	next.DefaultThrottles = append([]throttling.Throttle(nil), throttleClasses...)
 	globalSettings.Store(&next)
+}
+
+// GetDefaultVersioning returns the configured default versioning scheme, or nil if none is set.
+func GetDefaultVersioning() versioning.Version {
+	s := GetSettings()
+	if s == nil {
+		return nil
+	}
+	return s.DefaultVersioning
 }

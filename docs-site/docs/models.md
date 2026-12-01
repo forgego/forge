@@ -105,13 +105,14 @@ Forge includes first-class support for all common relational and modern data typ
 | `String` | `string` | `VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT` | `schema.StringField(name, options...)` |
 | `Text` | `string` | `TEXT` | `schema.TextField(name, options...)` |
 | `Bool` | `bool` | `BOOLEAN` / `INTEGER` | `schema.BoolField(name, options...)` |
-| `Time` / `DateTime` | `time.Time` | `TIMESTAMP` | `schema.TimeField(name, options...)` / `schema.DateTimeField(name, options...)` |
+| `Time` / `DateTime` | `time.Time` | `TIMESTAMP WITH TIME ZONE` / `TIMESTAMP` | `schema.TimeField(name, options...)` / `schema.DateTimeField(name, options...)` |
 | `Date` | `time.Time` | `DATE` | `schema.DateField(name, options...)` |
-| `Float64` / `Float32` | `float64` / `float32` | `DOUBLE PRECISION` / `REAL` | `schema.Float64Field(name, options...)` |
-| `Decimal` | `float64` | `NUMERIC(p, s)` | `schema.DecimalField(name, options...)` |
-| `Email` | `string` (validated email format) | `TEXT` by default | `schema.EmailField(name, options...)` |
-| `URL` | `string` (validated URL format) | `TEXT` by default | `schema.URLField(name, options...)` |
-| `UUID` | `string` | `TEXT` | `schema.UUIDField(name, options...)` |
+| `Float64` | `float64` | `DOUBLE PRECISION` / `REAL` | `schema.Float64Field(name, options...)` / `schema.FloatField(name, options...)` |
+| `Float32` | `float32` | `REAL` | `schema.Float32Field(name, options...)` |
+| `Decimal` | `float64` | `NUMERIC(p,s)` (defaults to `NUMERIC(10,2)`) | `schema.DecimalField(name, options...)` |
+| `Email` | `string` (validated email format) | `VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT` | `schema.EmailField(name, options...)` |
+| `URL` | `string` (validated URL format) | `VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT` | `schema.URLField(name, options...)` |
+| `UUID` | `string` | `UUID` / `CHAR(36)` | `schema.UUIDField(name, options...)` |
 | `JSON` | `[]byte` | `JSONB` / `TEXT` | `schema.JSONField(name, options...)` |
 | `Bytes` | `[]byte` | `BYTEA` / `BLOB` | `schema.BytesField(name, options...)` |
 
@@ -119,7 +120,7 @@ Forge includes first-class support for all common relational and modern data typ
 
 ## Generated Columns
 
-`schema.GeneratedColumn(expr, stored)` is a field option, but source generation does not yet carry it into migrations. Define the column in a manual migration if you need it:
+`schema.GeneratedColumn(expr, stored)` defines a SQL computed column. `forge makemigrations` automatically emits `GENERATED ALWAYS AS (<expr>) STORED` on PostgreSQL (or `STORED` / `VIRTUAL` on SQLite depending on `stored`):
 
 ```go
 schema.DecimalField("price_with_tax",
@@ -325,7 +326,7 @@ Supported forms:
 `makemigrations` automatically creates indexes for `DBIndex()`, unique indexes for
 `UniqueTogether`, and join tables for `ManyToManyField` (unless an explicit
 `Through` model is already defined). `MaxLength` controls
-`VARCHAR(n)` for a `StringField` column. `schema.ChoicesOpts(...)` is still an
+`VARCHAR(n)` for `StringField`, `EmailField`, and `URLField` columns. `schema.ChoicesOpts(...)` is still an
 unsupported helper call and produces a diagnostic. Arbitrary metadata expressions
 also produce diagnostics; automatic migration generation refuses any reported
 unsupported expression rather than diffing a partial schema.

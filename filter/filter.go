@@ -67,6 +67,12 @@ func (f *BaseFilter[T]) GetLookup() string {
 	return f.lookup
 }
 
+// SetLookup sets the lookup type
+func (f *BaseFilter[T]) SetLookup(lookup string) *BaseFilter[T] {
+	f.lookup = lookup
+	return f
+}
+
 // SetLabel sets the filter label
 func (f *BaseFilter[T]) SetLabel(label string) *BaseFilter[T] {
 	f.label = label

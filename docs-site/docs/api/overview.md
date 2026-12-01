@@ -17,7 +17,7 @@ Forge includes a REST API framework inspired by Django REST Framework (DRF): a v
 - **Pagination**: List responses are paginated by page number (`page`, `page_size`).
 - **Filtering and ordering**: `?field=value`, lookups such as `?price__gte=10`, and `?ordering=-price` on list requests.
 - **Rate Throttling**: per-user and per-IP rate throttles (`api/throttling`) answer `429` when a client exceeds its rate.
-- **OpenAPI skeleton**: `api/docs` serves an OpenAPI 3.0 document with the `info` block only; paths and schemas are not generated yet.
+- **OpenAPI**: `api/docs` generates an OpenAPI 3.0 document with `paths` and `components.schemas` (`<resource>`, `<resource>Input`, `<resource>List`, `Problem`) when configured with `WithRoutes(api.DocsRoutes(apiRouter.Routes()))`. `api.DocsRoutes` copies route metadata, while field schemas and security schemes require populating `Route.Fields` and `Route.Security` manually (without routes, only the `info` block is served).
 
 ---
 
@@ -70,6 +70,17 @@ func RegisterProductAPI(router *server.Router) {
 - `DELETE /api/v1/products/{id}` — Delete a record
 
 `Register` and `RegisterRoutes` panic when the viewset's data access cannot serve these routes; see [ViewSet Data Access](/docs/api/data-access/).
+
+---
+
+## Content Negotiation and Versioning
+
+`BaseViewSet` and `ViewSetConfig` support configurable request parsers, response renderers, API versioning, and per-viewset page size:
+
+- **Parsers (`Parsers`, `Settings.DefaultParsers`)**: Selects a parser by `Content-Type` (`application/json` by default when unset; empty `Content-Type` defaults to JSON). An unsupported `Content-Type` returns `415 Unsupported Media Type` (`application/problem+json`).
+- **Renderers (`Renderers`, `Settings.DefaultRenderers`)**: Selects a renderer by `?format=<name>` (`json`, `csv`, `html`) first, then the `Accept` header (respecting `q` values and `*/*`), defaulting to the first configured renderer (`JSONRenderer` when unset). An unmatched `Accept` header returns `406 Not Acceptable`.
+- **Versioning (`Versioning`, `Settings.DefaultVersioning`)**: Resolves the request version before dispatch (via `api/versioning` strategies such as `NewHeaderVersioning()`, `NewQueryParameterVersioning()`, or `NewURLPathVersioning()`), returning `404` on an invalid version and exposing the resolved version via `api.RequestVersion(r)`.
+- **Page size (`ViewSetConfig.PerPage` / `BaseViewSet.PerPage`)**: Overrides the default page size for list responses while respecting `Settings.MaxPageSize`.
 
 ---
 

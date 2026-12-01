@@ -163,6 +163,24 @@ func (f FieldExpr[string]) IContains(val string) QueryExpr {
 	}
 }
 
+// IStartsWith creates a QueryExpr for ILIKE 'value%' (case-insensitive, string only)
+func (f FieldExpr[string]) IStartsWith(val string) QueryExpr {
+	return QueryExpr{
+		field: f.name,
+		op:    OpIStartsWith,
+		value: val,
+	}
+}
+
+// IEndsWith creates a QueryExpr for ILIKE '%value' (case-insensitive, string only)
+func (f FieldExpr[string]) IEndsWith(val string) QueryExpr {
+	return QueryExpr{
+		field: f.name,
+		op:    OpIEndsWith,
+		value: val,
+	}
+}
+
 // IExact creates a QueryExpr for ILIKE 'value' (case-insensitive exact, string only)
 func (f FieldExpr[string]) IExact(val string) QueryExpr {
 	return QueryExpr{

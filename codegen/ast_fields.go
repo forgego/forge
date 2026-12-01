@@ -263,56 +263,56 @@ func (p *ASTParser) isFieldBuilder(name string) bool {
 	return false
 }
 
+// NormalizeFieldType returns the canonical bare field type name for a recorded
+// schema field builder name (for example, "EmailField" -> "Email",
+// "IntField" -> "Int", "FloatField" -> "Float64", "Float32Field" -> "Float32").
+// Unknown names are returned unchanged.
+func NormalizeFieldType(fieldType string) string {
+	base := strings.TrimSuffix(fieldType, "Field")
+	switch base {
+	case "Int64", "Int32", "Int",
+		"String", "Text",
+		"Bool",
+		"Time", "Date", "DateTime",
+		"Email", "URL", "UUID",
+		"JSON", "Bytes",
+		"Float64", "Float32", "Decimal",
+		"ForeignKey", "OneToOne", "OneToMany", "ManyToMany":
+		return base
+	case "Float":
+		return "Float64"
+	default:
+		return fieldType
+	}
+}
+
 // mapFieldTypeToGoType maps field builder type to Go type
 func (p *ASTParser) mapFieldTypeToGoType(fieldType string) string {
 	mapping := map[string]string{
-		"Int64":           "int64",
-		"Int64Field":      "int64",
-		"Int32":           "int32",
-		"Int32Field":      "int32",
-		"Int":             "int64", // Alias for Int64
-		"IntField":        "int64",
-		"String":          "string",
-		"StringField":     "string",
-		"Text":            "string",
-		"TextField":       "string",
-		"Bool":            "bool",
-		"BoolField":       "bool",
-		"Time":            "time.Time",
-		"TimeField":       "time.Time",
-		"Date":            "time.Time",
-		"DateField":       "time.Time",
-		"DateTime":        "time.Time",
-		"DateTimeField":   "time.Time",
-		"Email":           "string",
-		"EmailField":      "string",
-		"URL":             "string",
-		"URLField":        "string",
-		"UUID":            "string",
-		"UUIDField":       "string",
-		"JSON":            "[]byte",
-		"JSONField":       "[]byte",
-		"Bytes":           "[]byte",
-		"BytesField":      "[]byte",
-		"Float64":         "float64",
-		"Float64Field":    "float64",
-		"Float":           "float64", // Alias for Float64
-		"FloatField":      "float64",
-		"Float32":         "float32",
-		"Float32Field":    "float32",
-		"Decimal":         "float64",
-		"DecimalField":    "float64",
-		"ForeignKey":      "int64", // Foreign keys are typically int64
-		"ForeignKeyField": "int64",
-		"OneToOne":        "int64",
-		"OneToOneField":   "int64",
-		"OneToMany":       "int64",
-		"OneToManyField":  "int64",
-		"ManyToMany":      "int64",
-		"ManyToManyField": "int64",
+		"Int64":      "int64",
+		"Int32":      "int32",
+		"Int":        "int64", // Alias for Int64
+		"String":     "string",
+		"Text":       "string",
+		"Bool":       "bool",
+		"Time":       "time.Time",
+		"Date":       "time.Time",
+		"DateTime":   "time.Time",
+		"Email":      "string",
+		"URL":        "string",
+		"UUID":       "string",
+		"JSON":       "[]byte",
+		"Bytes":      "[]byte",
+		"Float64":    "float64",
+		"Float32":    "float32",
+		"Decimal":    "float64",
+		"ForeignKey": "int64", // Foreign keys are typically int64
+		"OneToOne":   "int64",
+		"OneToMany":  "int64",
+		"ManyToMany": "int64",
 	}
 
-	if goType, ok := mapping[fieldType]; ok {
+	if goType, ok := mapping[NormalizeFieldType(fieldType)]; ok {
 		return goType
 	}
 
@@ -521,11 +521,18 @@ func (p *ASTParser) extractDefaultValue(call *ast.CallExpr) interface{} {
 func (p *ASTParser) buildValidationTag(fieldType string, options map[string]interface{}) string {
 	var tags []string
 
+	normalizedType := NormalizeFieldType(fieldType)
+	required, _ := options["required"].(bool)
+	blank, _ := options["blank"].(bool)
+	isFormatField := normalizedType == "Email" || normalizedType == "URL" || normalizedType == "UUID"
+
 	// A field whose Default names a database function is filled by the
 	// database when left empty, so the empty value is valid on insert.
-	if schema.IsDatabaseFunctionDefault(options["default"]) {
+	// Format validators (email/url/uuid) reject "" in go-playground/validator
+	// unless omitempty precedes them on optional or Blank() string fields.
+	if schema.IsDatabaseFunctionDefault(options["default"]) || (isFormatField && (!required || blank)) {
 		tags = append(tags, "omitempty")
-	} else if required, ok := options["required"].(bool); ok && required {
+	} else if required {
 		// Numeric zero and false are valid scalar values. HTTP input
 		// presence is checked before model validation; go-playground's
 		// required rule would conflate these values with missing input.
@@ -546,7 +553,7 @@ func (p *ASTParser) buildValidationTag(fieldType string, options map[string]inte
 	}
 
 	// Type-specific validations
-	switch fieldType {
+	switch normalizedType {
 	case "Email":
 		tags = append(tags, "email")
 	case "URL":
