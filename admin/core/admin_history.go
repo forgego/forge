@@ -139,14 +139,26 @@ func isZeroID(v reflect.Value) bool {
 	return (v.Kind() == reflect.Int || v.Kind() == reflect.Int8 || v.Kind() == reflect.Int16 || v.Kind() == reflect.Int32 || v.Kind() == reflect.Int64) && v.Int() == 0
 }
 
+// VisibleHistoryChanges filters sensitive/non-serializable fields out of a
+// ChangeStats payload using this admin model's visibility rules.
+func (a *Admin[T]) VisibleHistoryChanges(changes string) string {
+	return a.visibleHistoryChanges(changes)
+}
+
 func (a *Admin[T]) visibleHistoryChanges(changes string) string {
-	hidden := schema.NonSerializableFieldNames(new(T))
+	return FilterHistoryChanges(changes, schema.NonSerializableFieldNames(new(T)))
+}
+
+// FilterHistoryChanges strips hidden field keys from a JSON ChangeStats payload.
+// It supports both legacy flat maps ({"field": value}) and diff maps
+// ({"field": {"old": ..., "new": ...}}).
+func FilterHistoryChanges(changes string, hidden []string) string {
 	if len(hidden) == 0 || changes == "" {
 		return changes
 	}
 	var fields map[string]json.RawMessage
 	// A non-JSON legacy payload cannot be safely separated into field values.
-	if json.Unmarshal([]byte(changes), &fields) != nil {
+	if json.Unmarshal([]byte(changes), &fields) != nil || fields == nil {
 		return "{}"
 	}
 	for _, name := range hidden {

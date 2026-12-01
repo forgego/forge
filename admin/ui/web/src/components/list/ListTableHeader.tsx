@@ -33,9 +33,9 @@ export function ListTableHeader({
   };
 
   return (
-    <TableHeader className="bg-muted/40 sticky top-0">
+    <TableHeader className="bg-surface-sunken sticky top-0 z-20">
       <TableRow className="hover:bg-transparent border-border-subtle">
-        <TableHead className="w-[52px] pl-6 py-3 sticky left-0 z-20 bg-surface-sunken">
+        <TableHead className="w-[48px] h-9 pl-4 py-0 sticky left-0 z-30 bg-surface-sunken">
           <Checkbox
             data-testid="select-all"
             aria-label="Select all rows on this page"
@@ -49,6 +49,12 @@ export function ListTableHeader({
         {displayFields.map((fieldName, colIdx) => {
           const field = fieldsByName.get(fieldName);
           const active = sortField === fieldName;
+          const isNumeric =
+            colIdx > 0 &&
+            (field?.type === "integer" ||
+              field?.type === "number" ||
+              field?.type === "decimal" ||
+              field?.type === "float");
           return (
             <TableHead
               key={fieldName}
@@ -60,9 +66,10 @@ export function ListTableHeader({
                   : "none"
               }
               className={cn(
-                "py-3 min-w-[140px]",
+                "h-9 py-0 min-w-[120px] whitespace-nowrap",
+                isNumeric && "text-right",
                 colIdx === 0 &&
-                  "sticky left-[var(--sticky-id-offset)] z-20 bg-surface-sunken"
+                  "sticky left-[var(--sticky-id-offset)] z-30 bg-surface-sunken"
               )}
             >
               <button
@@ -72,6 +79,7 @@ export function ListTableHeader({
                 title={`Sort by ${field?.label || fieldName}`}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded px-1 py-0.5 -ml-1 text-meta font-semibold",
+                  isNumeric && "ml-0 -mr-1",
                   active
                     ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -83,7 +91,7 @@ export function ListTableHeader({
             </TableHead>
           );
         })}
-        <TableHead className="w-[110px] text-meta font-semibold text-muted-foreground text-right pr-6">
+        <TableHead className="w-[96px] h-9 py-0 text-meta font-semibold text-muted-foreground text-right pr-4">
           Actions
         </TableHead>
       </TableRow>

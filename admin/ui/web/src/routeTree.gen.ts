@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ModelRouteRouteImport } from './routes/$model/route'
+import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as FormPlaygroundRouteImport } from './routes/form-playground'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegistryRouteImport } from './routes/registry'
@@ -31,6 +32,11 @@ const IndexRoute = IndexRouteImport.update({
 const ModelRouteRoute = ModelRouteRouteImport.update({
   id: '/$model',
   path: '/$model',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActivityRoute = ActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FormPlaygroundRoute = FormPlaygroundRouteImport.update({
@@ -93,6 +99,7 @@ const PluginsPluginIdPagesPageIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$model': typeof ModelRouteRouteWithChildren
+  '/activity': typeof ActivityRoute
   '/form-playground': typeof FormPlaygroundRoute
   '/login': typeof LoginRoute
   '/registry': typeof RegistryRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
   '/form-playground': typeof FormPlaygroundRoute
   '/login': typeof LoginRoute
   '/registry': typeof RegistryRoute
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$model': typeof ModelRouteRouteWithChildren
+  '/activity': typeof ActivityRoute
   '/form-playground': typeof FormPlaygroundRoute
   '/login': typeof LoginRoute
   '/registry': typeof RegistryRoute
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$model'
+    | '/activity'
     | '/form-playground'
     | '/login'
     | '/registry'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/activity'
     | '/form-playground'
     | '/login'
     | '/registry'
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$model'
+    | '/activity'
     | '/form-playground'
     | '/login'
     | '/registry'
@@ -183,6 +195,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ModelRouteRoute: typeof ModelRouteRouteWithChildren
+  ActivityRoute: typeof ActivityRoute
   FormPlaygroundRoute: typeof FormPlaygroundRoute
   LoginRoute: typeof LoginRoute
   RegistryRoute: typeof RegistryRoute
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       path: '/$model'
       fullPath: '/$model'
       preLoaderRoute: typeof ModelRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activity': {
+      id: '/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof ActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/form-playground': {
@@ -319,6 +339,7 @@ const ModelRouteRouteWithChildren = ModelRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ModelRouteRoute: ModelRouteRouteWithChildren,
+  ActivityRoute: ActivityRoute,
   FormPlaygroundRoute: FormPlaygroundRoute,
   LoginRoute: LoginRoute,
   RegistryRoute: RegistryRoute,

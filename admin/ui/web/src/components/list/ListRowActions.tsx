@@ -22,14 +22,17 @@ export function ListRowActions({
   deletePending = false,
 }: ListRowActionsProps) {
   return (
-    <TableCell className="text-right pr-4">
-      <div className="flex justify-end gap-1 opacity-100 focus-within:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
+    <TableCell className="py-0 text-right pr-3">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex justify-end gap-0.5 opacity-100 focus-within:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity"
+      >
         {permissions.view && (
           <Button
             variant="ghost"
             size="icon"
             data-testid={`view-${id}`}
-            className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+            className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
             onClick={() =>
               navigate({
                 to: "/$model/$id/view",
@@ -47,7 +50,7 @@ export function ListRowActions({
             variant="ghost"
             size="icon"
             data-testid={`edit-${id}`}
-            className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+            className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
             onClick={() =>
               navigate({
                 to: "/$model/$id",
@@ -65,7 +68,7 @@ export function ListRowActions({
             variant="ghost"
             size="icon"
             data-testid={`delete-${id}`}
-            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             onClick={onDelete}
             disabled={deletePending}
             title="Delete record"

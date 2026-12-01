@@ -1,22 +1,34 @@
 package errors
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"strings"
+	"sync"
 	"time"
 )
 
 // CachedResponse represents a cached response for idempotency
 type CachedResponse struct {
 	StatusCode int
-	Headers    map[string]string
+	Headers    http.Header
 	Body       []byte
 	Timestamp  time.Time
 }
 
+// ErrIdempotencyMiss indicates an absent or expired response.
+var ErrIdempotencyMiss = errors.New("idempotency key not found")
+
 // IdempotencyStore is the interface for idempotency key storage
 type IdempotencyStore interface {
+	// Get returns ErrIdempotencyMiss or (nil, nil) for a cache miss.
 	Get(key string) (*CachedResponse, error)
 	Set(key string, response *CachedResponse, ttl time.Duration) error
 	Delete(key string) error
@@ -54,10 +66,207 @@ func hashKey(key string) string {
 	return hex.EncodeToString(hash[:])
 }
 
-// ValidateNestingDepth validates that nested idempotency keys don't exceed max depth
+// ValidateNestingDepth checks the depth of nested JSON objects and arrays
 func ValidateNestingDepth(key string, currentDepth, maxDepth int) error {
 	if currentDepth > maxDepth {
-		return fmt.Errorf("idempotency key nesting depth exceeded: %d > %d", currentDepth, maxDepth)
+		return fmt.Errorf("JSON nesting depth exceeded: %d > %d", currentDepth, maxDepth)
 	}
 	return nil
+}
+
+type idempotencyRecorder struct {
+	http.ResponseWriter
+	status int
+	body   bytes.Buffer
+}
+
+func (r *idempotencyRecorder) WriteHeader(code int) {
+	if r.status != 0 {
+		return
+	}
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func (r *idempotencyRecorder) Write(b []byte) (int, error) {
+	if r.status == 0 {
+		r.status = http.StatusOK
+	}
+	r.body.Write(b)
+	return r.ResponseWriter.Write(b)
+}
+
+type idempotencyFlight struct {
+	done     chan struct{}
+	response *CachedResponse
+}
+
+func validateJSONDepth(body []byte, contentType string, limit int) error {
+	if limit <= 0 {
+		return nil
+	}
+	mediaType, _, _ := strings.Cut(strings.ToLower(contentType), ";")
+	trimmed := bytes.TrimSpace(body)
+	if len(trimmed) == 0 {
+		return nil
+	}
+	if mediaType == "" {
+		if trimmed[0] != '{' && trimmed[0] != '[' {
+			return nil
+		}
+	} else if mediaType != "application/json" && !strings.HasSuffix(mediaType, "+json") {
+		return nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.UseNumber()
+	depth := 0
+	for {
+		token, err := dec.Token()
+		if err == io.EOF {
+			if depth != 0 {
+				return io.ErrUnexpectedEOF
+			}
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		switch token {
+		case json.Delim('{'), json.Delim('['):
+			depth++
+			if err := ValidateNestingDepth("", depth, limit); err != nil {
+				return err
+			}
+		case json.Delim('}'), json.Delim(']'):
+			depth--
+		}
+	}
+}
+
+func replayResponse(w http.ResponseWriter, r *http.Request, cached *CachedResponse) {
+	for name, values := range cached.Headers {
+		if strings.EqualFold(name, "Set-Cookie") || strings.EqualFold(name, RequestIDHeader) || strings.EqualFold(name, requestIDPolicy(r).header) {
+			continue
+		}
+		w.Header()[http.CanonicalHeaderKey(name)] = append([]string(nil), values...)
+	}
+	status := cached.StatusCode
+	if status == 0 {
+		status = http.StatusOK
+	}
+	w.WriteHeader(status)
+	_, _ = w.Write(cached.Body)
+}
+
+// IdempotencyMiddleware caches and replays responses for state-changing requests
+// that carry an idempotency key header.
+func IdempotencyMiddleware(store IdempotencyStore, headerName string, ttl time.Duration, maxNestingDepth int) func(http.Handler) http.Handler {
+	if store == nil {
+		store = NewInMemoryStore()
+	}
+	if headerName == "" {
+		headerName = "Idempotency-Key"
+	}
+	if ttl <= 0 {
+		ttl = time.Hour
+	}
+
+	var flights sync.Map // scoped key -> *idempotencyFlight
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+			case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+			default:
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			rawKey := r.Header.Get(headerName)
+			if rawKey == "" {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			extracted := ExtractIdempotencyKey(headerName, rawKey)
+			if !extracted.Valid {
+				WriteError(w, r, NewProblem(
+					ErrorTypeValidation,
+					CodeValidationError,
+					http.StatusBadRequest,
+					"Invalid idempotency key",
+					"The provided idempotency key is invalid or exceeds 255 characters",
+				))
+				return
+			}
+
+			var body []byte
+			if r.Body != nil {
+				var err error
+				body, err = io.ReadAll(r.Body)
+				r.Body.Close()
+				if err != nil {
+					status := http.StatusBadRequest
+					var tooLarge *http.MaxBytesError
+					if errors.As(err, &tooLarge) {
+						status = http.StatusRequestEntityTooLarge
+					}
+					WriteError(w, r, NewProblem(ErrorTypeBadRequest, CodeValidationError, status, http.StatusText(status), "Could not read request body"))
+					return
+				}
+				r.Body = io.NopCloser(bytes.NewReader(body))
+			}
+			if err := validateJSONDepth(body, r.Header.Get("Content-Type"), maxNestingDepth); err != nil {
+				WriteError(w, r, NewProblem(ErrorTypeValidation, CodeValidationError, http.StatusBadRequest, "Invalid JSON body", err.Error()))
+				return
+			}
+			key := hashKey(fmt.Sprintf("%s\x00%s\x00%x\x00%s\x00%s", r.Method, r.URL.RequestURI(), sha256.Sum256(body), hashKey(r.Header.Get("Authorization")), extracted.Key))
+			flight := &idempotencyFlight{done: make(chan struct{})}
+			if actual, loaded := flights.LoadOrStore(key, flight); loaded {
+				active := actual.(*idempotencyFlight)
+				select {
+				case <-r.Context().Done():
+					return
+				case <-active.done:
+					if active.response == nil {
+						WriteError(w, r, fmt.Errorf("idempotent request did not complete"))
+						return
+					}
+					replayResponse(w, r, active.response)
+					return
+				}
+			}
+			defer func() {
+				close(flight.done)
+				flights.Delete(key)
+			}()
+
+			cached, err := store.Get(key)
+			if err != nil && !errors.Is(err, ErrIdempotencyMiss) {
+				WriteError(w, r, fmt.Errorf("read idempotency response: %w", err))
+				return
+			}
+			if cached != nil {
+				flight.response = cached
+				replayResponse(w, r, cached)
+				return
+			}
+			rec := &idempotencyRecorder{ResponseWriter: w}
+			next.ServeHTTP(rec, r)
+			status := rec.status
+			if status == 0 {
+				status = http.StatusOK
+			}
+			headers := w.Header().Clone()
+			headers.Del("Set-Cookie")
+			headers.Del(RequestIDHeader)
+			headers.Del(requestIDPolicy(r).header)
+			flight.response = &CachedResponse{StatusCode: status, Headers: headers, Body: rec.body.Bytes(), Timestamp: time.Now()}
+			if status < 500 {
+				if err := store.Set(key, flight.response, ttl); err != nil {
+					// The mutation has already completed and its response is committed.
+					log.Printf("failed to persist idempotency response: %v", err)
+				}
+			}
+		})
+	}
 }

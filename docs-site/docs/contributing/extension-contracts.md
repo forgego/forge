@@ -419,7 +419,7 @@ Source: `api/errors/idempotency.go`
 // CachedResponse represents a cached response for idempotency
 type CachedResponse struct {
 	StatusCode int
-	Headers    map[string]string
+	Headers    http.Header
 	Body       []byte
 	Timestamp  time.Time
 }
@@ -453,8 +453,8 @@ Must be safe for concurrent use.
 
 - **`Get(key string)`:**
   - Returns `(*CachedResponse, nil)` on a valid cache hit.
-  - Returns an error (such as `fmt.Errorf("key not found")` or `sql.ErrNoRows`) if the key does not exist.
-  - If the record has expired: `InMemoryStore` returns `fmt.Errorf("key expired")`. `DatabaseStore` deletes the expired record and returns `fmt.Errorf("key expired")` (or returns a wrapped error if deletion fails).
+  - Built-in stores return `errors.ErrIdempotencyMiss` for absent or expired entries. Middleware also accepts `(nil, nil)` as a miss.
+  - Database cleanup failures return a wrapped error.
   - If a key was claimed but the response is not yet written (`!payload.Valid` in database): `DatabaseStore` returns `fmt.Errorf("response not completed")`.
 - **`Set(key string, response *CachedResponse, ttl time.Duration)`:** Returns `nil` on success. Returns an error if payload serialization fails or database execution fails.
 - **`Delete(key string)`:** Returns `nil` on successful removal. Returns an error if database execution fails.

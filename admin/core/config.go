@@ -29,6 +29,7 @@ type Config[T any] struct {
 	VerboseNamePlural string
 	Description       string
 	Icon              string
+	Group             string // Sidebar group (app) label. Defaults to the Go package name of T.
 	PageType          string // "list", "form", "list-form", "detail"
 	HistoryManager    HistoryManager
 	// AuditPolicy controls how history write failures affect admin mutations. Zero value is fail-closed.

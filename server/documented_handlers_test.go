@@ -80,6 +80,18 @@ func TestSecureHeadersMiddlewareSetsBrowserProtections(t *testing.T) {
 	if w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("X-Frame-Options") != "DENY" {
 		t.Fatalf("headers=%v", w.Header())
 	}
+	if _, hasCSP := w.Header()["Content-Security-Policy"]; hasCSP {
+		t.Fatal("unexpected Content-Security-Policy header with default options")
+	}
+
+	opts := DefaultSecureHeadersOptions()
+	opts.CSP = "default-src 'self'"
+	hCSP := SecureHeaders(opts)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
+	wCSP := httptest.NewRecorder()
+	hCSP.ServeHTTP(wCSP, httptest.NewRequest(http.MethodGet, "/", nil))
+	if got := wCSP.Header().Get("Content-Security-Policy"); got != "default-src 'self'" {
+		t.Fatalf("CSP=%q, want %q", got, "default-src 'self'")
+	}
 }
 
 func TestSlashMiddlewareStripsAndRedirectsTrailingSlash(t *testing.T) {

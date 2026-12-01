@@ -12,7 +12,12 @@ const (
 	MinCost = utils.MinCost
 	// MaxCost is the maximum bcrypt cost
 	MaxCost = utils.MaxCost
+	// MaxPasswordBytes is the maximum password length accepted by bcrypt (72 bytes).
+	MaxPasswordBytes = utils.MaxPasswordBytes
 )
+
+// ErrPasswordTooLong is returned when a password exceeds MaxPasswordBytes (72 bytes).
+var ErrPasswordTooLong = utils.ErrPasswordTooLong
 
 // IsHashed returns true if the password string is already a bcrypt hash
 func IsHashed(password string) bool {

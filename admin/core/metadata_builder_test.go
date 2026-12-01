@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
@@ -96,4 +97,102 @@ func TestBuildFieldsMetadata_UploadSupported(t *testing.T) {
 	charData, err := json.Marshal(charField)
 	require.NoError(t, err)
 	assert.NotContains(t, string(charData), "upload_supported")
+}
+
+type fieldsetTestModel struct {
+	schema.BaseSchema
+	ID       int64  `db:"id" json:"id"`
+	Name     string `db:"name" json:"name"`
+	Email    string `db:"email" json:"email"`
+	Secret   string `db:"secret" json:"secret"`
+	Internal string `db:"internal" json:"internal"`
+	AuditTag string `db:"audit_tag" json:"audit_tag"`
+	OpField  string `db:"op_field" json:"op_field"`
+}
+
+func (fieldsetTestModel) Fields() []schema.Field {
+	return []schema.Field{
+		schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
+		schema.StringField("name", schema.Required()),
+		schema.StringField("email"),
+		schema.StringField("secret", schema.WriteOnly()),
+		schema.StringField("internal"),
+		schema.StringField("audit_tag"),
+		schema.StringField("op_field", schema.OperationOnly()),
+	}
+}
+
+func TestBuildMetadata_Fieldsets(t *testing.T) {
+	modelSchema := fieldsetTestModel{}
+
+	tests := []struct {
+		name     string
+		config   *Config[fieldsetTestModel]
+		expected []FieldsetMetadata
+	}{
+		{
+			name:   "no fieldsets configured",
+			config: &Config[fieldsetTestModel]{},
+		},
+		{
+			name: "fieldsets serialized in configured order with attributes",
+			config: &Config[fieldsetTestModel]{
+				Fieldsets: []Fieldset[fieldsetTestModel]{
+					NewFieldset[fieldsetTestModel]("Primary", "name", "email").WithDescription("Main details"),
+					NewFieldset[fieldsetTestModel]("Identity", "id").WithCollapsed(true),
+				},
+			},
+			expected: []FieldsetMetadata{
+				{Name: "Primary", Fields: []string{"name", "email"}, Description: "Main details"},
+				{Name: "Identity", Fields: []string{"id"}, Collapsed: true},
+			},
+		},
+		{
+			name: "hidden excluded operation-only and unknown fields removed and empty fieldset dropped",
+			config: &Config[fieldsetTestModel]{
+				Exclude:             []string{"internal"},
+				OperationOnlyFields: []string{"audit_tag"},
+				Fieldsets: []Fieldset[fieldsetTestModel]{
+					NewFieldset[fieldsetTestModel]("Visible", "name", "secret", "internal", "audit_tag", "op_field", "missing", "email"),
+					NewFieldset[fieldsetTestModel]("AllRestricted", "secret", "internal", "audit_tag", "op_field"),
+					NewFieldset[fieldsetTestModel]("SecondVisible", "id"),
+				},
+			},
+			expected: []FieldsetMetadata{
+				{Name: "Visible", Fields: []string{"name", "email"}},
+				{Name: "SecondVisible", Fields: []string{"id"}},
+			},
+		},
+		{
+			name: "GetFieldsets hook is not invoked and static Fieldsets are used",
+			config: &Config[fieldsetTestModel]{
+				Fieldsets: []Fieldset[fieldsetTestModel]{
+					NewFieldset[fieldsetTestModel]("Static", "name", "email"),
+				},
+				GetFieldsets: func(ctx context.Context, instance *fieldsetTestModel, isNew bool) []Fieldset[fieldsetTestModel] {
+					// Dereference instance; would panic if called with nil.
+					return []Fieldset[fieldsetTestModel]{
+						NewFieldset[fieldsetTestModel](instance.Name, "id"),
+					}
+				},
+			},
+			expected: []FieldsetMetadata{
+				{Name: "Static", Fields: []string{"name", "email"}},
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			meta, err := buildMetadata(modelSchema, tc.config, "fieldset_test_model")
+			require.NoError(t, err)
+			assert.Equal(t, tc.expected, meta.Fieldsets)
+
+			raw, err := json.Marshal(meta)
+			require.NoError(t, err)
+			var decoded Metadata
+			require.NoError(t, json.Unmarshal(raw, &decoded))
+			assert.Equal(t, tc.expected, decoded.Fieldsets)
+		})
+	}
 }

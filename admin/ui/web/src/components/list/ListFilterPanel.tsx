@@ -10,11 +10,15 @@ import {
   SelectValue,
 } from "../ui/select";
 
+import { cn } from "../../lib/utils";
+
 type ListFilterPanelProps = {
   filters: FilterMetadata[];
   activeFilters: Record<string, any>;
   setActiveFilters: React.Dispatch<React.SetStateAction<Record<string, any>>>;
   resetPage: () => void;
+  className?: string;
+  onClose?: () => void;
 };
 
 export function ListFilterPanel({
@@ -22,25 +26,40 @@ export function ListFilterPanel({
   activeFilters,
   setActiveFilters,
   resetPage,
+  className,
+  onClose,
 }: ListFilterPanelProps) {
   return (
-    <div className="p-4 bg-background rounded-lg border border-border-subtle">
+    <div className={cn("p-4 bg-background rounded-lg border border-border-subtle", className)}>
       <div className="flex items-center justify-between gap-2 mb-4">
         <p className="text-body font-medium text-muted-foreground">
           Filters
         </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          data-testid="reset-filters"
-          className="text-meta text-muted-foreground hover:text-foreground"
-          onClick={() => {
-            setActiveFilters({});
-            resetPage();
-          }}
-        >
-          Reset filters
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="reset-filters"
+            className="text-meta text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              setActiveFilters({});
+              resetPage();
+            }}
+          >
+            Reset filters
+          </Button>
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="close-filters"
+              className="text-meta text-muted-foreground hover:text-foreground"
+              onClick={onClose}
+            >
+              Done
+            </Button>
+          )}
+        </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {filters.map((filter) => (

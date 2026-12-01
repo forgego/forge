@@ -205,7 +205,9 @@ func (s *passwordService) ResetPassword(ctx context.Context, token string, newPa
 func (s *passwordService) ValidatePassword(password string, user *models.User) error {
 	policy := s.passwordPolicy
 
-	// Check minimum length
+	if len(password) > utils.MaxPasswordBytes {
+		return utils.ErrPasswordTooLong
+	}
 	if len(password) < policy.MinLength {
 		return fmt.Errorf("password must be at least %d characters", policy.MinLength)
 	}

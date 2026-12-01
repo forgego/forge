@@ -284,6 +284,11 @@ func (s *Site) Handler() http.Handler {
 
 	// 1. Register API Routes
 	apiRouter := rest.NewRouter(s.registry)
+	siteTitle := strings.TrimSpace(s.Title)
+	if siteTitle == "" || siteTitle == "Admin" {
+		siteTitle = "Forge Admin"
+	}
+	apiRouter.SetSiteInfo(siteTitle, "")
 	users := s.userStore
 	if users == nil && s.db != nil {
 		users = repository.NewUserRepository(s.db)
@@ -295,6 +300,7 @@ func (s *Site) Handler() http.Handler {
 		apiRouter.SetLoginAuthenticator(s.loginAuthenticator)
 	}
 	apiRouter.SetStores(s.apiStores)
+	apiRouter.SetHistory(s.history)
 	apiRouter.WithAdminPrefix(s.uiConfig.Prefix)
 
 	var extInfos []rest.ExtensionMetadata

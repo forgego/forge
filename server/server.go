@@ -78,17 +78,13 @@ func NewServer(cfg *config.Config, settings *config.Settings, logger *log.Logger
 	router := NewRouter()
 
 	// Add request ID middleware (should be first)
-	router.Use(RequestIDMiddleware())
+	router.Use(RequestIDMiddlewareFromSettings(settings.Errors.RequestID))
 
 	// RealIP rewrites RemoteAddr and scheme when request comes from a trusted proxy
 	router.Use(RealIP)
 
 	// Add error handler middleware (should be early in the stack)
-	if logger != nil {
-		errorHandlerOpts := DefaultErrorHandlerOptions()
-		errorHandlerOpts.Logger = logger.Logger
-		router.Use(ErrorHandler(errorHandlerOpts))
-	}
+	router.Use(ErrorHandler(ErrorHandlerOptionsFromSettings(settings.Errors, logger)))
 
 	// Add logging middleware if available
 	if logger != nil {
