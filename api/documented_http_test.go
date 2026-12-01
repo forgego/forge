@@ -22,10 +22,10 @@ func TestPaginationUsesPageAndPageSize(t *testing.T) {
 
 // The Accept header selects an installed representation.
 func TestContentNegotiationSelectsAcceptedRenderer(t *testing.T) {
-	cn := NewContentNegotiator([]renderers.Renderer{renderers.NewJSONRenderer(), renderers.NewXMLRenderer()}, nil)
+	cn := NewContentNegotiator([]renderers.Renderer{renderers.NewJSONRenderer(), renderers.NewCSVRenderer()}, nil)
 	r := httptest.NewRequest("GET", "/products", nil)
-	r.Header.Set("Accept", "application/xml")
-	if got := cn.SelectRenderer(r).MediaType(); got != "application/xml" {
+	r.Header.Set("Accept", "text/csv")
+	if got := cn.SelectRenderer(r).MediaType(); got != "text/csv" {
 		t.Fatalf("renderer=%q", got)
 	}
 }

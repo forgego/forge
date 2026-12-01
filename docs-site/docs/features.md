@@ -170,17 +170,17 @@ Forge provides a toolkit for building web applications in Go. This page outlines
 - Fixed-window counters backed by the application database
 
 ### API Features
-- Page-number pagination (`page`, `page_size`)
+- Page-number pagination (`page`, `page_size`) and per-viewset `PerPage`
 - Ordering by fields
 - Filtering with query params (field lookups; `?search=` requires wiring `api/filters.SearchFilter`)
-- Content negotiation
-- API versioning (header, query, path)
+- Content negotiation (`?format=` and `Accept` header with `406` / `415` problem responses)
+- API versioning (header, query, path via `Versioning` and `api.RequestVersion`)
 
 ### Data Formats
-- **Parsers**: JSON, form data, multipart, XML
-- **Renderers**: JSON, HTML, XML, CSV, YAML
+- **Parsers**: JSON by default (`api/parsers` also provides form and multipart parsers when configured)
+- **Renderers**: JSON by default (`api/renderers` also provides HTML and CSV renderers when configured)
 - Custom parsers and renderers
-- Accept header handling
+- Accept header handling with `q`-values and `*/*`
 
 ### OpenAPI
 - OpenAPI 3.0 document with the `info` block (paths and schemas are not generated yet)

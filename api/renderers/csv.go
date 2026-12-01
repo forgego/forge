@@ -34,6 +34,11 @@ func (r *CSVRenderer) MediaType() string {
 	return "text/csv"
 }
 
+// Format returns the short format name for CSV
+func (r *CSVRenderer) Format() string {
+	return "csv"
+}
+
 // RenderToWriter renders data directly to a writer
 func (r *CSVRenderer) RenderToWriter(w io.Writer, data interface{}) error {
 	writer := csv.NewWriter(w)

@@ -32,7 +32,7 @@ func FilterableFields(model interface{}) []string {
 
 func listControlParameter(key string) bool {
 	switch key {
-	case "page", "page_size", "limit", "offset", "cursor", "ordering", "search", "format":
+	case "page", "page_size", "limit", "offset", "cursor", "ordering", "search", "format", "version":
 		return true
 	default:
 		return false

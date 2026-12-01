@@ -78,8 +78,8 @@ func SetupCompleteAPI() {
 	// Set up default renderers
 	SetDefaultRenderers(
 		renderers.NewJSONRenderer(),
-		renderers.NewXMLRenderer(),
 		renderers.NewHTMLRenderer(),
+		renderers.NewCSVRenderer(),
 	)
 
 	// Set up default parsers

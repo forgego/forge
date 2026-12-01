@@ -73,6 +73,17 @@ func RegisterProductAPI(router *server.Router) {
 
 ---
 
+## Content Negotiation and Versioning
+
+`BaseViewSet` and `ViewSetConfig` support configurable request parsers, response renderers, API versioning, and per-viewset page size:
+
+- **Parsers (`Parsers`, `Settings.DefaultParsers`)**: Selects a parser by `Content-Type` (`application/json` by default when unset; empty `Content-Type` defaults to JSON). An unsupported `Content-Type` returns `415 Unsupported Media Type` (`application/problem+json`).
+- **Renderers (`Renderers`, `Settings.DefaultRenderers`)**: Selects a renderer by `?format=<name>` (`json`, `csv`, `html`) first, then the `Accept` header (respecting `q` values and `*/*`), defaulting to the first configured renderer (`JSONRenderer` when unset). An unmatched `Accept` header returns `406 Not Acceptable`.
+- **Versioning (`Versioning`, `Settings.DefaultVersioning`)**: Resolves the request version before dispatch (via `api/versioning` strategies such as `NewHeaderVersioning()`, `NewQueryParameterVersioning()`, or `NewURLPathVersioning()`), returning `404` on an invalid version and exposing the resolved version via `api.RequestVersion(r)`.
+- **Page size (`ViewSetConfig.PerPage` / `BaseViewSet.PerPage`)**: Overrides the default page size for list responses while respecting `Settings.MaxPageSize`.
+
+---
+
 ## Next Steps
 
 - **[ModelSerializers](/docs/api/serializers/)**: Field whitelisting and validation.
