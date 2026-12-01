@@ -26,7 +26,7 @@ func (qs *BaseQuerySet[T]) hasAnyPathJoins() bool {
 		}
 	}
 	_, _, _ = qs.buildWhereClause(probeBuilder)
-	_, _ = qs.buildOrderByClause(probeBuilder)
+	_, _ = qs.buildOrderByClause(probeBuilder, false)
 
 	return len(joins) > 0 || multi
 }
@@ -39,6 +39,7 @@ func (qs *BaseQuerySet[T]) buildSQL() (string, []interface{}, error) {
 	qs.buildJoinClause(builder)
 
 	hasPathJoins := qs.hasAnyPathJoins()
+	hasJoins := hasPathJoins || len(qs.joins) > 0 || len(qs.selectRelated) > 0
 
 	// Build SELECT clause first so annotation arguments are added in text order
 	var annotationJoins []string
@@ -50,7 +51,7 @@ func (qs *BaseQuerySet[T]) buildSQL() (string, []interface{}, error) {
 		return "", nil, qs.err
 	}
 
-	selectClause, selectErr := qs.buildSelectClauseWithErr(builder, hasPathJoins)
+	selectClause, selectErr := qs.buildSelectClauseWithErr(builder, hasJoins)
 	if selectErr != nil {
 		return "", nil, selectErr
 	}
@@ -72,7 +73,7 @@ func (qs *BaseQuerySet[T]) buildSQL() (string, []interface{}, error) {
 	var orderMulti bool
 	builder.SetJoinResolver(qs.createJoinResolver(&orderJoins, orderSeen, &orderMulti))
 
-	orderByClause, orderErr := qs.buildOrderByClause(builder)
+	orderByClause, orderErr := qs.buildOrderByClause(builder, hasJoins)
 	if orderErr != nil {
 		return "", nil, orderErr
 	}
@@ -199,10 +200,11 @@ func (qs *BaseQuerySet[T]) resolveDeferredColumns() (map[string]bool, error) {
 func (qs *BaseQuerySet[T]) buildSelectClauseWithErr(builder *SQLBuilder, hasPathJoins bool) (string, error) {
 	var fields []string
 	var selectErr error
+	qualifyBase := hasPathJoins || len(qs.joins) > 0 || len(qs.selectRelated) > 0
 
 	if len(qs.selectFields) > 0 {
 		for _, field := range qs.selectFields {
-			if hasPathJoins && !strings.Contains(field, ".") {
+			if qualifyBase && !strings.Contains(field, ".") {
 				fields = append(fields, EscapeIdentifier(qs.table)+"."+EscapeIdentifier(field))
 			} else {
 				fields = append(fields, EscapeIdentifier(field))
@@ -218,7 +220,7 @@ func (qs *BaseQuerySet[T]) buildSelectClauseWithErr(builder *SQLBuilder, hasPath
 				}
 				col = resolved
 			}
-			if hasPathJoins && !strings.Contains(col, ".") {
+			if qualifyBase && !strings.Contains(col, ".") {
 				fields = append(fields, EscapeIdentifier(qs.table)+"."+EscapeIdentifier(col))
 			} else {
 				fields = append(fields, EscapeIdentifier(col))
@@ -239,7 +241,7 @@ func (qs *BaseQuerySet[T]) buildSelectClauseWithErr(builder *SQLBuilder, hasPath
 				if !isPK && deferredCols[col] {
 					continue
 				}
-				if hasPathJoins && !strings.Contains(col, ".") {
+				if qualifyBase && !strings.Contains(col, ".") {
 					fields = append(fields, EscapeIdentifier(qs.table)+"."+EscapeIdentifier(col))
 				} else {
 					fields = append(fields, EscapeIdentifier(col))
@@ -247,14 +249,14 @@ func (qs *BaseQuerySet[T]) buildSelectClauseWithErr(builder *SQLBuilder, hasPath
 			}
 		}
 		if len(fields) == 0 {
-			if hasPathJoins {
+			if qualifyBase {
 				fields = []string{EscapeIdentifier(qs.table) + ".*"}
 			} else {
 				fields = []string{"*"}
 			}
 		}
 	} else {
-		if hasPathJoins {
+		if qualifyBase {
 			fields = []string{EscapeIdentifier(qs.table) + ".*"}
 		} else {
 			fields = []string{"*"}
@@ -349,28 +351,48 @@ func (qs *BaseQuerySet[T]) buildWhereClause(builder *SQLBuilder) (string, []inte
 	return "WHERE " + strings.Join(parts, " AND "), allArgs, nil
 }
 
+func (qs *BaseQuerySet[T]) hasAnnotation(name string) bool {
+	for _, ann := range qs.annotations {
+		if ann.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
 // buildOrderByClause builds the ORDER BY clause
-func (qs *BaseQuerySet[T]) buildOrderByClause(builder *SQLBuilder) (string, error) {
+func (qs *BaseQuerySet[T]) buildOrderByClause(builder *SQLBuilder, qualifyLocal bool) (string, error) {
 	orderBy := qs.effectiveOrderBy()
 	if len(orderBy) == 0 {
 		return "", nil
 	}
 
+	qualifyLocal = qualifyLocal || len(qs.joins) > 0 || len(qs.selectRelated) > 0
+
 	var parts []string
 	for _, field := range orderBy {
-		colName := field.Field
-		if !strings.Contains(colName, "__") && qs.schema != nil {
-			if fi := qs.schema.GetField(colName); fi != nil && fi.DBColumn != "" {
-				colName = fi.DBColumn
-			}
-		}
-		escaped := EscapeIdentifier(colName)
+		var escaped string
 		if builder != nil && strings.Contains(field.Field, "__") {
 			resolved, err := builder.resolveColumn(field.Field)
 			if err != nil {
 				return "", fmt.Errorf("failed to resolve order by field %s: %w", field.Field, err)
 			}
 			escaped = resolved
+		} else {
+			colName := field.Field
+			isLocalCol := false
+			if !strings.Contains(colName, "__") && qs.schema != nil && !qs.hasAnnotation(colName) {
+				if fi := qs.schema.GetField(colName); fi != nil {
+					isLocalCol = true
+					if fi.DBColumn != "" {
+						colName = fi.DBColumn
+					}
+				}
+			}
+			escaped = EscapeIdentifier(colName)
+			if qualifyLocal && isLocalCol && !strings.Contains(colName, ".") {
+				escaped = EscapeIdentifier(qs.table) + "." + escaped
+			}
 		}
 		if field.Ascending {
 			parts = append(parts, escaped+" ASC")

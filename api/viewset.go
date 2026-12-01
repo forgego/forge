@@ -1418,8 +1418,12 @@ func buildFilterExpr(rawKey string, rawValue string) orm.Expression {
 		return f.IContains(rawValue)
 	case "startswith":
 		return f.StartsWith(rawValue)
+	case "istartswith":
+		return f.IStartsWith(rawValue)
 	case "endswith":
 		return f.EndsWith(rawValue)
+	case "iendswith":
+		return f.IEndsWith(rawValue)
 	case "in":
 		parts := strings.Split(rawValue, ",")
 		args := make([]interface{}, 0, len(parts))

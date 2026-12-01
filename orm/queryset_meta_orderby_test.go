@@ -265,3 +265,170 @@ func TestQuerySet_MetaOrderBy_Execution(t *testing.T) {
 		})
 	})
 }
+
+type metaOrderJoinedAuthor struct {
+	schema.BaseSchema
+	ID        int64     `db:"id"`
+	Name      string    `db:"name"`
+	CreatedAt time.Time `db:"created_at"`
+}
+
+func (metaOrderJoinedAuthor) Meta() schema.Meta {
+	return schema.Meta{TableName: "meta_order_joined_authors"}
+}
+
+func (metaOrderJoinedAuthor) Fields() []schema.Field {
+	return []schema.Field{
+		schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
+		schema.StringField("name", schema.Required()),
+		schema.TimeField("created_at", schema.Required()),
+	}
+}
+
+type metaOrderJoinedArticle struct {
+	schema.BaseSchema
+	ID        int64                  `db:"id"`
+	Name      string                 `db:"name"`
+	AuthorID  int64                  `db:"author_id"`
+	Author    *metaOrderJoinedAuthor `db:"author"`
+	CreatedAt time.Time              `db:"created_at"`
+}
+
+func (metaOrderJoinedArticle) Meta() schema.Meta {
+	return schema.Meta{
+		TableName: "meta_order_joined_articles",
+		OrderBy:   []string{"-created_at", "name"},
+	}
+}
+
+func (metaOrderJoinedArticle) Fields() []schema.Field {
+	return []schema.Field{
+		schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
+		schema.StringField("name", schema.Required()),
+		schema.Int64Field("author_id", schema.Required()),
+		schema.TimeField("created_at", schema.Required()),
+	}
+}
+
+func (metaOrderJoinedArticle) Relations() []schema.Relation {
+	return []schema.Relation{
+		schema.ForeignKeyField("Author", "metaOrderJoinedAuthor"),
+	}
+}
+
+func TestQuerySet_MetaOrderBy_WithJoins(t *testing.T) {
+	_, err := GetModelSchema[metaOrderJoinedAuthor]()
+	require.NoError(t, err)
+	qs, err := NewQuerySet[metaOrderJoinedArticle]("meta_order_joined_articles")
+	require.NoError(t, err)
+
+	t.Run("SelectRelated qualifies local Meta.OrderBy columns", func(t *testing.T) {
+		sqlStr, _, err := qs.SelectRelated("Author").(*BaseQuerySet[metaOrderJoinedArticle]).buildSQL()
+		require.NoError(t, err)
+		assert.Contains(t, sqlStr, `ORDER BY "meta_order_joined_articles"."created_at" DESC, "meta_order_joined_articles"."name" ASC`)
+	})
+
+	t.Run("path join filter qualifies local Meta.OrderBy columns", func(t *testing.T) {
+		sqlStr, _, err := qs.Filter(Where("author__name", OpEquals, "Alice")).(*BaseQuerySet[metaOrderJoinedArticle]).buildSQL()
+		require.NoError(t, err)
+		assert.Contains(t, sqlStr, `ORDER BY "meta_order_joined_articles"."created_at" DESC, "meta_order_joined_articles"."name" ASC`)
+	})
+
+	t.Run("OrderBy with joins qualifies schema columns but leaves annotation alias unqualified", func(t *testing.T) {
+		ann := NewExpressionAnnotation("rank_score", NewField[int64]("id", "meta_order_joined_articles"))
+		sqlStr, _, err := qs.SelectRelated("Author").Annotate(ann).OrderBy("-rank_score", "id").(*BaseQuerySet[metaOrderJoinedArticle]).buildSQL()
+		require.NoError(t, err)
+		assert.Contains(t, sqlStr, `ORDER BY "rank_score" DESC, "meta_order_joined_articles"."id" ASC`)
+	})
+
+	runExec := func(t *testing.T, database *db.DB) {
+		ctx := context.Background()
+		dbQS := qs.SetDB(database)
+
+		rows, err := dbQS.SelectRelated("Author").All(ctx)
+		require.NoError(t, err)
+		require.Len(t, rows, 3)
+		assert.Equal(t, []string{"Beta", "AlphaA", "AlphaB"}, []string{rows[0].Name, rows[1].Name, rows[2].Name})
+		require.NotNil(t, rows[0].Author)
+		assert.Equal(t, "Bob", rows[0].Author.Name)
+
+		filtered, err := dbQS.Filter(Where("author__name", OpEquals, "Alice")).All(ctx)
+		require.NoError(t, err)
+		require.Len(t, filtered, 2)
+		assert.Equal(t, []string{"AlphaA", "AlphaB"}, []string{filtered[0].Name, filtered[1].Name})
+
+		deferred, err := dbQS.SelectRelated("Author").Defer("name").All(ctx)
+		require.NoError(t, err)
+		require.Len(t, deferred, 3)
+		assert.Equal(t, int64(3), deferred[0].ID)
+
+		ann := NewExpressionAnnotation("rank_score", NewField[int64]("id", "meta_order_joined_articles"))
+		annSQL, annArgs, err := dbQS.SelectRelated("Author").Annotate(ann).OrderBy("-rank_score", "id").(*BaseQuerySet[metaOrderJoinedArticle]).buildSQL()
+		require.NoError(t, err)
+		rawRows, err := database.Query(annSQL, annArgs...)
+		require.NoError(t, err)
+		require.NoError(t, rawRows.Close())
+	}
+
+	t1 := time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC)
+	t2 := time.Date(2024, 6, 1, 10, 0, 0, 0, time.UTC)
+
+	t.Run("sqlite execution", func(t *testing.T) {
+		database, err := db.NewDBWithDriver("sqlite3", ":memory:", db.WithMaxOpenConns(1))
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = database.Close() })
+
+		_, err = database.Exec(`
+			CREATE TABLE meta_order_joined_authors (
+				id INTEGER PRIMARY KEY,
+				name TEXT NOT NULL,
+				created_at TIMESTAMP NOT NULL
+			);
+			CREATE TABLE meta_order_joined_articles (
+				id INTEGER PRIMARY KEY,
+				name TEXT NOT NULL,
+				author_id INTEGER NOT NULL,
+				created_at TIMESTAMP NOT NULL
+			);
+		`)
+		require.NoError(t, err)
+		_, err = database.Exec(`INSERT INTO meta_order_joined_authors (id, name, created_at) VALUES (1, 'Alice', ?), (2, 'Bob', ?)`, t2, t1)
+		require.NoError(t, err)
+		_, err = database.Exec(`INSERT INTO meta_order_joined_articles (id, name, author_id, created_at) VALUES (1, 'AlphaB', 1, ?), (2, 'AlphaA', 1, ?), (3, 'Beta', 2, ?)`, t1, t1, t2)
+		require.NoError(t, err)
+
+		runExec(t, database)
+	})
+
+	t.Run("postgres execution", func(t *testing.T) {
+		sqlDB := testutils.SetupTestDB(t)
+		pg := &db.DB{DB: sqlDB, Driver: "postgres"}
+		_, err := pg.Exec(`
+			DROP TABLE IF EXISTS meta_order_joined_articles CASCADE;
+			DROP TABLE IF EXISTS meta_order_joined_authors CASCADE;
+			CREATE TABLE meta_order_joined_authors (
+				id BIGINT PRIMARY KEY,
+				name TEXT NOT NULL,
+				created_at TIMESTAMPTZ NOT NULL
+			);
+			CREATE TABLE meta_order_joined_articles (
+				id BIGINT PRIMARY KEY,
+				name TEXT NOT NULL,
+				author_id BIGINT NOT NULL REFERENCES meta_order_joined_authors(id),
+				created_at TIMESTAMPTZ NOT NULL
+			);
+		`)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_, _ = pg.Exec(`DROP TABLE IF EXISTS meta_order_joined_articles CASCADE; DROP TABLE IF EXISTS meta_order_joined_authors CASCADE;`)
+			_ = sqlDB.Close()
+		})
+
+		_, err = pg.Exec(`INSERT INTO meta_order_joined_authors (id, name, created_at) VALUES (1, 'Alice', $1), (2, 'Bob', $2)`, t2, t1)
+		require.NoError(t, err)
+		_, err = pg.Exec(`INSERT INTO meta_order_joined_articles (id, name, author_id, created_at) VALUES (1, 'AlphaB', 1, $1), (2, 'AlphaA', 1, $1), (3, 'Beta', 2, $2)`, t1, t2)
+		require.NoError(t, err)
+
+		runExec(t, pg)
+	})
+}
