@@ -61,6 +61,52 @@ without saving any part of the request. Creating and deleting users requires
 superuser status. `/api/auth/logout` only revokes a session belonging to the
 authenticated user.
 
+## Database tables
+
+`identity.SetupIdentitySystem` uses nine tables:
+
+- `users`
+- `user_sessions`
+- `permissions`
+- `groups`
+- `user_permissions`
+- `user_groups`
+- `group_permissions`
+- `email_verification_tokens`
+- `password_reset_tokens`
+
+Forge embeds PostgreSQL and SQLite migrations for these tables and tracks them
+in `forge_identity_migrations`, separately from both your application's
+`schema_migrations` and `forge_framework_migrations`.
+
+Apply them with the CLI:
+
+```bash
+forge migrate identity
+```
+
+Or apply them from Go before calling `identity.SetupIdentitySystem`:
+
+```go
+if err := identity.Migrate(ctx, database); err != nil {
+	return err
+}
+identitySystem, err := identity.SetupIdentitySystem(database, nil)
+if err != nil {
+	return err
+}
+```
+
+Both `forge migrate identity` and `identity.Migrate` are idempotent. You can
+also verify that the schema is up to date with `identity.CheckMigrated(ctx, database)`,
+and once `forge_identity_migrations` exists, `forge migrate status` includes
+the identity migration version in its output.
+
+> **Note:** `forge migrate up` does not apply built-in identity migrations
+> automatically. Projects scaffolded with `forge auth` define and migrate their
+> own generated `users` model and table instead; only run `forge migrate identity`
+> (or `identity.Migrate`) when using `identity.SetupIdentitySystem`.
+
 ## Setup example
 
 ### Rotating JWT signing keys
