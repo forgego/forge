@@ -6,23 +6,29 @@ image: /social-card.png
 
 # API Errors
 
-The API layer provides exception types and error codes with problem details.
+The API layer splits exception types and RFC 7807 Problem Details mapping across two packages:
 
-## Exception types
+- `github.com/forgego/forge/api/exceptions` defines the API exception types (`*exceptions.APIException` and its concrete subtypes).
+- `github.com/forgego/forge/api/errors` defines RFC 7807 `Problem`, `BaseError`, `ValidationError`, the error code registry, and `ErrorMapper`, which maps `*exceptions.*` values to `*errors.Problem` responses.
 
-- AuthenticationFailed
-- NotAuthenticated
-- PermissionDenied
-- Throttled
-- NotFound
-- MethodNotAllowed
-- ParseError
-- UnsupportedMediaType
-- Validation
+## Exception types (`api/exceptions`)
 
-## Error codes
+- `exceptions.AuthenticationFailed` (`401`)
+- `exceptions.NotAuthenticated` (`401`)
+- `exceptions.PermissionDenied` (`403`)
+- `exceptions.Throttled` (`429`)
+- `exceptions.NotFound` (`404`)
+- `exceptions.MethodNotAllowed` (`405`)
+- `exceptions.ParseError` (`400`)
+- `exceptions.NotAcceptable` (`406`)
+- `exceptions.UnsupportedMediaType` (`415`)
+- `exceptions.ValidationError` (`400`, with field-level `Errors map[string][]string`)
 
-Error codes are registered and can be documented via the error registry.
+`api/errors` also provides `errors.ValidationError` (constructed with `errors.NewValidationError(message)`, `errors.NewFieldValidationError`, or `errors.NewMultipleFieldValidationError`) for building RFC 7807 field validation problems directly.
+
+## Error codes (`api/errors`)
+
+Error codes are registered in `api/errors` (`ErrorCodeRegistry`) and can be documented via the error registry.
 
 ## Next steps
 
