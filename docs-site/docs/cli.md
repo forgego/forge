@@ -23,7 +23,7 @@ forge version
 | `forge add api <name>` | Add an API ViewSet/serializer file | `--app <name>` |
 | `forge add handler <name>` | Add an HTTP handler | `--app <name>` |
 | `forge add service <name>` | Add a service interface and implementation | `--app <name>`, `--inject` |
-| `forge auth` | Scaffold `app/auth` and wire auth routes in `cmd/server/main.go` | — |
+| `forge auth` | Scaffold `app/auth` and wire auth routes in `main.go` at project root (silently skipped if root `main.go` does not exist) | — |
 
 ## Code Generation
 

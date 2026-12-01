@@ -39,9 +39,9 @@ if err != nil {
 }
 defer runner.Close()
 
-if err := runner.Migrate(); err != nil {
+if err := runner.Migrate(ctx); err != nil {
 	return err
 }
 ```
 
-Note: PostgreSQL migrations require at least 2 open connections in the DB pool (`db/migrations.go:196`).
+Note: PostgreSQL migrations require at least 2 open connections in the DB pool (`db/migrations.go:320`).

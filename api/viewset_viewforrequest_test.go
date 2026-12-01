@@ -7,8 +7,11 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/api/authentication"
+	"github.com/forgego/forge/api/parsers"
 	"github.com/forgego/forge/api/permissions"
+	"github.com/forgego/forge/api/renderers"
 	"github.com/forgego/forge/api/throttling"
+	"github.com/forgego/forge/api/versioning"
 	"github.com/stretchr/testify/require"
 )
 
@@ -46,6 +49,14 @@ func TestViewForRequest_CopiesAllExportedFields(t *testing.T) {
 			fv.Set(reflect.ValueOf([]permissions.Permission{listOnlyPermission{}}))
 		case "Throttles":
 			fv.Set(reflect.ValueOf([]throttling.Throttle{nil}))
+		case "Parsers":
+			fv.Set(reflect.ValueOf([]parsers.Parser{parsers.NewJSONParser()}))
+		case "Renderers":
+			fv.Set(reflect.ValueOf([]renderers.Renderer{renderers.NewJSONRenderer()}))
+		case "Versioning":
+			fv.Set(reflect.ValueOf(versioning.NewHeaderVersioning()))
+		case "PerPage":
+			fv.SetInt(15)
 		case "ErrorWriter":
 			setFunc(fv)
 		case "ExcludeResponseFields":

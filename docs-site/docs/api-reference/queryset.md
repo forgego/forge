@@ -28,7 +28,7 @@ qs = qs.Exclude(p.Status.Eq("archived"))
 ```
 
 ### `OrderBy(fields ...any) QuerySet[T]`
-Sets the `ORDER BY` clause. Prefix a field name with `-` for descending order.
+Sets the `ORDER BY` clause, overriding any default `Meta().OrderBy` declared on the model schema. Prefix a field name with `-` for descending order.
 
 ```go
 qs = qs.OrderBy("-created_at", "title")
@@ -69,7 +69,7 @@ qs = qs.PrefetchRelated("Tags", "Reviews")
 Restricts the SQL `SELECT` list to only the specified columns, reducing payload size.
 
 ### `Defer(fields ...any) QuerySet[T]`
-Excludes large columns (like long text or binary blobs) from the initial `SELECT` query.
+Excludes large columns (like long text or binary blobs) from the initial `SELECT` query. Deferred fields remain at their Go zero values on returned structs. The primary key is never deferred (even if passed to `Defer`), and unknown field names return an error at execution time. If `Only` or `Select` is also set on the queryset, it takes precedence over `Defer`.
 
 ### `Values(fields ...any) ValuesQuerySet[T]`
 Returns query results as a slice of `map[string]any` dictionaries instead of model structs.

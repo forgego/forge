@@ -15,11 +15,11 @@ import (
 )
 
 func TestRequestHeadersSelectParserAndRenderer(t *testing.T) {
-	n := NewContentNegotiator([]renderers.Renderer{renderers.NewJSONRenderer(), renderers.NewXMLRenderer()}, []parsers.Parser{parsers.NewJSONParser(), parsers.NewFormParser()})
+	n := NewContentNegotiator([]renderers.Renderer{renderers.NewJSONRenderer(), renderers.NewCSVRenderer()}, []parsers.Parser{parsers.NewJSONParser(), parsers.NewFormParser()})
 	r := httptest.NewRequest(http.MethodPost, "/", nil)
-	r.Header.Set("Accept", "application/xml")
+	r.Header.Set("Accept", "text/csv")
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	if n.SelectRenderer(r).MediaType() != "application/xml" || n.SelectParser(r).MediaType() != "application/x-www-form-urlencoded" {
+	if n.SelectRenderer(r).MediaType() != "text/csv" || n.SelectParser(r).MediaType() != "application/x-www-form-urlencoded" {
 		t.Fatal("headers did not select the requested formats")
 	}
 }

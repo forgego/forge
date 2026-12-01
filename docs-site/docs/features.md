@@ -14,7 +14,7 @@ Forge provides a toolkit for building web applications in Go. This page outlines
 - Define models with fields, relations, metadata, and lifecycle hooks
 - **Field Constructors**: Functional options constructors (`schema.StringField("name", ...)`)
 - **Field types**: integers (Int64, Int32), strings, text, booleans, dates, times, timestamps, floats (Float64, Float32), fixed-point decimals, email, URL, UUID, JSON/JSONB, and binary bytes
-- **Generated Columns**: Field metadata for SQL computed columns (`schema.GeneratedColumn("expr", stored)`); create the column in a manual migration because source generation does not yet emit its DDL.
+- **Generated Columns**: SQL computed columns via `schema.GeneratedColumn("expr", stored)`; `forge makemigrations` automatically emits `GENERATED ALWAYS AS (<expr>) STORED` on PostgreSQL (or `STORED`/`VIRTUAL` on SQLite).
 - **Database options**: custom column names (`DBColumn`), SQL default expressions (`DBDefault`), collation (`DBCollation`), column comments (`DBComment`), tablespace (`DBTablespace`), and index flags (`DBIndex`)
 - **Choices & Enums**: Permitted value-label sets with `schema.ChoicesOpts` / `schema.ChoicesFromPairsOpts` and `schema.NewChoice`
 - **Referential Integrity & Cascades**: `CascadeCASCADE`, `CascadePROTECT`, `CascadeSET_NULL`, `CascadeSET_DEFAULT`, `CascadeDO_NOTHING`
@@ -75,9 +75,9 @@ Forge provides a toolkit for building web applications in Go. This page outlines
 - Scalar aggregates (`Count`, `Sum`, `Avg`, `Min`, `Max`) are supported. Grouped/custom aggregates and QuerySet `Union`, `Intersection`, `Difference` are unsupported.
 
 ### Bulk Operations
-- `BulkCreate()` - Insert multiple records
-- `BulkUpdate()` ([partially tested](./status.md)) - Apply several updates (one `UPDATE` statement per entry)
-- `UpdateBuilder()` ([partially tested](./status.md)) - Build complex updates
+- `Manager.BulkCreate()` - Insert multiple records
+- `QuerySet.BulkUpdate()` ([partially tested](./status.md)) - Apply several updates (one `UPDATE` statement per entry)
+- `orm.UpdateBuilder` ([partially tested](./status.md)) - Build complex updates
 
 ## Advanced Filtering
 
@@ -170,20 +170,20 @@ Forge provides a toolkit for building web applications in Go. This page outlines
 - Fixed-window counters backed by the application database
 
 ### API Features
-- Page-number pagination (`page`, `page_size`)
+- Page-number pagination (`page`, `page_size`) and per-viewset `PerPage`
 - Ordering by fields
 - Filtering with query params (field lookups; `?search=` requires wiring `api/filters.SearchFilter`)
-- Content negotiation
-- API versioning (header, query, path)
+- Content negotiation (`?format=` and `Accept` header with `406` / `415` problem responses)
+- API versioning (header, query, path via `Versioning` and `api.RequestVersion`)
 
 ### Data Formats
-- **Parsers**: JSON, form data, multipart, XML
-- **Renderers**: JSON, HTML, XML, CSV, YAML
+- **Parsers**: JSON by default (`api/parsers` also provides form and multipart parsers when configured)
+- **Renderers**: JSON by default (`api/renderers` also provides HTML and CSV renderers when configured)
 - Custom parsers and renderers
-- Accept header handling
+- Accept header handling with `q`-values and `*/*`
 
 ### OpenAPI
-- OpenAPI 3.0 document with the `info` block (paths and schemas are not generated yet)
+- OpenAPI 3.0 document in `api/docs` with generated `paths` and `components.schemas` (`<resource>`, `<resource>Input`, `<resource>List`, `Problem`) when configured via `WithRoutes(api.DocsRoutes(apiRouter.Routes()))` (field schemas require setting `Route.Fields` manually; without routes only the `info` block is served)
 
 ## Identity & Auth
 
@@ -273,7 +273,7 @@ Request IDs, error handling, logging, sessions and CSRF are installed by `server
 
 ### User Management
 - `forge createsuperuser` - Create admin user
-- `forge auth` - Scaffold `app/auth` and wire authentication into `cmd/server/main.go`
+- `forge auth` - Scaffold `app/auth` and wire authentication into `main.go` at project root (silently skipped if root `main.go` is absent)
 
 ### Code Scaffolding
 - `forge add app` - Create new app
@@ -285,7 +285,7 @@ Request IDs, error handling, logging, sessions and CSRF are installed by `server
 ### Development Tools
 - `forge shell` - Minimal interactive command shell (`help`, `history`, `clear`, `models`, `dbinfo`)
 - `forge test` - Run tests
-- `forge check` - Validate configuration
+- `forge check` - Run Go static analysis (`go vet`, plus optional `--staticcheck` and `--golangci-lint`)
 
 ## Configuration
 

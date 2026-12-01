@@ -153,6 +153,7 @@ if detail.Code != 404 { t.Fatalf("archived detail status=%d", detail.Code) }
 if order.Customer.Name != "Ada" { t.Fatal("nested model missing") }
 `},
 		{"OpenAPI serving", "docs-site/docs/api/openapi.md", "## Serving the document", "", `router := server.NewRouter()
+apiRouter := api.NewRouter("/api/v1")
 `},
 		{"Meta helpers", "docs-site/docs/api-reference/schema.md", "### Common Meta Helpers", "", `meta := (Product{}).Meta()
 if len(meta.Indexes) != 3 || len(meta.Constraints) != 1 { t.Fatalf("meta=%+v", meta) }

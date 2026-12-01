@@ -132,22 +132,16 @@ func (g *Generator) generateCombined(definitions []*ModelDefinition) error {
 	return g.writer.WriteCombined(definitions, g.outputDir)
 }
 
-// int64APIKeyFieldTypes are the schema field builder names codegen maps to
-// int64, used as a fallback when GoType is empty.
+// int64APIKeyFieldTypes are the canonical schema field type names codegen maps
+// to int64, used as a fallback when GoType is empty.
 var int64APIKeyFieldTypes = map[string]bool{
-	"BigInt":          true,
-	"ForeignKey":      true,
-	"ForeignKeyField": true,
-	"Int":             true,
-	"IntField":        true,
-	"Int64":           true,
-	"Int64Field":      true,
-	"ManyToMany":      true,
-	"ManyToManyField": true,
-	"OneToMany":       true,
-	"OneToManyField":  true,
-	"OneToOne":        true,
-	"OneToOneField":   true,
+	"BigInt":     true,
+	"ForeignKey": true,
+	"Int":        true,
+	"Int64":      true,
+	"ManyToMany": true,
+	"OneToMany":  true,
+	"OneToOne":   true,
 }
 
 // ValidateAPIModels rejects models whose primary key cannot be used by the
@@ -178,7 +172,7 @@ func ValidateAPIModels(definitions []*ModelDefinition) error {
 		if label == "" {
 			label = "unknown"
 		}
-		isInt64 := primaryKey.GoType == "int64" || (primaryKey.GoType == "" && int64APIKeyFieldTypes[primaryKey.Type])
+		isInt64 := primaryKey.GoType == "int64" || (primaryKey.GoType == "" && int64APIKeyFieldTypes[NormalizeFieldType(primaryKey.Type)])
 		if !isInt64 {
 			if (primaryKey.GoType == "" && !isKnownIntegerAPIKeyType(primaryKey.Type)) ||
 				(primaryKey.GoType != "" && !isIntegerGoType(primaryKey.GoType)) {
@@ -200,7 +194,8 @@ func ValidateAPIModels(definitions []*ModelDefinition) error {
 }
 
 func isKnownIntegerAPIKeyType(fieldType string) bool {
-	return fieldType == "Int32" || fieldType == "Int32Field" || int64APIKeyFieldTypes[fieldType]
+	normalized := NormalizeFieldType(fieldType)
+	return normalized == "Int32" || int64APIKeyFieldTypes[normalized]
 }
 
 func isIntegerGoType(goType string) bool {

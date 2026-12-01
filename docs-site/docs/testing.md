@@ -44,4 +44,4 @@ FORGE_REQUIRE_DB=1 go test -race ./...
 
 - **`api/testing`**: `api/testing/client.go` provides an HTTP test client for exercising registered `api.Router` / `ViewSet` endpoints with JSON payloads, headers, and status assertions.
 - **`stores/storestest`**: Provides test helpers for verifying database-backed sessions, rate limiters, admin tokens, and change history.
-- **`forge check`**: Validates project configuration before running or deploying.
+- **`forge check`**: Runs Go static analysis (`go vet`, plus optional `--staticcheck` and `--golangci-lint`).

@@ -91,9 +91,19 @@ func buildLookupExpression(field, lookup string, value interface{}) orm.Expressi
 			return f.StartsWith(s)
 		}
 		return f.Eq(value)
+	case "istartswith":
+		if s, ok := value.(string); ok {
+			return f.IStartsWith(s)
+		}
+		return f.Eq(value)
 	case "endswith":
 		if s, ok := value.(string); ok {
 			return f.EndsWith(s)
+		}
+		return f.Eq(value)
+	case "iendswith":
+		if s, ok := value.(string); ok {
+			return f.IEndsWith(s)
 		}
 		return f.Eq(value)
 	case "in":
@@ -348,7 +358,7 @@ func parseLookup(key string) (string, string) {
 		last := parts[len(parts)-1]
 		// Check if last part is a known lookup
 		switch last {
-		case "exact", "ne", "gt", "gte", "lt", "lte", "contains", "icontains", "startswith", "endswith", "in", "isnull":
+		case "exact", "ne", "gt", "gte", "lt", "lte", "contains", "icontains", "startswith", "istartswith", "endswith", "iendswith", "in", "isnull":
 			return strings.Join(parts[:len(parts)-1], "__"), last
 		}
 	}

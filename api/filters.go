@@ -83,16 +83,18 @@ func GetFilterBool(r *http.Request, key string, defaultValue bool) bool {
 
 // CommonFilterFuncs provides common filter functions
 var CommonFilterFuncs = struct {
-	Exact      func(value string) interface{}
-	IExact     func(value string) interface{}
-	Contains   func(value string) interface{}
-	IContains  func(value string) interface{}
-	StartsWith func(value string) interface{}
-	EndsWith   func(value string) interface{}
-	In         func(value string) interface{} // Comma-separated values
-	Range      func(value string) interface{} // Format: "min,max"
-	IsNull     func(value string) interface{}
-	IsNotNull  func(value string) interface{}
+	Exact       func(value string) interface{}
+	IExact      func(value string) interface{}
+	Contains    func(value string) interface{}
+	IContains   func(value string) interface{}
+	StartsWith  func(value string) interface{}
+	IStartsWith func(value string) interface{}
+	EndsWith    func(value string) interface{}
+	IEndsWith   func(value string) interface{}
+	In          func(value string) interface{} // Comma-separated values
+	Range       func(value string) interface{} // Format: "min,max"
+	IsNull      func(value string) interface{}
+	IsNotNull   func(value string) interface{}
 }{
 	Exact: func(value string) interface{} {
 		return map[string]interface{}{"exact": value}
@@ -109,8 +111,14 @@ var CommonFilterFuncs = struct {
 	StartsWith: func(value string) interface{} {
 		return map[string]interface{}{"startswith": value}
 	},
+	IStartsWith: func(value string) interface{} {
+		return map[string]interface{}{"istartswith": value}
+	},
 	EndsWith: func(value string) interface{} {
 		return map[string]interface{}{"endswith": value}
+	},
+	IEndsWith: func(value string) interface{} {
+		return map[string]interface{}{"iendswith": value}
 	},
 	In: func(value string) interface{} {
 		values := strings.Split(value, ",")

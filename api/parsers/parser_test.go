@@ -1,7 +1,6 @@
 package parsers
 
 import (
-	"encoding/xml"
 	"strings"
 	"testing"
 
@@ -77,28 +76,4 @@ func TestParserList_GetMediaTypes(t *testing.T) {
 func TestMultiPartParser_MediaType(t *testing.T) {
 	parser := NewMultiPartParser()
 	assert.Equal(t, "multipart/form-data", parser.MediaType())
-}
-
-func TestXMLParser_Parse(t *testing.T) {
-	parser := NewXMLParser()
-
-	xmlData := `<root><name>John</name><email>john@example.com</email></root>`
-	reader := strings.NewReader(xmlData)
-
-	type Person struct {
-		XMLName xml.Name `xml:"root"`
-		Name    string   `xml:"name"`
-		Email   string   `xml:"email"`
-	}
-
-	var result Person
-	err := parser.Parse(reader, &result)
-	require.NoError(t, err)
-	assert.Equal(t, "John", result.Name)
-	assert.Equal(t, "john@example.com", result.Email)
-}
-
-func TestXMLParser_MediaType(t *testing.T) {
-	parser := NewXMLParser()
-	assert.Equal(t, "application/xml", parser.MediaType())
 }
