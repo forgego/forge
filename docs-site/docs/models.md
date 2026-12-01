@@ -119,7 +119,7 @@ Forge includes first-class support for all common relational and modern data typ
 
 ## Generated Columns
 
-`schema.GeneratedColumn(expr, stored)` defines a SQL computed column. `forge generate` and `forge makemigrations` automatically emit `GENERATED ALWAYS AS (<expr>) STORED` on PostgreSQL (or `STORED` / `VIRTUAL` on SQLite depending on `stored`):
+`schema.GeneratedColumn(expr, stored)` defines a SQL computed column. `forge generate` preserves `schema.GeneratedColumn(...)` in generated Go code, while `forge makemigrations` automatically emits `GENERATED ALWAYS AS (<expr>) STORED` on PostgreSQL (or `STORED` / `VIRTUAL` on SQLite depending on `stored`):
 
 ```go
 schema.DecimalField("price_with_tax",
