@@ -92,7 +92,7 @@ srv.RegisterRoutes(func(r *server.Router) {
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY` (or `SAMEORIGIN` for Admin embedding)
 - `X-XSS-Protection: 1; mode=block`
-- `Strict-Transport-Security: max-age=31536000; includeSubDomains` (when TLS is active)
+- `Strict-Transport-Security: max-age=31536000` (when TLS is active). Set `HSTSIncludeSubdomains` to `true` to add `includeSubDomains`.
 
 `Content-Security-Policy` is **opt-in** and empty in `DefaultSecureHeadersOptions()`. To send a CSP header, pass `CSP` in `SecureHeadersOptions`:
 

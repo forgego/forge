@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
@@ -20,7 +19,7 @@ const (
 )
 
 // ErrPasswordTooLong is returned when a password exceeds MaxPasswordBytes (72 bytes).
-var ErrPasswordTooLong = errors.New("password exceeds maximum length of 72 bytes")
+var ErrPasswordTooLong = bcrypt.ErrPasswordTooLong
 
 // IsHashed returns true if the given string has a bcrypt hash prefix ($2a$, $2b$, or $2y$).
 // Use this only when inspecting stored values; never skip hashing user-supplied input with it.

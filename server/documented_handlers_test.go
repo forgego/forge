@@ -80,8 +80,8 @@ func TestSecureHeadersMiddlewareSetsBrowserProtections(t *testing.T) {
 	if w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("X-Frame-Options") != "DENY" {
 		t.Fatalf("headers=%v", w.Header())
 	}
-	if got := w.Header().Get("Content-Security-Policy"); got != "" {
-		t.Fatalf("expected empty CSP by default, got %q", got)
+	if _, hasCSP := w.Header()["Content-Security-Policy"]; hasCSP {
+		t.Fatal("unexpected Content-Security-Policy header with default options")
 	}
 
 	opts := DefaultSecureHeadersOptions()

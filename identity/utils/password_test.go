@@ -19,6 +19,9 @@ func TestHashPassword_And_IsHashed(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, hash)
 	assert.True(t, IsHashed(hash))
+	cost, err := bcrypt.Cost([]byte(hash))
+	require.NoError(t, err)
+	assert.Equal(t, DefaultCost, cost)
 
 	// CheckPassword works with original plain
 	assert.True(t, CheckPassword(plain, hash))
@@ -63,8 +66,6 @@ func TestHashPassword_MaxLength72Bytes(t *testing.T) {
 }
 
 func TestHashPasswordWithCost(t *testing.T) {
-	assert.Equal(t, 10, DefaultCost)
-
 	hash, err := HashPasswordWithCost("custom-cost-pw", 12)
 	require.NoError(t, err)
 	cost, err := bcrypt.Cost([]byte(hash))

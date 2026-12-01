@@ -119,6 +119,12 @@ func TestPasswordService_ChangePasswordKeepsCurrentSession(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestValidatePasswordTooLongBeforeMinLength(t *testing.T) {
+	service := NewPasswordService(nil, nil, config.PasswordPolicy{MinLength: 80})
+	err := service.ValidatePassword(strings.Repeat("x", 73), nil)
+	require.ErrorIs(t, err, utils.ErrPasswordTooLong)
+}
+
 func TestPasswordService_ValidatePassword(t *testing.T) {
 	service, testDB, _ := setupPasswordServiceTest(t)
 	defer testDB.Close()
