@@ -325,16 +325,24 @@ func (Contact) Fields() []schema.Field {
 	return []schema.Field{
 		schema.EmailField("email", schema.Required(), schema.MaxLength(254)),
 		schema.URLField("website", schema.MaxLength(500)),
-		schema.UUIDField("external_id", schema.Required()),
+		schema.UUIDField("external_id", schema.Optional()),
+		schema.EmailField("secondary_email", schema.Optional(), schema.MaxLength(254)),
+		schema.EmailField("blank_email", schema.Required(), schema.Blank()),
+		schema.UUIDField("required_id", schema.Required()),
+		schema.StringField("nickname", schema.Optional(), schema.MaxLength(50)),
 	}
 }
 `
 	def := parseSingleModelDefinition(t, src)
-	require.Len(t, def.Fields, 3)
+	require.Len(t, def.Fields, 7)
 
 	assert.Equal(t, "required,email,max=254", def.Fields[0].ValidationTag)
-	assert.Equal(t, "url,max=500", def.Fields[1].ValidationTag)
-	assert.Equal(t, "required,uuid", def.Fields[2].ValidationTag)
+	assert.Equal(t, "omitempty,url,max=500", def.Fields[1].ValidationTag)
+	assert.Equal(t, "omitempty,uuid", def.Fields[2].ValidationTag)
+	assert.Equal(t, "omitempty,email,max=254", def.Fields[3].ValidationTag)
+	assert.Equal(t, "omitempty,email", def.Fields[4].ValidationTag)
+	assert.Equal(t, "required,uuid", def.Fields[5].ValidationTag)
+	assert.Equal(t, "max=50", def.Fields[6].ValidationTag)
 }
 
 func TestNormalizeFieldType(t *testing.T) {

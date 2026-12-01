@@ -521,11 +521,18 @@ func (p *ASTParser) extractDefaultValue(call *ast.CallExpr) interface{} {
 func (p *ASTParser) buildValidationTag(fieldType string, options map[string]interface{}) string {
 	var tags []string
 
+	normalizedType := NormalizeFieldType(fieldType)
+	required, _ := options["required"].(bool)
+	blank, _ := options["blank"].(bool)
+	isFormatField := normalizedType == "Email" || normalizedType == "URL" || normalizedType == "UUID"
+
 	// A field whose Default names a database function is filled by the
 	// database when left empty, so the empty value is valid on insert.
-	if schema.IsDatabaseFunctionDefault(options["default"]) {
+	// Format validators (email/url/uuid) reject "" in go-playground/validator
+	// unless omitempty precedes them on optional or Blank() string fields.
+	if schema.IsDatabaseFunctionDefault(options["default"]) || (isFormatField && (!required || blank)) {
 		tags = append(tags, "omitempty")
-	} else if required, ok := options["required"].(bool); ok && required {
+	} else if required {
 		// Numeric zero and false are valid scalar values. HTTP input
 		// presence is checked before model validation; go-playground's
 		// required rule would conflate these values with missing input.
@@ -546,7 +553,7 @@ func (p *ASTParser) buildValidationTag(fieldType string, options map[string]inte
 	}
 
 	// Type-specific validations
-	switch NormalizeFieldType(fieldType) {
+	switch normalizedType {
 	case "Email":
 		tags = append(tags, "email")
 	case "URL":
