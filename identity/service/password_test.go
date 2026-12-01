@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -146,6 +147,12 @@ func TestPasswordService_ValidatePassword(t *testing.T) {
 	t.Run("rejects password matching email", func(t *testing.T) {
 		err := service.ValidatePassword("test@example.com", user)
 		assert.Error(t, err)
+	})
+
+	t.Run("rejects password exceeding 72 bytes", func(t *testing.T) {
+		err := service.ValidatePassword("Ab1!"+strings.Repeat("x", 69), user)
+		assert.Error(t, err)
+		assert.True(t, errors.Is(err, utils.ErrPasswordTooLong))
 	})
 }
 

@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -14,9 +15,15 @@ const (
 	MinCost = bcrypt.MinCost
 	// MaxCost is the maximum bcrypt cost
 	MaxCost = bcrypt.MaxCost
+	// MaxPasswordBytes is the maximum password length accepted by bcrypt (72 bytes).
+	MaxPasswordBytes = 72
 )
 
-// IsHashed returns true if the given string is already a valid bcrypt hash prefix ($2a$, $2b$, or $2y$)
+// ErrPasswordTooLong is returned when a password exceeds MaxPasswordBytes (72 bytes).
+var ErrPasswordTooLong = errors.New("password exceeds maximum length of 72 bytes")
+
+// IsHashed returns true if the given string has a bcrypt hash prefix ($2a$, $2b$, or $2y$).
+// Use this only when inspecting stored values; never skip hashing user-supplied input with it.
 func IsHashed(password string) bool {
 	return strings.HasPrefix(password, "$2a$") ||
 		strings.HasPrefix(password, "$2b$") ||
@@ -28,11 +35,11 @@ func HashPassword(password string) (string, error) {
 	return HashPasswordWithCost(password, DefaultCost)
 }
 
-// HashPasswordWithCost hashes a password with a specific cost.
-// If the password is already a bcrypt hash, it returns it unchanged to prevent double-hashing.
+// HashPasswordWithCost hashes a password with a specific bcrypt cost.
+// Passwords longer than MaxPasswordBytes (72 bytes) return ErrPasswordTooLong.
 func HashPasswordWithCost(password string, cost int) (string, error) {
-	if IsHashed(password) {
-		return password, nil
+	if len([]byte(password)) > MaxPasswordBytes {
+		return "", ErrPasswordTooLong
 	}
 	bytes, err := bcrypt.GenerateFromPassword([]byte(password), cost)
 	if err != nil {

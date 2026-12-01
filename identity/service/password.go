@@ -209,6 +209,9 @@ func (s *passwordService) ValidatePassword(password string, user *models.User) e
 	if len(password) < policy.MinLength {
 		return fmt.Errorf("password must be at least %d characters", policy.MinLength)
 	}
+	if len([]byte(password)) > utils.MaxPasswordBytes {
+		return utils.ErrPasswordTooLong
+	}
 
 	// Check complexity requirements
 	hasUpper := false
