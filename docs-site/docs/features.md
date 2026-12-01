@@ -177,8 +177,8 @@ Forge provides a toolkit for building web applications in Go. This page outlines
 - API versioning (header, query, path via `Versioning` and `api.RequestVersion`)
 
 ### Data Formats
-- **Parsers**: JSON by default (`api/parsers` also provides form, multipart, and XML parsers when configured)
-- **Renderers**: JSON by default (`api/renderers` also provides HTML, XML, CSV, and YAML renderers when configured)
+- **Parsers**: JSON by default (`api/parsers` also provides form and multipart parsers when configured)
+- **Renderers**: JSON by default (`api/renderers` also provides HTML and CSV renderers when configured)
 - Custom parsers and renderers
 - Accept header handling with `q`-values and `*/*`
 

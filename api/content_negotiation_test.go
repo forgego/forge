@@ -14,7 +14,7 @@ func TestContentNegotiator_SelectRenderer_JSON(t *testing.T) {
 	negotiator := NewContentNegotiator(
 		[]renderers.Renderer{
 			renderers.NewJSONRenderer(),
-			renderers.NewXMLRenderer(),
+			renderers.NewCSVRenderer(),
 		},
 		[]parsers.Parser{
 			parsers.NewJSONParser(),
@@ -29,11 +29,11 @@ func TestContentNegotiator_SelectRenderer_JSON(t *testing.T) {
 	assert.Equal(t, "application/json", renderer.MediaType())
 }
 
-func TestContentNegotiator_SelectRenderer_XML(t *testing.T) {
+func TestContentNegotiator_SelectRenderer_CSV(t *testing.T) {
 	negotiator := NewContentNegotiator(
 		[]renderers.Renderer{
 			renderers.NewJSONRenderer(),
-			renderers.NewXMLRenderer(),
+			renderers.NewCSVRenderer(),
 		},
 		[]parsers.Parser{
 			parsers.NewJSONParser(),
@@ -41,18 +41,18 @@ func TestContentNegotiator_SelectRenderer_XML(t *testing.T) {
 	)
 
 	req := httptest.NewRequest("GET", "/test", nil)
-	req.Header.Set("Accept", "application/xml")
+	req.Header.Set("Accept", "text/csv")
 
 	renderer := negotiator.SelectRenderer(req)
 	require.NotNil(t, renderer)
-	assert.Equal(t, "application/xml", renderer.MediaType())
+	assert.Equal(t, "text/csv", renderer.MediaType())
 }
 
 func TestContentNegotiator_SelectRenderer_Default(t *testing.T) {
 	negotiator := NewContentNegotiator(
 		[]renderers.Renderer{
 			renderers.NewJSONRenderer(),
-			renderers.NewXMLRenderer(),
+			renderers.NewCSVRenderer(),
 		},
 		[]parsers.Parser{
 			parsers.NewJSONParser(),
@@ -149,7 +149,7 @@ func TestContentNegotiator_ParseAcceptHeader(t *testing.T) {
 	negotiator := NewContentNegotiator(
 		[]renderers.Renderer{
 			renderers.NewJSONRenderer(),
-			renderers.NewXMLRenderer(),
+			renderers.NewCSVRenderer(),
 		},
 		[]parsers.Parser{
 			parsers.NewJSONParser(),
@@ -165,7 +165,7 @@ func TestContentNegotiator_ParseAcceptHeader(t *testing.T) {
 
 	// Test multiple media types
 	req2 := httptest.NewRequest("GET", "/test", nil)
-	req2.Header.Set("Accept", "application/json, application/xml")
+	req2.Header.Set("Accept", "application/json, text/csv")
 	renderer2 := negotiator.SelectRenderer(req2)
 	assert.NotNil(t, renderer2)
 	assert.Equal(t, "application/json", renderer2.MediaType()) // First match
@@ -175,7 +175,7 @@ func TestContentNegotiator_QValuesAndFormatQuery(t *testing.T) {
 	negotiator := NewContentNegotiator(
 		[]renderers.Renderer{
 			renderers.NewJSONRenderer(),
-			renderers.NewXMLRenderer(),
+			renderers.NewHTMLRenderer(),
 			renderers.NewCSVRenderer(),
 		},
 		[]parsers.Parser{
@@ -186,10 +186,10 @@ func TestContentNegotiator_QValuesAndFormatQuery(t *testing.T) {
 
 	t.Run("q-values prefer higher quality", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/test", nil)
-		req.Header.Set("Accept", "application/json;q=0.4, application/xml;q=0.9")
+		req.Header.Set("Accept", "application/json;q=0.4, text/html;q=0.9")
 		renderer := negotiator.SelectRenderer(req)
 		require.NotNil(t, renderer)
-		assert.Equal(t, "application/xml", renderer.MediaType())
+		assert.Equal(t, "text/html", renderer.MediaType())
 	})
 
 	t.Run("wildcard */* falls back to first renderer", func(t *testing.T) {

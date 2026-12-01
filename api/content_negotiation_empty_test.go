@@ -80,7 +80,7 @@ func TestContentNegotiator_TableDrivenSelection(t *testing.T) {
 		},
 		{
 			name:              "non-empty renderers with unmatched accept returns nil",
-			renderers:         []renderers.Renderer{renderers.NewJSONRenderer(), renderers.NewXMLRenderer()},
+			renderers:         []renderers.Renderer{renderers.NewJSONRenderer(), renderers.NewCSVRenderer()},
 			parsers:           []parsers.Parser{parsers.NewJSONParser()},
 			headerKey:         "Accept",
 			headerVal:         "text/plain",

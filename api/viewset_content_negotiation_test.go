@@ -3,7 +3,6 @@ package api
 import (
 	"bytes"
 	"encoding/json"
-	"encoding/xml"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -74,9 +73,8 @@ func setupCNViewSet(t *testing.T, perPage int) (*orm.Manager[cnTestItem], *forge
 		},
 		Renderers: []renderers.Renderer{
 			renderers.NewJSONRenderer(),
-			renderers.NewXMLRenderer(),
+			renderers.NewHTMLRenderer(),
 			renderers.NewCSVRenderer(),
-			renderers.NewYAMLRenderer(),
 		},
 	}
 	router := NewRouter("/api")
@@ -145,25 +143,24 @@ func TestBaseViewSet_ResponseRenderersAndNotAcceptable(t *testing.T) {
 	require.NoError(t, manager.Create(t.Context(), &cnTestItem{Name: "Alpha", Count: 3, Active: true}))
 	require.NoError(t, manager.Create(t.Context(), &cnTestItem{Name: "Beta", Count: 7, Active: false}))
 
-	t.Run("Accept application/xml on list and retrieve", func(t *testing.T) {
+	t.Run("Accept text/html on list and retrieve", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/api/items/", nil)
-		req.Header.Set("Accept", "application/xml")
+		req.Header.Set("Accept", "text/html")
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
 
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-		assert.Equal(t, "application/xml", rec.Header().Get("Content-Type"))
-		assert.Contains(t, rec.Body.String(), "<name>Alpha</name>")
-		var doc interface{}
-		require.NoError(t, xml.Unmarshal(rec.Body.Bytes(), &doc))
+		assert.Equal(t, "text/html", rec.Header().Get("Content-Type"))
+		assert.Contains(t, rec.Body.String(), "<html")
+		assert.Contains(t, rec.Body.String(), "Alpha")
 
 		reqDetail := httptest.NewRequest(http.MethodGet, "/api/items/1", nil)
-		reqDetail.Header.Set("Accept", "application/xml")
+		reqDetail.Header.Set("Accept", "text/html")
 		recDetail := httptest.NewRecorder()
 		handler.ServeHTTP(recDetail, reqDetail)
 		require.Equal(t, http.StatusOK, recDetail.Code, recDetail.Body.String())
-		assert.Equal(t, "application/xml", recDetail.Header().Get("Content-Type"))
-		assert.Contains(t, recDetail.Body.String(), "<name>Alpha</name>")
+		assert.Equal(t, "text/html", recDetail.Header().Get("Content-Type"))
+		assert.Contains(t, recDetail.Body.String(), "Alpha")
 	})
 
 	t.Run("Accept text/csv and ?format=csv render rows", func(t *testing.T) {
@@ -186,15 +183,14 @@ func TestBaseViewSet_ResponseRenderersAndNotAcceptable(t *testing.T) {
 		}
 	})
 
-	t.Run("Accept application/x-yaml renders YAML", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/items/1", nil)
-		req.Header.Set("Accept", "application/x-yaml")
+	t.Run("?format=html renders HTML", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/api/items/1?format=html", nil)
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
 
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-		assert.Equal(t, "application/x-yaml", rec.Header().Get("Content-Type"))
-		assert.Contains(t, rec.Body.String(), "name: Alpha")
+		assert.Equal(t, "text/html", rec.Header().Get("Content-Type"))
+		assert.Contains(t, rec.Body.String(), "Alpha")
 	})
 
 	t.Run("Accept image/png returns 406 problem response", func(t *testing.T) {

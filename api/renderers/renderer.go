@@ -10,7 +10,7 @@ type Renderer interface {
 	Render(data interface{}) ([]byte, error)
 	// MediaType returns the media type for this renderer
 	MediaType() string
-	// Format returns the short format name (e.g. "json", "xml", "csv", "yaml", "html")
+	// Format returns the short format name (e.g. "json", "csv", "html")
 	Format() string
 	// RenderToWriter renders data directly to a writer
 	RenderToWriter(w io.Writer, data interface{}) error
