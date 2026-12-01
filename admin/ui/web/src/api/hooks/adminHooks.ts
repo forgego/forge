@@ -30,8 +30,9 @@ export const adminKeys = {
   models: () => [...adminKeys.all, "models"] as const,
   model: (model: string) => [...adminKeys.all, "model", model] as const,
   modelMeta: (model: string) => [...adminKeys.model(model), "meta"] as const,
+  modelLists: (model: string) => [...adminKeys.model(model), "list"] as const,
   modelList: (model: string, params?: ListParams) =>
-    [...adminKeys.model(model), "list", params] as const,
+    [...adminKeys.modelLists(model), params] as const,
   modelDetail: (model: string, id: string | number) =>
     [...adminKeys.model(model), "detail", id] as const,
   modelHistory: (model: string, id: string | number) =>
@@ -277,10 +278,14 @@ export function useBulkDelete(
 
   return useMutation({
     mutationFn: (ids: (string | number)[]) => adminAPI.bulkDelete(model, ids),
-    ...withInvalidation(
-      () => queryClient.invalidateQueries({ queryKey: adminKeys.model(model) }),
-      options
-    ),
+    ...options,
+    onSuccess: async (...args) => {
+      // Invalidation can reuse a list's initial fetch, which may have read
+      // the rows before the deletion. Discard that fetch before refetching.
+      await queryClient.cancelQueries({ queryKey: adminKeys.modelLists(model) });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.model(model) });
+      return options?.onSuccess?.(...args);
+    },
   });
 }
 

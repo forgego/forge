@@ -1,10 +1,12 @@
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   useUpdateObject,
   useCreateObject,
+  useBulkDelete,
+  useModelList,
   adminKeys,
 } from "./adminHooks";
 import { adminAPI } from "../client";
@@ -13,6 +15,8 @@ vi.mock("../client", () => ({
   adminAPI: {
     updateObject: vi.fn(),
     createObject: vi.fn(),
+    bulkDelete: vi.fn(),
+    listObjects: vi.fn(),
   },
 }));
 
@@ -33,6 +37,37 @@ describe("adminHooks mutation callbacks", () => {
     return ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client: queryClient }, children);
   };
+
+  it("refreshes a searched list whose first request started before a partial bulk delete", async () => {
+    const parent = { id: 1 };
+    const child = { id: 2, parent_id: parent.id };
+    const loose = { id: 3 };
+    const staleList = { count: 3, page: 1, page_size: 20, total_pages: 1, results: [parent, child, loose] };
+    const refreshedList = { ...staleList, count: 2, results: [parent, child] };
+    let finishInitialList!: (value: typeof staleList) => void;
+    vi.mocked(adminAPI.listObjects)
+      .mockImplementationOnce(() => new Promise((resolve) => { finishInitialList = resolve; }))
+      .mockResolvedValueOnce(refreshedList);
+    vi.mocked(adminAPI.bulkDelete).mockResolvedValue({
+      deleted: 1,
+      errors: [{ index: 0, code: "in_use", message: "Other records still refer to this record" }],
+    });
+
+    const { result } = renderHook(() => ({
+      list: useModelList("categories", { search: "fixture" }),
+      deletion: useBulkDelete("categories"),
+    }), { wrapper: createWrapper() });
+
+    expect(adminAPI.listObjects).toHaveBeenCalledTimes(1);
+    expect(result.current.list.isLoading).toBe(true);
+
+    await act(async () => {
+      await result.current.deletion.mutateAsync([parent.id, loose.id]);
+      finishInitialList(staleList);
+    });
+
+    await waitFor(() => expect(result.current.list.data).toEqual(refreshedList));
+  });
 
   it("forwards all 4 arguments to onSuccess in useUpdateObject (including onMutateResult and context)", async () => {
     const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
