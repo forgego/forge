@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RecordPage from "./RecordPage";
+import { adminAPI } from "../../api/client";
 import type { Metadata } from "../../api/types";
 
 const useParamsMock = vi.hoisted(() => vi.fn());
@@ -358,6 +359,157 @@ describe("RecordPage", () => {
 
     await waitFor(() => {
       expect(deleteMutateAsyncMock).toHaveBeenCalledWith("42");
+    });
+  });
+
+  it("resets inline items, form errors, and invalidates inline model queries on /model/1 -> /model/2 navigation", async () => {
+    const ordersMetadata: Metadata = {
+      name: "orders",
+      verbose_name: "Order",
+      verbose_name_plural: "Orders",
+      fields: [
+        { name: "id", label: "ID", type: "int64", widget: "number", required: true, read_only: true },
+        { name: "reference", label: "Reference", type: "string", widget: "text", required: true, read_only: false },
+      ],
+      relations: [
+        {
+          name: "items",
+          label: "Order Items",
+          type: "OneToMany",
+          related_model: "order_items",
+          related_field: "order_id",
+          inline: { related_model: "order_items", related_field: "order_id" },
+        },
+      ],
+      permissions: { add: true, change: true, delete: true, view: true },
+      actions: [],
+      filters: [],
+      list_display: ["id", "reference"],
+      pagination: { page_size: 20, max_page_size: 100 },
+    };
+
+    const orderItemMetadata: Metadata = {
+      name: "order_items",
+      verbose_name: "Order Item",
+      verbose_name_plural: "Order Items",
+      fields: [
+        { name: "id", label: "ID", type: "int64", widget: "number", required: true, read_only: true },
+        { name: "sku", label: "Item SKU", type: "string", widget: "text", required: true, read_only: false },
+        { name: "order_id", label: "Order ID", type: "int64", widget: "number", required: true, read_only: false },
+      ],
+      permissions: { add: true, change: true, delete: true, view: true },
+      actions: [],
+      filters: [],
+      list_display: ["id", "sku"],
+      pagination: { page_size: 20, max_page_size: 100 },
+    };
+
+    vi.mocked(adminAPI.getModelMetadata).mockResolvedValue(orderItemMetadata);
+    vi.mocked(adminAPI.listObjects).mockImplementation((_model, params: any) => {
+      if (params?.order_id === "1") {
+        return Promise.resolve({
+          count: 1,
+          total_pages: 1,
+          page: 1,
+          page_size: 250,
+          results: [{ id: 101, sku: "ROW-1", order_id: 1 }],
+        });
+      }
+      return Promise.resolve({
+        count: 1,
+        total_pages: 1,
+        page: 1,
+        page_size: 250,
+        results: [{ id: 202, sku: "ROW-2", order_id: 2 }],
+      });
+    });
+    vi.mocked(adminAPI.updateObject).mockResolvedValue({});
+
+    useParamsMock.mockReturnValue({ model: "orders", id: "1" });
+    useModelMetadataMock.mockReturnValue({ data: ordersMetadata, isLoading: false });
+    useModelDetailMock.mockReturnValue({
+      data: { id: 1, reference: "ORD-1" },
+      isLoading: false,
+      error: null,
+    });
+    updateMutateAsyncMock.mockRejectedValueOnce({
+      response: {
+        data: {
+          error: {
+            code: "validation_error",
+            message: "Validation failed",
+            details: { reference: ["Duplicate reference on order 1"] },
+          },
+        },
+      },
+    });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+
+    const { rerender } = render(
+      <QueryClientProvider client={client}>
+        <RecordPage mode="edit" />
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("ROW-1")).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Reference/i), {
+      target: { value: "ORD-1-ERR" },
+    });
+    fireEvent.click(screen.getByTestId("submit-button"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Duplicate reference on order 1")
+      ).toBeInTheDocument();
+    });
+
+    // Navigate directly from /orders/1 -> /orders/2
+    useParamsMock.mockReturnValue({ model: "orders", id: "2" });
+    useModelDetailMock.mockReturnValue({
+      data: { id: 2, reference: "ORD-2" },
+      isLoading: false,
+      error: null,
+    });
+
+    rerender(
+      <QueryClientProvider client={client}>
+        <RecordPage mode="edit" />
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("ROW-2")).toBeInTheDocument();
+    });
+    expect(screen.queryByDisplayValue("ROW-1")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Duplicate reference on order 1")
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByDisplayValue("ROW-2"), {
+      target: { value: "ROW-2-EDITED" },
+    });
+    fireEvent.click(screen.getByTestId("submit-button"));
+
+    await waitFor(() => {
+      expect(adminAPI.updateObject).toHaveBeenCalledWith("order_items", 202, {
+        sku: "ROW-2-EDITED",
+        order_id: "2",
+      });
+    });
+    expect(adminAPI.updateObject).not.toHaveBeenCalledWith(
+      "order_items",
+      101,
+      expect.anything()
+    );
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ["admin", "model", "order_items"],
     });
   });
 });

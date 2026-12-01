@@ -91,7 +91,12 @@ func (r *Router) handleActivity(w http.ResponseWriter, req *http.Request) {
 		admin   core.AdminInterface
 		allowed bool
 	}
+	type objectKey struct {
+		model    string
+		objectID string
+	}
 	accessCache := make(map[string]modelAccess)
+	objectAccessCache := make(map[objectKey]bool)
 	visible := make([]core.LogEntry, 0, len(entries))
 
 	for _, entry := range entries {
@@ -107,6 +112,22 @@ func (r *Router) handleActivity(w http.ResponseWriter, req *http.Request) {
 		}
 		if !access.allowed {
 			continue
+		}
+		if entry.ObjectID != "" && access.admin != nil {
+			objKey := objectKey{model: key, objectID: entry.ObjectID}
+			objAllowed, objCached := objectAccessCache[objKey]
+			if !objCached {
+				objAllowed = true
+				if id, idErr := normalizePathID(entry.ObjectID); idErr == nil {
+					if obj, getErr := access.admin.GetObject(ctx, id); getErr == nil && obj != nil {
+						objAllowed = access.admin.HasViewPermission(ctx, user, obj)
+					}
+				}
+				objectAccessCache[objKey] = objAllowed
+			}
+			if !objAllowed {
+				continue
+			}
 		}
 		visible = append(visible, filterHistoryEntry(access.admin, entry))
 	}

@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Rows2, Rows3 } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 export const DENSITY_STORAGE_KEY = "forge.density";
-const DENSITY_EVENT = "forge:density-change";
+export const DENSITY_EVENT = "forge:density-change";
 
 export type Density = "comfortable" | "compact";
 
@@ -21,9 +21,9 @@ export function getStoredDensity(): Density {
 export function applyDensityAttribute(density: Density): void {
   if (typeof document === "undefined") return;
   if (density === "compact") {
-    document.documentElement.setAttribute("data-density", "compact");
+    document.documentElement.dataset.density = "compact";
   } else {
-    document.documentElement.removeAttribute("data-density");
+    delete document.documentElement.dataset.density;
   }
 }
 
@@ -49,30 +49,48 @@ export function toggleDensity(): Density {
 // Apply persisted density preference on module boot.
 applyDensityAttribute(getStoredDensity());
 
-export function useDensity(): [Density, () => void] {
+export function useDensity(): [Density, () => void, (next: Density) => void] {
   const [density, setLocalDensity] = useState<Density>(() => getStoredDensity());
 
   useEffect(() => {
-    const stored = getStoredDensity();
-    applyDensityAttribute(stored);
+    const syncFromStorage = () => {
+      const stored = getStoredDensity();
+      applyDensityAttribute(stored);
+      setLocalDensity((prev) => (prev === stored ? prev : stored));
+    };
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync state with persisted localStorage on mount
-    setLocalDensity((prev) => (prev === stored ? prev : stored));
+    syncFromStorage();
 
     const onDensityChange = (event: Event) => {
       const custom = event as CustomEvent<Density>;
       const next = custom.detail ?? getStoredDensity();
+      applyDensityAttribute(next);
       setLocalDensity(next);
     };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === DENSITY_STORAGE_KEY || event.key === null) {
+        syncFromStorage();
+      }
+    };
     window.addEventListener(DENSITY_EVENT, onDensityChange);
-    return () => window.removeEventListener(DENSITY_EVENT, onDensityChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(DENSITY_EVENT, onDensityChange);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
-  const toggle = () => {
+  const toggle = useCallback(() => {
     const next = toggleDensity();
     setLocalDensity(next);
-  };
+  }, []);
 
-  return [density, toggle];
+  const setDensityValue = useCallback((next: Density) => {
+    setDensity(next);
+    setLocalDensity(next);
+  }, []);
+
+  return [density, toggle, setDensityValue];
 }
 
 export interface DensityToggleProps {

@@ -5,7 +5,12 @@ import { Loader2 } from "lucide-react";
 const DynamicModelPage = lazy(() => import("../../components/DynamicModelPage"));
 
 export const Route = createFileRoute("/$model/$id/view")({
-  component: () => (
+  component: ModelViewRoute,
+});
+
+function ModelViewRoute() {
+  const { model, id } = Route.useParams();
+  return (
     <Suspense
       fallback={
         <div className="flex min-h-[400px] w-full items-center justify-center">
@@ -13,7 +18,7 @@ export const Route = createFileRoute("/$model/$id/view")({
         </div>
       }
     >
-      <DynamicModelPage mode="detail" />
+      <DynamicModelPage key={`${model}-${id}`} mode="detail" />
     </Suspense>
-  ),
-});
+  );
+}

@@ -34,6 +34,27 @@ export default function RecordPage({ mode }: RecordPageProps) {
   const params = useParams({ strict: false }) as Record<string, string>;
   const modelName = params?.model as string;
   const objectId = (params?.id as string) || "";
+
+  return (
+    <RecordPageContent
+      key={`${mode}-${modelName}-${objectId}`}
+      mode={mode}
+      modelName={modelName}
+      objectId={objectId}
+    />
+  );
+}
+
+interface RecordPageContentProps extends RecordPageProps {
+  modelName: string;
+  objectId: string;
+}
+
+function RecordPageContent({
+  mode,
+  modelName,
+  objectId,
+}: RecordPageContentProps) {
   const navigate = useNavigate();
 
   const [activeSectionId, setActiveSectionId] = useState<string>("");
@@ -65,6 +86,7 @@ export default function RecordPage({ mode }: RecordPageProps) {
     navigate({ to: "/$model", params: { model: modelName } });
 
   const inline = useInlineRelations({
+    modelName,
     metadata,
     objectId,
     isExisting,

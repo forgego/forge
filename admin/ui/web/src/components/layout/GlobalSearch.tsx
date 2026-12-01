@@ -88,6 +88,13 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
+function hasListSearchInput(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    Boolean(document.getElementById("list-search"))
+  );
+}
+
 function handleDocumentKeyDown(e: KeyboardEvent) {
   const controller = Array.from(activeControllers).pop();
   if (!controller) {
@@ -96,7 +103,8 @@ function handleDocumentKeyDown(e: KeyboardEvent) {
       return;
     }
     const isToggle = e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey);
-    const isSlash = e.key === "/" && !isEditableTarget(e.target);
+    const isSlash =
+      e.key === "/" && !isEditableTarget(e.target) && !hasListSearchInput();
     if (
       (isToggle || isSlash) &&
       typeof window !== "undefined" &&
@@ -121,7 +129,12 @@ function handleDocumentKeyDown(e: KeyboardEvent) {
     controller.toggle();
     return;
   }
-  if (e.key === "/" && !isOpen && !isEditableTarget(e.target)) {
+  if (
+    e.key === "/" &&
+    !isOpen &&
+    !isEditableTarget(e.target) &&
+    !hasListSearchInput()
+  ) {
     e.preventDefault();
     controller.open();
   }

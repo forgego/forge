@@ -10,7 +10,6 @@ import { ListPagination } from "../../components/list/ListPagination";
 import { ListRowActions } from "../../components/list/ListRowActions";
 import { ListTableHeader } from "../../components/list/ListTableHeader";
 import { cn } from "../../lib/utils";
-import type { ListDensity } from "./useListState";
 
 export interface ListTableSectionProps {
   modelName: string;
@@ -23,7 +22,6 @@ export interface ListTableSectionProps {
   selectedIds: (string | number)[];
   openId: string | null;
   focusedIndex: number;
-  density: ListDensity;
   sortField: string | null;
   sortDir: "asc" | "desc" | null;
   page: number;
@@ -63,7 +61,6 @@ export function ListTableSection({
   selectedIds,
   openId,
   focusedIndex,
-  density,
   sortField,
   sortDir,
   page,
@@ -98,10 +95,7 @@ export function ListTableSection({
     navigate({ to: "/$model/$id", params: { model: modelName, id: String(id) } });
 
   return (
-    <div
-      data-density={density === "compact" ? "compact" : undefined}
-      className="rounded-lg border border-border-subtle bg-surface-2 overflow-hidden"
-    >
+    <div className="rounded-lg border border-border-subtle bg-surface-2 overflow-hidden">
       <div
         className="overflow-x-auto"
         style={{ ["--sticky-id-offset" as string]: "3rem" }}

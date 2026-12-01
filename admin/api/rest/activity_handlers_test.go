@@ -3,6 +3,7 @@ package rest
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -279,5 +280,99 @@ func TestHandleActivity_PaginationModelFilterAndInvalidParams(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &errPayload))
 		assert.NotEmpty(t, errPayload.Error.Code, "path=%s", path)
 		assert.NotEmpty(t, errPayload.Error.Message, "path=%s", path)
+	}
+}
+
+type objectScopedActivityAdmin struct {
+	mockAdmin
+	objects   map[string]any
+	deniedIDs map[string]bool
+}
+
+func (a *objectScopedActivityAdmin) GetObject(_ context.Context, id any) (any, error) {
+	key := fmt.Sprint(id)
+	if obj, ok := a.objects[key]; ok {
+		return obj, nil
+	}
+	return nil, fmt.Errorf("object %s not found", key)
+}
+
+func (a *objectScopedActivityAdmin) HasViewPermission(_ context.Context, _ any, obj any) bool {
+	if obj == nil {
+		return true
+	}
+	row, ok := obj.(map[string]any)
+	if !ok {
+		return false
+	}
+	return !a.deniedIDs[fmt.Sprint(row["id"])]
+}
+
+func TestHandleActivity_EnforcesObjectViewPermission(t *testing.T) {
+	registry := core.NewRegistry()
+	scoped := &objectScopedActivityAdmin{
+		mockAdmin: mockAdmin{modelName: "items", moduleAllowed: true},
+		objects: map[string]any{
+			"1": map[string]any{"id": int64(1), "name": "Public Item"},
+			"2": map[string]any{"id": int64(2), "name": "Restricted Item"},
+		},
+		deniedIDs: map[string]bool{"2": true},
+	}
+	require.NoError(t, registry.Register(scoped))
+
+	history := &stubHistoryStore{
+		entries: []core.LogEntry{
+			{
+				ID:          1,
+				Timestamp:   time.Now().Add(-3 * time.Minute),
+				ModelName:   "items",
+				ObjectID:    "1",
+				ObjectRepr:  "Public Item",
+				Action:      core.ActionAdd,
+				ChangeStats: `{"name":"Public Item"}`,
+			},
+			{
+				ID:          2,
+				Timestamp:   time.Now().Add(-2 * time.Minute),
+				ModelName:   "items",
+				ObjectID:    "2",
+				ObjectRepr:  "Restricted Secret Record",
+				Action:      core.ActionChange,
+				ChangeStats: `{"note":{"old":"classified-old","new":"classified-new"}}`,
+			},
+			{
+				ID:          3,
+				Timestamp:   time.Now().Add(-1 * time.Minute),
+				ModelName:   "items",
+				ObjectID:    "3",
+				ObjectRepr:  "Deleted Item",
+				Action:      core.ActionDelete,
+				ChangeStats: `{}`,
+			},
+		},
+	}
+
+	handler, token := newAuthenticatedActivityRouter(t, registry, history)
+
+	for _, path := range []string{"/api/activity", "/api/activity?model=items"} {
+		t.Run(path, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			req.Header.Set("Authorization", "Bearer "+token)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			body := rec.Body.String()
+			assert.NotContains(t, body, "Restricted Secret Record")
+			assert.NotContains(t, body, "classified-old")
+			assert.NotContains(t, body, "classified-new")
+
+			var act ActivityResponse
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &act))
+			require.Equal(t, 2, act.Count)
+			require.Len(t, act.Results, 2)
+			assert.Equal(t, int64(3), act.Results[0].ID)
+			assert.Equal(t, int64(1), act.Results[1].ID)
+		})
 	}
 }

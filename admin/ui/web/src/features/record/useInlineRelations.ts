@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { adminAPI } from "../../api/client";
 import { adminKeys } from "../../api/hooks/adminHooks";
 import type { Metadata } from "../../api/types";
@@ -15,6 +15,7 @@ function cloneRowsMap(src: Record<string, any[]>): Record<string, any[]> {
 }
 
 interface UseInlineRelationsParams {
+  modelName?: string;
   metadata: Metadata | undefined;
   objectId: string;
   isExisting: boolean;
@@ -25,11 +26,15 @@ interface UseInlineRelationsParams {
  * Manages inline relation metadata/data queries, row edits, and persistence.
  */
 export function useInlineRelations({
+  modelName,
   metadata,
   objectId,
   isExisting,
   readOnly,
 }: UseInlineRelationsParams) {
+  const queryClient = useQueryClient();
+  const recordKey = `${modelName ?? metadata?.name ?? ""}:${objectId}`;
+  const prevRecordKeyRef = useRef(recordKey);
   const inlineOriginalRef = useRef<Record<string, any[]>>({});
   const [inlineOriginalData, setInlineOriginalData] = useState<
     Record<string, any[]>
@@ -86,6 +91,14 @@ export function useInlineRelations({
   });
 
   useEffect(() => {
+    const recordChanged = prevRecordKeyRef.current !== recordKey;
+    if (recordChanged) {
+      prevRecordKeyRef.current = recordKey;
+      inlineOriginalRef.current = {};
+    }
+
+    const additions: Record<string, any[]> = {};
+    let hasAdditions = false;
     inlineRelationDetails.forEach((detail, index) => {
       const relationKey = detail.relation.name;
       const listQuery = inlineListQueries[index];
@@ -93,10 +106,18 @@ export function useInlineRelations({
       if (inlineOriginalRef.current[relationKey]) return;
       const results = (listQuery.data as any)?.results ?? [];
       inlineOriginalRef.current[relationKey] = results;
-      setInlineOriginalData((prev) => ({ ...prev, [relationKey]: results }));
-      setInlineData((prev) => ({ ...prev, [relationKey]: results }));
+      additions[relationKey] = results;
+      hasAdditions = true;
     });
-  }, [inlineListQueries, inlineRelationDetails]);
+
+    if (recordChanged) {
+      setInlineOriginalData(additions);
+      setInlineData(cloneRowsMap(additions));
+    } else if (hasAdditions) {
+      setInlineOriginalData((prev) => ({ ...prev, ...additions }));
+      setInlineData((prev) => ({ ...prev, ...cloneRowsMap(additions) }));
+    }
+  }, [recordKey, inlineListQueries, inlineRelationDetails]);
 
   const inlineChangeCount = useMemo(
     () =>
@@ -148,6 +169,7 @@ export function useInlineRelations({
   const persistInlineRelations = async (parentId: string | number) => {
     if (!inlineRelationDetails.length) return;
     const operations: Promise<any>[] = [];
+    const touchedModels = new Set<string>();
 
     inlineRelationDetails.forEach((detail) => {
       const relationKey = detail.relation.name;
@@ -155,6 +177,7 @@ export function useInlineRelations({
       const relatedField = detail.relatedField;
       if (!relatedModel || !relatedField) return;
 
+      const prevOpCount = operations.length;
       const currentItems = inlineData[relationKey] ?? [];
       const originalItems = inlineOriginalRef.current[relationKey] ?? [];
       const originalIds = new Set(
@@ -179,10 +202,22 @@ export function useInlineRelations({
           operations.push(adminAPI.createObject(relatedModel, payload));
         }
       });
+
+      if (operations.length > prevOpCount) {
+        touchedModels.add(relatedModel);
+      }
     });
 
     if (operations.length) {
       await Promise.all(operations);
+      inlineOriginalRef.current = {};
+      await Promise.all(
+        Array.from(touchedModels, (relatedModel) =>
+          queryClient.invalidateQueries({
+            queryKey: adminKeys.model(relatedModel),
+          })
+        )
+      );
     }
   };
 

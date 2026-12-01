@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { SavedView } from "../../api/types";
+import { useDensity, type Density } from "../../components/layout/DensityToggle";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { isSafeKey } from "../../lib/safeRecord";
 
-export type ListDensity = "comfortable" | "compact";
+export type ListDensity = Density;
 
 const RESERVED_PARAMS = new Set([
   "open",
@@ -13,8 +14,6 @@ const RESERVED_PARAMS = new Set([
   "ordering",
   "view",
 ]);
-
-const DENSITY_STORAGE_KEY = "forge.admin.density";
 
 interface ParsedUrlState {
   openId: string | null;
@@ -74,17 +73,6 @@ function parseUrlState(): ParsedUrlState {
   };
 }
 
-function readInitialDensity(): ListDensity {
-  if (typeof window === "undefined") return "comfortable";
-  try {
-    return window.localStorage.getItem(DENSITY_STORAGE_KEY) === "compact"
-      ? "compact"
-      : "comfortable";
-  } catch {
-    return "comfortable";
-  }
-}
-
 /**
  * Manages list query state (search, filters, sort, pagination, saved view,
  * selection, row focus, density, and inspector `?open=<id>`) with URL sync.
@@ -110,7 +98,7 @@ export function useListState(modelName: string) {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(initial.openId);
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
-  const [density, setDensity] = useState<ListDensity>(readInitialDensity);
+  const [density, , setDensity] = useDensity();
 
   const prevModelRef = useRef(modelName);
   useEffect(() => {
@@ -167,15 +155,6 @@ export function useListState(modelName: string) {
     selectedSavedView,
     activeFilters,
   ]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      window.localStorage.setItem(DENSITY_STORAGE_KEY, density);
-    } catch {
-      // Ignore storage quota / privacy mode errors.
-    }
-  }, [density]);
 
   const resetPage = useCallback(() => {
     setPage(1);

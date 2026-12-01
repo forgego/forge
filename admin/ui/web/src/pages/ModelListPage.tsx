@@ -23,6 +23,10 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 export default function ModelListPage() {
   const { model } = useParams({ strict: false }) as { model?: string };
   const modelName = model as string;
+  return <ModelListPageContent key={modelName} modelName={modelName} />;
+}
+
+function ModelListPageContent({ modelName }: { modelName: string }) {
   const navigate = useNavigate();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -215,7 +219,6 @@ export default function ModelListPage() {
             selectedIds={state.selectedIds}
             openId={state.openId}
             focusedIndex={state.focusedIndex}
-            density={state.density}
             sortField={state.sortField}
             sortDir={state.sortDir}
             page={state.page}

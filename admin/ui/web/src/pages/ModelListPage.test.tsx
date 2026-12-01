@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ModelListPage from "./ModelListPage";
+import { DENSITY_STORAGE_KEY } from "../components/layout/DensityToggle";
 
 const useNavigateMock = vi.hoisted(() => vi.fn());
 const useParamsMock = vi.hoisted(() => vi.fn());
@@ -85,6 +86,8 @@ describe("ModelListPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+    delete document.documentElement.dataset.density;
     window.history.replaceState(null, "", "/products");
     useParamsMock.mockReturnValue({ model: "products" });
     useModelMetadataMock.mockReturnValue({ data: mockMetadata, isLoading: false, error: null });
@@ -404,5 +407,87 @@ describe("ModelListPage", () => {
     expect(lastParams.status).toBe("active");
     expect(screen.queryByTestId("sort-price")).not.toBeInTheDocument();
     expect(screen.getByTestId("sort-title")).toBeInTheDocument();
+  });
+
+  it("syncs list toolbar density toggle with DensityToggle, GlobalSearch, localStorage, and html[data-density]", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModelListPage />
+      </QueryClientProvider>
+    );
+
+    const toolbarCompact = screen.getByRole("button", { name: "Compact density" });
+    const toolbarComfortable = screen.getByRole("button", { name: "Comfortable density" });
+    const topbarToggle = screen.getByTestId("density-toggle");
+
+    expect(document.documentElement.dataset.density).toBeUndefined();
+    expect(toolbarComfortable).toHaveAttribute("aria-pressed", "true");
+    expect(topbarToggle).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(toolbarCompact);
+
+    expect(document.documentElement.dataset.density).toBe("compact");
+    expect(localStorage.getItem(DENSITY_STORAGE_KEY)).toBe("compact");
+    expect(toolbarCompact).toHaveAttribute("aria-pressed", "true");
+    expect(topbarToggle).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByTestId("global-search-trigger"));
+    expect(screen.getByText("Switch to comfortable density")).toBeInTheDocument();
+
+    fireEvent.click(topbarToggle);
+
+    expect(document.documentElement.dataset.density).toBeUndefined();
+    expect(localStorage.getItem(DENSITY_STORAGE_KEY)).toBe("comfortable");
+    expect(toolbarComfortable).toHaveAttribute("aria-pressed", "true");
+    expect(toolbarCompact).toHaveAttribute("aria-pressed", "false");
+    expect(topbarToggle).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("resets filters, pagination, and search without cross-model leakage when switching models", () => {
+    window.history.replaceState(null, "", "/products?search=shirt&page=2&status=active");
+    useParamsMock.mockReturnValue({ model: "products" });
+
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <ModelListPage />
+      </QueryClientProvider>
+    );
+
+    expect(useModelListMock).toHaveBeenCalledWith("products", {
+      page: 2,
+      page_size: 20,
+      search: "shirt",
+      ordering: undefined,
+      status: "active",
+    });
+
+    // Navigate to /orders
+    window.history.replaceState(null, "", "/orders");
+    useParamsMock.mockReturnValue({ model: "orders" });
+    useModelMetadataMock.mockReturnValue({
+      data: { ...mockMetadata, name: "orders", verbose_name: "Order", verbose_name_plural: "Orders" },
+      isLoading: false,
+      error: null,
+    });
+    useModelListMock.mockClear();
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <ModelListPage />
+      </QueryClientProvider>
+    );
+
+    expect(useModelListMock).toHaveBeenCalled();
+    for (const [modelArg, paramsArg] of useModelListMock.mock.calls) {
+      expect(modelArg).toBe("orders");
+      expect(paramsArg).toEqual({
+        page: 1,
+        page_size: 20,
+        search: undefined,
+        ordering: undefined,
+      });
+    }
+    expect(window.location.pathname + window.location.search).toBe("/orders");
+    expect(screen.getByTestId("search-input")).toHaveValue("");
   });
 });

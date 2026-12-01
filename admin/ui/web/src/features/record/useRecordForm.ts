@@ -79,6 +79,8 @@ export function useRecordForm({
   const formRef = useRef<HTMLFormElement>(null);
   const bypassBlockRef = useRef(false);
   const initializedSourceRef = useRef<unknown>(null);
+  const recordKey = `${modelName}:${mode}:${objectId}`;
+  const prevRecordKeyRef = useRef(recordKey);
 
   const [serverFieldErrors, setServerFieldErrors] = useState<
     Record<string, string[]>
@@ -111,6 +113,17 @@ export function useRecordForm({
   });
 
   useEffect(() => {
+    if (prevRecordKeyRef.current !== recordKey) {
+      prevRecordKeyRef.current = recordKey;
+      initializedSourceRef.current = null;
+      bypassBlockRef.current = false;
+      setServerFieldErrors({});
+      setFormErrors([]);
+      setCollapsedOverrides({});
+      setShowExitDialog(false);
+      form.clearErrors();
+      form.reset({});
+    }
     if (isExisting && objectData && initializedSourceRef.current !== objectData) {
       initializedSourceRef.current = objectData;
       form.reset(objectData);
@@ -122,7 +135,7 @@ export function useRecordForm({
       initializedSourceRef.current = metadata;
       form.reset({ ...createDefaults(metadata.fields) });
     }
-  }, [isExisting, mode, objectData, metadata, form]);
+  }, [recordKey, isExisting, mode, objectData, metadata, form]);
 
   const watchedValues = form.watch();
 

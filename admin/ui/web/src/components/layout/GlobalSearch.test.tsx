@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
+import * as React from "react";
 import { GlobalSearch } from "./GlobalSearch";
+import { useListKeyboard } from "../../features/list/useListKeyboard";
 import { useRecentsStore } from "../../store/recents";
 import { useThemeStore } from "../../store/themeStore";
 import { DENSITY_STORAGE_KEY } from "./DensityToggle";
@@ -94,6 +96,44 @@ describe("GlobalSearch", () => {
 
     fireEvent.keyDown(document.body, { key: "/" });
     expect(screen.getByRole("dialog", { name: "Global search" })).toBeInTheDocument();
+  });
+
+  it("yields '/' to #list-search on list pages while keeping Ctrl+K working", () => {
+    function ListHarness() {
+      const searchRef = React.useRef<HTMLInputElement>(null);
+      useListKeyboard({
+        rows: [],
+        openId: null,
+        selectedIds: [],
+        focusedIndex: -1,
+        setFocusedIndex: vi.fn(),
+        onOpen: vi.fn(),
+        onCloseInspector: vi.fn(),
+        onToggleSelect: vi.fn(),
+        onClearSelection: vi.fn(),
+        onFocusSearch: () => searchRef.current?.focus(),
+      });
+      return (
+        <div>
+          <GlobalSearch models={models as any} />
+          <input ref={searchRef} id="list-search" data-testid="list-search" />
+        </div>
+      );
+    }
+
+    render(<ListHarness />);
+
+    const listSearch = screen.getByTestId("list-search");
+    expect(document.activeElement).not.toBe(listSearch);
+
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(listSearch);
+
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    expect(
+      screen.getByRole("dialog", { name: "Global search" })
+    ).toBeInTheDocument();
   });
 
   it("filters the model list as the user types and navigates on Enter", () => {
