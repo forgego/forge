@@ -3,6 +3,7 @@ package verify
 import (
 	"fmt"
 
+	generator "github.com/forgego/forge/codegen"
 	"github.com/forgego/forge/db/migrate/state"
 )
 
@@ -115,7 +116,7 @@ func (d *DriftDetector) DetectDrift(expectedState *state.SchemaState, actualStat
 				continue // Already reported as missing
 			}
 
-			if expectedCol.Type != actualCol.Type {
+			if generator.NormalizeFieldType(expectedCol.Type) != generator.NormalizeFieldType(actualCol.Type) {
 				drifts = append(drifts, Drift{
 					Type:        "type_mismatch",
 					Table:       tableName,

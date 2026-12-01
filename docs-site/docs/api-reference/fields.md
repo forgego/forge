@@ -14,28 +14,28 @@ The `github.com/forgego/forge/schema` package provides constructor functions and
 Fields use functional constructors. Pass option functions after the name, for example `schema.StringField("name", schema.Required(), schema.MaxLength(100))`.
 
 ### Numeric Fields
-- `schema.Int64Field("id", ...)`: 64-bit integer (`BIGINT`).
+- `schema.Int64Field("id", ...)`: 64-bit integer (`BIGINT` on PostgreSQL, `INTEGER` on SQLite).
 - `schema.Int32Field("age", ...)`: 32-bit integer (`INTEGER`).
-- `schema.Float64Field("score", ...)`: Double precision float.
-- `schema.Float32Field("ratio", ...)`: Single precision float.
-- `schema.DecimalField("amount", ...)`: Fixed-point decimal number; use `MaxDigits` and `DecimalPlaces` options for precision and scale.
+- `schema.Float64Field("score", ...)`: Double precision float (`DOUBLE PRECISION` on PostgreSQL, `REAL` on SQLite; alias `schema.FloatField`).
+- `schema.Float32Field("ratio", ...)`: Single precision float (`REAL`).
+- `schema.DecimalField("amount", ...)`: Fixed-point decimal number (`NUMERIC(p,s)`, defaults to `NUMERIC(10,2)`); use `MaxDigits` and `DecimalPlaces` options for precision and scale.
 
 ### Text & String Fields
-- `schema.StringField("name", ...)`: Variable length string with optional `MaxLength`.
+- `schema.StringField("name", ...)`: Variable length string (`VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT`).
 - `schema.TextField("body", ...)`: Unbounded long text (`TEXT`).
-- `schema.EmailField("email", ...)`: Email field type; schema-based validation checks email format.
-- `schema.URLField("website", ...)`: URL field type; schema-based validation checks URL format.
-- `schema.UUIDField("identifier", ...)`: Universally unique identifier.
+- `schema.EmailField("email", ...)`: Email field type (`VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT`); schema-based validation checks email format.
+- `schema.URLField("website", ...)`: URL field type (`VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT`); schema-based validation checks URL format.
+- `schema.UUIDField("identifier", ...)`: Universally unique identifier (`UUID` on PostgreSQL, `CHAR(36)` on SQLite).
 
 ### Temporal Fields
-- `schema.TimeField("seen_at", ...)`: a point in time, the same timestamp column as `DateTimeField`.
-- `schema.DateField("day", ...)`: Calendar date without time.
-- `schema.DateTimeField("timestamp", ...)`: Full timestamp with timezone.
+- `schema.TimeField("seen_at", ...)`: a point in time, the same timestamp column as `DateTimeField` (`TIMESTAMP WITH TIME ZONE` on PostgreSQL, `TIMESTAMP` on SQLite).
+- `schema.DateField("day", ...)`: Calendar date without time (`DATE`).
+- `schema.DateTimeField("timestamp", ...)`: Full timestamp (`TIMESTAMP WITH TIME ZONE` on PostgreSQL, `TIMESTAMP` on SQLite).
 
 ### Boolean & Binary Fields
-- `schema.BoolField("is_active", ...)`: Boolean flag (`BOOLEAN` or `INTEGER 0/1`).
-- `schema.JSONField("payload", ...)`: Structured JSON/JSONB document.
-- `schema.BytesField("raw_data", ...)`: Binary payload (`BYTEA` / `BLOB`).
+- `schema.BoolField("is_active", ...)`: Boolean flag (`BOOLEAN` on PostgreSQL, `INTEGER` on SQLite).
+- `schema.JSONField("payload", ...)`: Structured JSON document (`JSONB` on PostgreSQL, `TEXT` on SQLite).
+- `schema.BytesField("raw_data", ...)`: Binary payload (`BYTEA` on PostgreSQL, `BLOB` on SQLite).
 
 ---
 

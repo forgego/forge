@@ -311,3 +311,102 @@ func (TestModel) Fields() []schema.Field {
 		})
 	}
 }
+
+func TestFunctionalFieldConstructorsEmitTypeValidationTags(t *testing.T) {
+	src := `package models
+
+import "github.com/forgego/forge/schema"
+
+type Contact struct {
+	schema.BaseSchema
+}
+
+func (Contact) Fields() []schema.Field {
+	return []schema.Field{
+		schema.EmailField("email", schema.Required(), schema.MaxLength(254)),
+		schema.URLField("website", schema.MaxLength(500)),
+		schema.UUIDField("external_id", schema.Optional()),
+		schema.EmailField("secondary_email", schema.Optional(), schema.MaxLength(254)),
+		schema.EmailField("blank_email", schema.Required(), schema.Blank()),
+		schema.UUIDField("required_id", schema.Required()),
+		schema.StringField("nickname", schema.Optional(), schema.MaxLength(50)),
+	}
+}
+`
+	def := parseSingleModelDefinition(t, src)
+	require.Len(t, def.Fields, 7)
+
+	assert.Equal(t, "required,email,max=254", def.Fields[0].ValidationTag)
+	assert.Equal(t, "omitempty,url,max=500", def.Fields[1].ValidationTag)
+	assert.Equal(t, "omitempty,uuid", def.Fields[2].ValidationTag)
+	assert.Equal(t, "omitempty,email,max=254", def.Fields[3].ValidationTag)
+	assert.Equal(t, "omitempty,email", def.Fields[4].ValidationTag)
+	assert.Equal(t, "required,uuid", def.Fields[5].ValidationTag)
+	assert.Equal(t, "max=50", def.Fields[6].ValidationTag)
+}
+
+func TestNormalizeFieldType(t *testing.T) {
+	tests := []struct {
+		input string
+		want  string
+	}{
+		// Bare names stay canonical (except Float alias -> Float64)
+		{input: "Int64", want: "Int64"},
+		{input: "Int32", want: "Int32"},
+		{input: "Int", want: "Int"},
+		{input: "String", want: "String"},
+		{input: "Text", want: "Text"},
+		{input: "Bool", want: "Bool"},
+		{input: "Time", want: "Time"},
+		{input: "Date", want: "Date"},
+		{input: "DateTime", want: "DateTime"},
+		{input: "Email", want: "Email"},
+		{input: "URL", want: "URL"},
+		{input: "UUID", want: "UUID"},
+		{input: "JSON", want: "JSON"},
+		{input: "Bytes", want: "Bytes"},
+		{input: "Float64", want: "Float64"},
+		{input: "Float", want: "Float64"},
+		{input: "Float32", want: "Float32"},
+		{input: "Decimal", want: "Decimal"},
+		{input: "ForeignKey", want: "ForeignKey"},
+		{input: "OneToOne", want: "OneToOne"},
+		{input: "OneToMany", want: "OneToMany"},
+		{input: "ManyToMany", want: "ManyToMany"},
+		// Functional *Field constructor names
+		{input: "Int64Field", want: "Int64"},
+		{input: "Int32Field", want: "Int32"},
+		{input: "IntField", want: "Int"},
+		{input: "StringField", want: "String"},
+		{input: "TextField", want: "Text"},
+		{input: "BoolField", want: "Bool"},
+		{input: "TimeField", want: "Time"},
+		{input: "DateField", want: "Date"},
+		{input: "DateTimeField", want: "DateTime"},
+		{input: "EmailField", want: "Email"},
+		{input: "URLField", want: "URL"},
+		{input: "UUIDField", want: "UUID"},
+		{input: "JSONField", want: "JSON"},
+		{input: "BytesField", want: "Bytes"},
+		{input: "Float64Field", want: "Float64"},
+		{input: "FloatField", want: "Float64"},
+		{input: "Float32Field", want: "Float32"},
+		{input: "DecimalField", want: "Decimal"},
+		{input: "ForeignKeyField", want: "ForeignKey"},
+		{input: "OneToOneField", want: "OneToOne"},
+		{input: "OneToManyField", want: "OneToMany"},
+		{input: "ManyToManyField", want: "ManyToMany"},
+		// Unknown names are returned unchanged
+		{input: "", want: ""},
+		{input: "Unknown", want: "Unknown"},
+		{input: "CustomField", want: "CustomField"},
+		{input: "Field", want: "Field"},
+		{input: "BigInt", want: "BigInt"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.input, func(t *testing.T) {
+			assert.Equal(t, tc.want, NormalizeFieldType(tc.input))
+		})
+	}
+}

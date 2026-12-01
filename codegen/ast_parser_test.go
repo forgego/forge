@@ -287,8 +287,8 @@ func (Item) Fields() []schema.Field {
 }
 `
 	def := parseSingleModelDefinition(t, src)
-	if got := def.Fields[1].ValidationTag; got != "omitempty" {
-		t.Errorf("uid tag = %q, want omitempty", got)
+	if got := def.Fields[1].ValidationTag; got != "omitempty,uuid" {
+		t.Errorf("uid tag = %q, want omitempty,uuid", got)
 	}
 	if got := def.Fields[2].ValidationTag; got != "required" {
 		t.Errorf("a literal default keeps required, got %q", got)

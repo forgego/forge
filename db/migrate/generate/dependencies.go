@@ -106,7 +106,7 @@ func (d *DependencyDetector) detectFromForeignKeys(changes []core.Change) ([]cor
 			if createChange.Table != nil {
 				// Check relations in the model definition
 				for _, rel := range createChange.Table.Relations {
-					if rel.Type == "ForeignKey" || rel.Type == "OneToOne" {
+					if isForeignKeyRelation(rel.Type) {
 						// Use the To field directly to find target table
 						if rel.To != "" {
 							// Convert model name to table name (PascalCase to snake_case)
