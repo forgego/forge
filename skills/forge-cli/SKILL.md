@@ -17,13 +17,13 @@ metadata:
 | Command | Purpose | Key Flags |
 |---|---|---|
 | `forge version` | Print CLI version | — |
-| `forge new <name>` | Scaffold a new project | `--database` (`postgres`/`sqlite`), `--template` (`simple`/`full`), `--docker=false` |
+| `forge new <name>` | Scaffold a new project | `--database` (`postgres`/`sqlite`), `--template` (`simple`/`advanced`), `--docker=false` |
 | `forge add app <name>` | Create `app/<name>/` (`models.go`, `admin.go`, `api.go`) | `--example` |
 | `forge add model <name>` | Add a model to an app | `--app <name>` |
 | `forge add api <name>` | Add an API file to an app | `--app <name>` |
 | `forge add handler <name>` | Add an HTTP handler | `--app <name>` |
 | `forge add service <name>` | Add a service | `--app <name>` |
-| `forge auth` | Scaffold `app/auth` and wire auth routes in `cmd/server/main.go` | — |
+| `forge auth` | Scaffold `app/auth` and wire auth routes in root `main.go` (silently skipped if root `main.go` is absent) | — |
 | `forge generate` | AST-parse models and emit `gen.go` (and `api_gen.go` with `--api`) | `--models`, `--output`, `--api`, `--strict` |
 | `forge makemigrations <name>` | Diff models vs migration SQL history and write `.up.sql`/`.down.sql` | `--auto`, `--models`, `--migrations` |
 | `forge migrate up` | Apply all pending migrations and framework store tables | `--migrations` |
@@ -37,7 +37,7 @@ metadata:
 | `forge migrate baseline` | Record a baseline migration version | — |
 | `forge createsuperuser` | Create an admin/superuser account | — |
 | `forge runserver` | Run `cmd/server/main.go` | — |
-| `forge check` | Run project config/health checks | — |
+| `forge check` | Run Go static analysis (`go vet`, optional linters) | `--vet`, `--staticcheck`, `--golangci-lint`, `--all`, `--path` |
 | `forge test` | Run project Go tests | — |
 
 ## Golden-Path Workflow

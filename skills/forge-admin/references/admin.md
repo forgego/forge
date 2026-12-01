@@ -67,7 +67,7 @@ publishAction := admin.NewAction[blog.Article](
 )
 ```
 
-`ExecuteAction` checks per-object `HasChangePermission` and returns `201` when all succeed or `207` with `BulkActionResponse.Errors` (`invalid_id`, `not_found`, `permission_denied`) on partial success.
+`ExecuteAction` checks per-object `HasChangePermission` and populates `BulkActionResponse.Errors` (`invalid_id`, `not_found`, `permission_denied`). The REST handler returns `200` when all succeed, `207` on partial success, or `400` when all items fail.
 
 ## Per-Object Permissions & Hooks
 
@@ -90,7 +90,7 @@ cfg := &admin.Config[orders.Order]{
 
 ## Custom Login Authenticator
 
-Override default `FORGE_ADMIN_USERNAME` / `FORGE_ADMIN_PASSWORD` env auth with `adminSite.SetLoginAuthenticator(...)` (implementing `rest.LoginAuthenticator`).
+Configure a custom authenticator with `adminSite.SetLoginAuthenticator(...)` (implementing `rest.LoginAuthenticator`). It runs first on login; if it returns `rest.ErrInvalidLogin` and `FORGE_ADMIN_USERNAME` / `FORGE_ADMIN_PASSWORD` are set, login falls back to those env credentials (unset them to disable fallback).
 
 ## Workbench API & History
 

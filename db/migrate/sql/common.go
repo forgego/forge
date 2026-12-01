@@ -130,7 +130,7 @@ func formatDefaultValue(value interface{}, goType string, fieldType string, fiel
 		return fmt.Sprintf("%d", v)
 	case float32, float64:
 		// For Decimal fields, format to match decimal places
-		if fieldType == "Decimal" {
+		if generator.NormalizeFieldType(fieldType) == "Decimal" {
 			decimalPlaces := 2
 			if dp, ok := fieldOptions["decimal_places"].(int); ok && dp >= 0 {
 				decimalPlaces = dp
@@ -152,14 +152,10 @@ func mapFieldTypeToSQL(field generator.FieldDefinition, isSQLite, isPostgres boo
 		return sqlType
 	}
 
-	// These functional constructors are recorded with a Field suffix. Resolve
-	// their declared SQL types instead of falling back to their Go storage types.
-	fieldType := field.Type
-	switch fieldType {
-	case "StringField", "DecimalField", "JSONField", "DateField":
-		fieldType = strings.TrimSuffix(fieldType, "Field")
-	}
-	switch fieldType {
+	// Normalize functional constructor names (e.g. EmailField, UUIDField,
+	// FloatField) so they resolve to their declared SQL types instead of
+	// falling back to Go storage types.
+	switch generator.NormalizeFieldType(field.Type) {
 	case "Decimal":
 		maxDigits := 10
 		decimalPlaces := 2
@@ -183,14 +179,11 @@ func mapFieldTypeToSQL(field generator.FieldDefinition, isSQLite, isPostgres boo
 	case "Date":
 		return "DATE"
 
-	case "DateTime":
+	case "DateTime", "Time":
 		if isPostgres {
 			return "TIMESTAMP WITH TIME ZONE"
 		}
 		return "TIMESTAMP"
-
-	case "Time":
-		return "TIME"
 
 	case "String":
 		if maxLen, ok := field.Options["max_length"].(int); ok && maxLen > 0 {
@@ -221,6 +214,9 @@ func mapFieldTypeToSQL(field generator.FieldDefinition, isSQLite, isPostgres boo
 			return "REAL"
 		}
 		return "DOUBLE PRECISION"
+
+	case "Float32":
+		return "REAL"
 
 	case "Int64", "Int":
 		if isSQLite {

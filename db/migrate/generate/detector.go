@@ -42,8 +42,8 @@ func NewDetectorForDriver(driver core.Driver) ChangeDetector {
 // constraint. Both the fluent (ForeignKey) and functional (ForeignKeyField)
 // constructor names are accepted.
 func isForeignKeyRelation(relationType string) bool {
-	switch relationType {
-	case "ForeignKey", "ForeignKeyField", "OneToOne", "OneToOneField":
+	switch generator.NormalizeFieldType(relationType) {
+	case "ForeignKey", "OneToOne":
 		return true
 	}
 	return false
@@ -239,10 +239,10 @@ func (d *Detector) detectColumnChanges(tableName string, current, previous []gen
 
 // fieldChanged checks if a field has changed
 func (d *Detector) fieldChanged(current, previous generator.FieldDefinition) bool {
-	if d.sameColumnDDL(current, previous) {
-		return false
+	if same, ok := d.compareColumnDDL(current, previous); ok {
+		return !same
 	}
-	if current.Type != previous.Type {
+	if generator.NormalizeFieldType(current.Type) != generator.NormalizeFieldType(previous.Type) {
 		return true
 	}
 	if current.Required != previous.Required {
@@ -383,23 +383,26 @@ func (d *Detector) indexChanged(current, previous generator.IndexDefinition) boo
 	return false
 }
 
-// sameColumnDDL reports whether both fields render to the same column DDL for
-// the detector's driver. Fields reconstructed from migration files carry their
-// recorded SQL type, so an unchanged model compares equal even when its builder
-// name (StringField) differs from the name inferred from SQL (String).
-func (d *Detector) sameColumnDDL(current, previous generator.FieldDefinition) bool {
+// compareColumnDDL reports whether both fields render to the same column DDL
+// for the detector's driver. Fields reconstructed from migration files carry
+// their recorded SQL type, so an unchanged model compares equal even when its
+// builder name (StringField) differs from the name inferred from SQL (String),
+// and a real DDL change (such as UNIQUE, AutoNowAdd, or REAL -> DOUBLE PRECISION)
+// compares unequal. The second return value is false when no driver is set or
+// rendering fails, so callers can fall back to structural field comparison.
+func (d *Detector) compareColumnDDL(current, previous generator.FieldDefinition) (bool, bool) {
 	if d.driver == "" {
-		return false
+		return false, false
 	}
 	currentDDL, err := sql.ColumnDefinition(d.driver, canonicalColumn(current))
 	if err != nil {
-		return false
+		return false, false
 	}
 	previousDDL, err := sql.ColumnDefinition(d.driver, canonicalColumn(previous))
 	if err != nil {
-		return false
+		return false, false
 	}
-	return normalizeDDL(currentDDL) == normalizeDDL(previousDDL)
+	return normalizeDDL(currentDDL) == normalizeDDL(previousDDL), true
 }
 
 // normalizeDDL upper-cases DDL and collapses its whitespace outside quoted
@@ -759,7 +762,7 @@ func expandManyToManyTables(defs []*generator.ModelDefinition) []*generator.Mode
 	for _, def := range defs {
 		sourceTable := getTableName(def)
 		for _, rel := range def.Relations {
-			if rel.Type != "ManyToMany" && rel.Type != "ManyToManyField" {
+			if generator.NormalizeFieldType(rel.Type) != "ManyToMany" {
 				continue
 			}
 			targetDef := modelsByName[strings.ToLower(rel.To)]

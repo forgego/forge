@@ -90,6 +90,7 @@ func (c *StatusCommand) Execute(ctx *core.Context, args []string) error {
 	cmdCtx := context.Background()
 	finish := func() error {
 		renderFrameworkStatus(cmdCtx, ctx.Config, database, out)
+		renderIdentityStatus(cmdCtx, database, out)
 		if verifyCheckErr != nil {
 			fmt.Fprintf(out, "Verification error: %v\n", verifyCheckErr)
 		}

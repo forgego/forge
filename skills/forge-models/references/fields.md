@@ -57,20 +57,20 @@ Common options:
 
 | Constructor | Go Type | PostgreSQL | SQLite |
 |---|---|---|---|
-| `Int64Field` | `int64` | `BIGINT` (`BIGSERIAL` if AutoIncrement) | `INTEGER` |
-| `Int32Field` | `int32` | `INTEGER` (`SERIAL` if AutoIncrement) | `INTEGER` |
-| `Float64Field` | `float64` | `DOUBLE PRECISION` | `REAL` |
+| `Int64Field` | `int64` | `BIGINT` (`GENERATED ALWAYS AS IDENTITY` if AutoIncrement) | `INTEGER` (`INTEGER PRIMARY KEY AUTOINCREMENT` if Primary + AutoIncrement) |
+| `Int32Field` | `int32` | `INTEGER` (`GENERATED ALWAYS AS IDENTITY` if AutoIncrement) | `INTEGER` |
+| `Float64Field` / `FloatField` | `float64` | `DOUBLE PRECISION` | `REAL` |
 | `Float32Field` | `float32` | `REAL` | `REAL` |
-| `DecimalField` | `float64` | `DECIMAL(p, s)` | `REAL` / `NUMERIC` |
-| `StringField` | `string` | `VARCHAR(n)` or `TEXT` | `TEXT` |
+| `DecimalField` | `float64` | `NUMERIC(p,s)` (defaults to `NUMERIC(10,2)`) | `NUMERIC(p,s)` (defaults to `NUMERIC(10,2)`) |
+| `StringField` | `string` | `VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT` | `VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT` |
 | `TextField` | `string` | `TEXT` | `TEXT` |
-| `EmailField` / `URLField` | `string` | `TEXT` (or `VARCHAR(n)` with `MaxLength`) | `TEXT` |
+| `EmailField` / `URLField` | `string` | `VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT` | `VARCHAR(n)` with `MaxLength(n)`, otherwise `TEXT` |
 | `BoolField` | `bool` | `BOOLEAN` | `INTEGER` |
-| `TimeField` | `time.Time` | `TIME` | `TEXT` |
-| `DateField` | `time.Time` | `DATE` | `TEXT` |
-| `DateTimeField` | `time.Time` | `TIMESTAMP` / `TIMESTAMP WITH TIME ZONE` | `TEXT` |
+| `TimeField` | `time.Time` | `TIMESTAMP WITH TIME ZONE` | `TIMESTAMP` |
+| `DateField` | `time.Time` | `DATE` | `DATE` |
+| `DateTimeField` | `time.Time` | `TIMESTAMP WITH TIME ZONE` | `TIMESTAMP` |
 | `UUIDField` | `string` | `UUID` | `CHAR(36)` |
-| `JSONField` | `json.RawMessage` / `[]byte` | `JSONB` | `TEXT` |
+| `JSONField` | `[]byte` | `JSONB` | `TEXT` |
 | `BytesField` | `[]byte` | `BYTEA` | `BLOB` |
 
 Note: `orm.Manager` and `forge generate --api` only support `int64` auto-increment primary keys named `id`.
