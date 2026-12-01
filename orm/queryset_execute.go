@@ -116,7 +116,7 @@ func (qs *BaseQuerySet[T]) Last(ctx context.Context) (*T, error) {
 
 // withDefaultPKOrder orders by primary key when no ordering is set, matching Django.
 func (qs *BaseQuerySet[T]) withDefaultPKOrder() *BaseQuerySet[T] {
-	if len(qs.orderBy) > 0 {
+	if len(qs.effectiveOrderBy()) > 0 {
 		return qs
 	}
 	pkCol := "id"

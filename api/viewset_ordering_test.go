@@ -2,12 +2,15 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
+	_ "github.com/mattn/go-sqlite3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -288,4 +291,79 @@ func TestBaseViewSet_MixedMetaOrderByKeepsVisibleFieldWithoutPrimaryKey(t *testi
 			assert.Equal(t, []interface{}{tt.wantField}, qs.fields)
 		})
 	}
+}
+
+type viewSetMetaOrderRecord struct {
+	schema.BaseSchema
+	ID   int64  `json:"id" db:"id"`
+	Rank int64  `json:"rank" db:"rank"`
+	Name string `json:"name" db:"name"`
+}
+
+func (viewSetMetaOrderRecord) Fields() []schema.Field {
+	return []schema.Field{
+		schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
+		schema.Int64Field("rank"),
+		schema.StringField("name"),
+	}
+}
+
+func (viewSetMetaOrderRecord) Meta() schema.Meta {
+	return schema.Meta{
+		TableName: "viewset_meta_order_records",
+		OrderBy:   []string{"-rank"},
+	}
+}
+
+func TestBaseViewSet_RealQuerySetMetaOrderBy(t *testing.T) {
+	database, err := db.NewDBWithDriver("sqlite3", ":memory:", db.WithMaxOpenConns(1))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = database.Close() })
+
+	_, err = database.Exec(`
+		CREATE TABLE viewset_meta_order_records (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			rank INTEGER NOT NULL,
+			name TEXT NOT NULL
+		);
+		INSERT INTO viewset_meta_order_records (rank, name) VALUES (1, 'Charlie'), (3, 'Alpha'), (2, 'Beta');
+	`)
+	require.NoError(t, err)
+
+	mgr, err := orm.NewManagerWithDB[viewSetMetaOrderRecord]("viewset_meta_order_records", database)
+	require.NoError(t, err)
+
+	vs := NewBaseViewSet(func() Serializer { return NewBaseSerializer(nil) }, mgr, &viewSetMetaOrderRecord{})
+
+	// Default ordering uses Meta.OrderBy (-rank) without error or double ordering.
+	rec := httptest.NewRecorder()
+	vs.List(rec, httptest.NewRequest(http.MethodGet, "/records/", nil))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	var defaultResp struct {
+		Results []viewSetMetaOrderRecord `json:"results"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &defaultResp))
+	require.Len(t, defaultResp.Results, 3)
+	assert.Equal(t, []int64{3, 2, 1}, []int64{
+		defaultResp.Results[0].Rank,
+		defaultResp.Results[1].Rank,
+		defaultResp.Results[2].Rank,
+	})
+
+	// Explicit ?ordering=name replaces Meta.OrderBy rather than double-ordering.
+	recExplicit := httptest.NewRecorder()
+	vs.List(recExplicit, httptest.NewRequest(http.MethodGet, "/records/?ordering=name", nil))
+	require.Equal(t, http.StatusOK, recExplicit.Code, recExplicit.Body.String())
+
+	var explicitResp struct {
+		Results []viewSetMetaOrderRecord `json:"results"`
+	}
+	require.NoError(t, json.Unmarshal(recExplicit.Body.Bytes(), &explicitResp))
+	require.Len(t, explicitResp.Results, 3)
+	assert.Equal(t, []string{"Alpha", "Beta", "Charlie"}, []string{
+		explicitResp.Results[0].Name,
+		explicitResp.Results[1].Name,
+		explicitResp.Results[2].Name,
+	})
 }

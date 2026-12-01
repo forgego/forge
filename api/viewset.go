@@ -1687,8 +1687,12 @@ func buildFilterExpr(rawKey string, rawValue string) orm.Expression {
 		return f.IContains(rawValue)
 	case "startswith":
 		return f.StartsWith(rawValue)
+	case "istartswith":
+		return f.IStartsWith(rawValue)
 	case "endswith":
 		return f.EndsWith(rawValue)
+	case "iendswith":
+		return f.IEndsWith(rawValue)
 	case "in":
 		parts := strings.Split(rawValue, ",")
 		args := make([]interface{}, 0, len(parts))
@@ -1766,12 +1770,12 @@ func applyOrdering(qs reflect.Value, r *http.Request, model interface{}, default
 	hasPK := false
 	pkName := primaryKeyOrdering(model)
 	for _, field := range rawFields {
-		field = strings.TrimSpace(field)
-		if field == "" {
+		parsed, ok := orm.ParseOrderField(field)
+		if !ok {
 			continue
 		}
-		descending := strings.HasPrefix(field, "-")
-		fieldName := strings.TrimLeft(field, "-")
+		descending := !parsed.Ascending
+		fieldName := parsed.Field
 		if resolvedName, schemaField, ok := resolveQueryField(model, fieldName); ok {
 			if schemaField.PrimaryKey || resolvedName == pkName {
 				hasPK = true
@@ -1783,8 +1787,14 @@ func applyOrdering(qs reflect.Value, r *http.Request, model interface{}, default
 			if descending {
 				field = "-" + field
 			}
-		} else if fieldName == pkName || fieldName == "id" {
-			hasPK = true
+		} else {
+			if fieldName == pkName || fieldName == "id" {
+				hasPK = true
+			}
+			field = fieldName
+			if descending {
+				field = "-" + field
+			}
 		}
 		args = append(args, reflect.ValueOf(field))
 	}
@@ -1807,12 +1817,8 @@ func applyOrdering(qs reflect.Value, r *http.Request, model interface{}, default
 }
 
 func defaultOrdering(model interface{}) []string {
-	s, ok := model.(schema.Schema)
-	if !ok {
-		return []string{"id"}
-	}
-	if ordering := s.Meta().OrderBy; len(ordering) > 0 {
-		return append([]string(nil), ordering...)
+	if ordering := orm.DefaultModelOrderBy(model); len(ordering) > 0 {
+		return ordering
 	}
 	return []string{primaryKeyOrdering(model)}
 }

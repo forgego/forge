@@ -41,7 +41,7 @@ func listControlParameter(key string) bool {
 
 func filterLookupAllowed(lookup string) bool {
 	switch lookup {
-	case "exact", "ne", "gt", "gte", "lt", "lte", "contains", "icontains", "startswith", "endswith", "in", "isnull":
+	case "exact", "ne", "gt", "gte", "lt", "lte", "contains", "icontains", "startswith", "istartswith", "endswith", "iendswith", "in", "isnull":
 		return true
 	default:
 		return false
