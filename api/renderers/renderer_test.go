@@ -77,6 +77,40 @@ func TestXMLRenderer_Render(t *testing.T) {
 func TestXMLRenderer_MediaType(t *testing.T) {
 	renderer := NewXMLRenderer()
 	assert.Equal(t, "application/xml", renderer.MediaType())
+	assert.Equal(t, "xml", renderer.Format())
+}
+
+func TestXMLRenderer_RenderMapAndSlice(t *testing.T) {
+	renderer := NewXMLRenderer()
+
+	data := map[string]interface{}{
+		"count": 2,
+		"results": []map[string]interface{}{
+			{"id": 1, "name": "Alpha"},
+			{"id": 2, "name": "Beta"},
+		},
+	}
+
+	result, err := renderer.Render(data)
+	require.NoError(t, err)
+	xmlStr := string(result)
+	assert.Contains(t, xmlStr, "<response>")
+	assert.Contains(t, xmlStr, "<count>2</count>")
+	assert.Contains(t, xmlStr, "<results>")
+	assert.Contains(t, xmlStr, "<name>Alpha</name>")
+	assert.Contains(t, xmlStr, "<name>Beta</name>")
+
+	// Ensure it is well-formed XML
+	var doc interface{}
+	require.NoError(t, xml.Unmarshal(result, &doc))
+}
+
+func TestRenderers_Format(t *testing.T) {
+	assert.Equal(t, "json", NewJSONRenderer().Format())
+	assert.Equal(t, "html", NewHTMLRenderer().Format())
+	assert.Equal(t, "xml", NewXMLRenderer().Format())
+	assert.Equal(t, "csv", NewCSVRenderer().Format())
+	assert.Equal(t, "yaml", NewYAMLRenderer().Format())
 }
 
 func TestHTMLRenderer_MediaType(t *testing.T) {

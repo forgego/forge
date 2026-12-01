@@ -170,3 +170,54 @@ func TestContentNegotiator_ParseAcceptHeader(t *testing.T) {
 	assert.NotNil(t, renderer2)
 	assert.Equal(t, "application/json", renderer2.MediaType()) // First match
 }
+
+func TestContentNegotiator_QValuesAndFormatQuery(t *testing.T) {
+	negotiator := NewContentNegotiator(
+		[]renderers.Renderer{
+			renderers.NewJSONRenderer(),
+			renderers.NewXMLRenderer(),
+			renderers.NewCSVRenderer(),
+		},
+		[]parsers.Parser{
+			parsers.NewJSONParser(),
+			parsers.NewFormParser(),
+		},
+	)
+
+	t.Run("q-values prefer higher quality", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "application/json;q=0.4, application/xml;q=0.9")
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "application/xml", renderer.MediaType())
+	})
+
+	t.Run("wildcard */* falls back to first renderer", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "*/*")
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "application/json", renderer.MediaType())
+	})
+
+	t.Run("q=0 excludes media type", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "application/json;q=0")
+		renderer := negotiator.SelectRenderer(req)
+		assert.Nil(t, renderer)
+	})
+
+	t.Run("format query overrides Accept header", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test?format=csv", nil)
+		req.Header.Set("Accept", "application/json")
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "text/csv", renderer.MediaType())
+	})
+
+	t.Run("unknown format query returns nil", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test?format=unknown", nil)
+		renderer := negotiator.SelectRenderer(req)
+		assert.Nil(t, renderer)
+	})
+}

@@ -23,6 +23,11 @@ func (r *JSONRenderer) MediaType() string {
 	return "application/json"
 }
 
+// Format returns the short format name for JSON
+func (r *JSONRenderer) Format() string {
+	return "json"
+}
+
 // RenderToWriter renders data directly to a writer
 func (r *JSONRenderer) RenderToWriter(w io.Writer, data interface{}) error {
 	return json.NewEncoder(w).Encode(data)

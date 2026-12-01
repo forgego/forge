@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"math/big"
 	"net/http"
@@ -22,8 +23,11 @@ import (
 	"github.com/forgego/forge/api/docs"
 	apierrors "github.com/forgego/forge/api/errors"
 	"github.com/forgego/forge/api/exceptions"
+	"github.com/forgego/forge/api/parsers"
 	"github.com/forgego/forge/api/permissions"
+	"github.com/forgego/forge/api/renderers"
 	"github.com/forgego/forge/api/throttling"
+	"github.com/forgego/forge/api/versioning"
 	forgeerrors "github.com/forgego/forge/errors"
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
@@ -102,11 +106,39 @@ type BaseViewSet struct {
 	// Permissions uses the current defaults when nil; a non-nil empty slice disables permission checks.
 	Permissions []permissions.Permission
 	// Throttles uses the current defaults when nil; a non-nil empty slice disables throttling.
-	Throttles   []throttling.Throttle
+	Throttles []throttling.Throttle
+	// Parsers uses the current defaults when nil (or [JSON] if no defaults are set).
+	Parsers []parsers.Parser
+	// Renderers uses the current defaults when nil (or [JSON] if no defaults are set).
+	Renderers []renderers.Renderer
+	// Versioning uses the current default versioning scheme when nil.
+	Versioning versioning.Version
+	// PerPage overrides the default page size for list responses when > 0.
+	PerPage     int
 	ErrorWriter func(http.ResponseWriter, *http.Request, error)
 
 	actionMu sync.RWMutex
 	action   string
+}
+
+type versionContextKey struct{}
+
+func withRequestVersion(r *http.Request, version string) *http.Request {
+	if r == nil {
+		return r
+	}
+	return r.WithContext(context.WithValue(r.Context(), versionContextKey{}, version))
+}
+
+// RequestVersion returns the API version resolved for r, or an empty string if none was determined.
+func RequestVersion(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+	if v, ok := r.Context().Value(versionContextKey{}).(string); ok {
+		return v
+	}
+	return ""
 }
 
 // ActionFromContext returns the action name stored in ctx, or an empty string if none is set.
@@ -245,6 +277,10 @@ func (vs *BaseViewSet) viewForRequest(r *http.Request) *BaseViewSet {
 		Authentication:             vs.Authentication,
 		Permissions:                vs.Permissions,
 		Throttles:                  vs.Throttles,
+		Parsers:                    vs.Parsers,
+		Renderers:                  vs.Renderers,
+		Versioning:                 vs.Versioning,
+		PerPage:                    vs.PerPage,
 		ErrorWriter:                vs.ErrorWriter,
 		action:                     action,
 	}
@@ -341,8 +377,72 @@ func (vs *BaseViewSet) allowObject(w http.ResponseWriter, r *http.Request, objec
 	return true
 }
 
+func (vs *BaseViewSet) effectiveParsers() []parsers.Parser {
+	if vs.Parsers != nil {
+		return vs.Parsers
+	}
+	if defaults := GetDefaultParsers(); len(defaults) > 0 {
+		return defaults
+	}
+	return []parsers.Parser{parsers.NewJSONParser()}
+}
+
+func (vs *BaseViewSet) effectiveRenderers() []renderers.Renderer {
+	if vs.Renderers != nil {
+		return vs.Renderers
+	}
+	if defaults := GetDefaultRenderers(); len(defaults) > 0 {
+		return defaults
+	}
+	return []renderers.Renderer{renderers.NewJSONRenderer()}
+}
+
+func (vs *BaseViewSet) resolveVersion(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
+	scheme := vs.Versioning
+	if scheme == nil {
+		scheme = GetDefaultVersioning()
+	}
+	if scheme == nil {
+		return r, true
+	}
+	version, err := scheme.DetermineVersion(r)
+	if err != nil {
+		vs.handleException(w, r, exceptions.NewNotFound("invalid version"))
+		return r, false
+	}
+	return withRequestVersion(r, version), true
+}
+
+func (vs *BaseViewSet) renderResponse(w http.ResponseWriter, r *http.Request, statusCode int, payload interface{}) {
+	renderer := NewContentNegotiator(vs.effectiveRenderers(), nil).SelectRenderer(r)
+	if renderer == nil {
+		vs.handleException(w, r, exceptions.NewNotAcceptable("Not acceptable"))
+		return
+	}
+	if strings.EqualFold(renderer.Format(), "csv") || normalizeMediaType(renderer.MediaType()) == "text/csv" {
+		switch p := payload.(type) {
+		case *PaginatedResponse:
+			payload = p.Results
+		case PaginatedResponse:
+			payload = p.Results
+		}
+	}
+	body, err := renderer.Render(payload)
+	if err != nil {
+		vs.handleException(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", renderer.MediaType())
+	w.WriteHeader(statusCode)
+	_, _ = w.Write(body)
+}
+
 // List handles GET /resource/. A page_size above the configured maximum is clamped to the maximum.
 func (vs *BaseViewSet) List(w http.ResponseWriter, r *http.Request) {
+	var ok bool
+	if r, ok = vs.resolveVersion(w, r); !ok {
+		return
+	}
 	r = withAction(r, "list")
 	if !vs.checkRequest(w, r, "list") {
 		return
@@ -353,6 +453,9 @@ func (vs *BaseViewSet) List(w http.ResponseWriter, r *http.Request) {
 	defaultPageSize := 20
 	if s := GetSettings(); s != nil && s.PageSize > 0 {
 		defaultPageSize = s.PageSize
+	}
+	if vs.PerPage > 0 {
+		defaultPageSize = vs.PerPage
 	}
 	page, pageSize, _ := ParsePaginationParams(r, defaultPageSize)
 
@@ -420,7 +523,7 @@ func (vs *BaseViewSet) List(w http.ResponseWriter, r *http.Request) {
 		if end > count {
 			end = count
 		}
-		_ = SendPaginatedResponse(w, r, vs.serializeResponses(visible[start:end]), count, page, pageSize)
+		vs.renderResponse(w, r, http.StatusOK, BuildPaginatedResponse(r, vs.serializeResponses(visible[start:end]), count, page, pageSize))
 		return
 	}
 
@@ -517,8 +620,7 @@ func (vs *BaseViewSet) List(w http.ResponseWriter, r *http.Request) {
 	serialized := vs.serializeResponses(resultList)
 
 	// Send paginated response
-	// nolint:errcheck // HTTP response errors can't be handled meaningfully
-	_ = SendPaginatedResponse(w, r, serialized, int(totalCount), page, pageSize)
+	vs.renderResponse(w, r, http.StatusOK, BuildPaginatedResponse(r, serialized, int(totalCount), page, pageSize))
 }
 
 func allListRows(qs reflect.Value, ctx context.Context) ([]interface{}, error) {
@@ -547,7 +649,21 @@ func allListRows(qs reflect.Value, ctx context.Context) ([]interface{}, error) {
 	return rows, nil
 }
 
-func decodeRequestBody(w http.ResponseWriter, r *http.Request, v interface{}) bool {
+type contentTypeReader struct {
+	io.Reader
+	contentType string
+}
+
+func (r contentTypeReader) ContentType() string {
+	return r.contentType
+}
+
+func (vs *BaseViewSet) decodeRequestBody(w http.ResponseWriter, r *http.Request, data *map[string]interface{}) bool {
+	parser := NewContentNegotiator(nil, vs.effectiveParsers()).SelectParser(r)
+	if parser == nil {
+		vs.handleException(w, r, exceptions.NewUnsupportedMediaType("Unsupported media type"))
+		return false
+	}
 	if r.ContentLength > MaxRequestBodySize {
 		_ = forgehttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
 		return false
@@ -555,21 +671,89 @@ func decodeRequestBody(w http.ResponseWriter, r *http.Request, v interface{}) bo
 	if r.Body != nil {
 		r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBodySize)
 	}
-	if err := forgehttp.GetJSONUseNumber(r, v); err != nil {
+	if normalizeMediaType(parser.MediaType()) == "application/json" {
+		if err := forgehttp.GetJSONUseNumber(r, data); err != nil {
+			var maxBytesErr *http.MaxBytesError
+			if errors.As(err, &maxBytesErr) {
+				_ = forgehttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
+				return false
+			}
+			// nolint:errcheck // HTTP response errors can't be handled meaningfully
+			_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+			return false
+		}
+		return true
+	}
+	if r.Body == nil {
+		_ = forgehttp.SendError(w, http.StatusBadRequest, "Empty request body")
+		return false
+	}
+	reader := contentTypeReader{
+		Reader:      r.Body,
+		contentType: r.Header.Get("Content-Type"),
+	}
+	if err := parser.Parse(reader, data); err != nil {
 		var maxBytesErr *http.MaxBytesError
 		if errors.As(err, &maxBytesErr) {
 			_ = forgehttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
 			return false
 		}
-		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+		vs.handleException(w, r, exceptions.NewParseError(err.Error()))
 		return false
 	}
+	if *data == nil {
+		*data = make(map[string]interface{})
+	}
+	coerceFormBoolFields(vs.Model, *data)
 	return true
+}
+
+func coerceFormBoolFields(model interface{}, data map[string]interface{}) {
+	if model == nil || len(data) == 0 {
+		return
+	}
+	t := reflect.TypeOf(model)
+	for t.Kind() == reflect.Ptr {
+		t = t.Elem()
+	}
+	if t.Kind() != reflect.Struct {
+		return
+	}
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+		if !field.IsExported() {
+			continue
+		}
+		ft := field.Type
+		for ft.Kind() == reflect.Ptr {
+			ft = ft.Elem()
+		}
+		if ft.Kind() != reflect.Bool {
+			continue
+		}
+		keys := []string{field.Name}
+		if tag := field.Tag.Get("json"); tag != "" && tag != "-" {
+			jsonName, _, _ := strings.Cut(tag, ",")
+			if jsonName != "" {
+				keys = append(keys, jsonName)
+			}
+		}
+		for _, k := range keys {
+			if raw, ok := data[k].(string); ok {
+				if parsed, err := strconv.ParseBool(strings.TrimSpace(raw)); err == nil {
+					data[k] = parsed
+				}
+			}
+		}
+	}
 }
 
 // Create handles POST /resource/
 func (vs *BaseViewSet) Create(w http.ResponseWriter, r *http.Request) {
+	var ok bool
+	if r, ok = vs.resolveVersion(w, r); !ok {
+		return
+	}
 	r = withAction(r, "create")
 	if !vs.checkRequest(w, r, "create") || !vs.allowWrite(w, r) {
 		return
@@ -577,7 +761,7 @@ func (vs *BaseViewSet) Create(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	var data map[string]interface{}
-	if !decodeRequestBody(w, r, &data) {
+	if !vs.decodeRequestBody(w, r, &data) {
 		return
 	}
 	if data == nil {
@@ -671,12 +855,15 @@ func (vs *BaseViewSet) Create(w http.ResponseWriter, r *http.Request) {
 
 	// Serialize and return created instance
 	serialized := vs.serializeResponse(instance)
-	// nolint:errcheck // HTTP response errors can't be handled meaningfully
-	_ = forgehttp.SendJSON(w, http.StatusCreated, serialized)
+	vs.renderResponse(w, r, http.StatusCreated, serialized)
 }
 
 // Retrieve handles GET /resource/{id}/
 func (vs *BaseViewSet) Retrieve(w http.ResponseWriter, r *http.Request) {
+	var ok bool
+	if r, ok = vs.resolveVersion(w, r); !ok {
+		return
+	}
 	r = withAction(r, "retrieve")
 	if !vs.checkRequest(w, r, "retrieve") {
 		return
@@ -738,8 +925,7 @@ func (vs *BaseViewSet) Retrieve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	serialized := vs.serializeResponse(instance)
-	// nolint:errcheck // HTTP response errors can't be handled meaningfully
-	_ = forgehttp.SendJSON(w, http.StatusOK, serialized)
+	vs.renderResponse(w, r, http.StatusOK, serialized)
 }
 
 // Update handles PUT /resource/{id}/ as a full replacement of writable
@@ -787,6 +973,10 @@ func dedupeFieldStrings(items []string) []string {
 }
 
 func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action string) {
+	var ok bool
+	if r, ok = vs.resolveVersion(w, r); !ok {
+		return
+	}
 	r = withAction(r, action)
 	if !vs.checkRequest(w, r, action) || !vs.allowWrite(w, r) {
 		return
@@ -808,7 +998,7 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 	}
 
 	var data map[string]interface{}
-	if !decodeRequestBody(w, r, &data) {
+	if !vs.decodeRequestBody(w, r, &data) {
 		return
 	}
 	if data == nil {
@@ -949,7 +1139,7 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 	}
 
 	serialized := vs.serializeResponse(instance)
-	forgehttp.SendJSON(w, http.StatusOK, serialized)
+	vs.renderResponse(w, r, http.StatusOK, serialized)
 }
 
 func logRefetchFailure(r *http.Request, action string, id int64, err error) {
@@ -973,6 +1163,10 @@ func (vs *BaseViewSet) PartialUpdate(w http.ResponseWriter, r *http.Request) {
 
 // Destroy handles DELETE /resource/{id}/
 func (vs *BaseViewSet) Destroy(w http.ResponseWriter, r *http.Request) {
+	var ok bool
+	if r, ok = vs.resolveVersion(w, r); !ok {
+		return
+	}
 	r = withAction(r, "destroy")
 	if !vs.checkRequest(w, r, "destroy") || !vs.allowWrite(w, r) {
 		return

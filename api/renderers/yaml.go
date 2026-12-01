@@ -24,6 +24,11 @@ func (r *YAMLRenderer) MediaType() string {
 	return "application/x-yaml"
 }
 
+// Format returns the short format name for YAML
+func (r *YAMLRenderer) Format() string {
+	return "yaml"
+}
+
 // RenderToWriter renders data directly to a writer
 func (r *YAMLRenderer) RenderToWriter(w io.Writer, data interface{}) error {
 	encoded, err := r.Render(data)

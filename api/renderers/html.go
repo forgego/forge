@@ -33,6 +33,11 @@ func (r *HTMLRenderer) MediaType() string {
 	return "text/html"
 }
 
+// Format returns the short format name for HTML
+func (r *HTMLRenderer) Format() string {
+	return "html"
+}
+
 // RenderToWriter renders data directly to a writer
 func (r *HTMLRenderer) RenderToWriter(w io.Writer, data interface{}) error {
 	tmpl := r.Template

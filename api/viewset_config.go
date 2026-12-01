@@ -4,8 +4,11 @@ import (
 	"net/http"
 
 	"github.com/forgego/forge/api/authentication"
+	"github.com/forgego/forge/api/parsers"
 	"github.com/forgego/forge/api/permissions"
+	"github.com/forgego/forge/api/renderers"
 	"github.com/forgego/forge/api/throttling"
+	"github.com/forgego/forge/api/versioning"
 )
 
 // ViewSetConfig represents configuration for a generic viewset
@@ -22,6 +25,9 @@ type ViewSetConfig struct {
 	Authentication []authentication.Authentication
 	Permissions    []permissions.Permission
 	Throttles      []throttling.Throttle
+	Parsers        []parsers.Parser
+	Renderers      []renderers.Renderer
+	Versioning     versioning.Version
 	ErrorWriter    func(http.ResponseWriter, *http.Request, error)
 	// ReadOnly and RejectUnknownRequestFields are copied to the BaseViewSet
 	// fields of the same name.
@@ -54,6 +60,10 @@ func NewConfigurableViewSet(config *ViewSetConfig) *ConfigurableViewSet {
 	base.Authentication = config.Authentication
 	base.Permissions = config.Permissions
 	base.Throttles = config.Throttles
+	base.Parsers = config.Parsers
+	base.Renderers = config.Renderers
+	base.Versioning = config.Versioning
+	base.PerPage = config.PerPage
 	base.ErrorWriter = config.ErrorWriter
 	base.ReadOnly = config.ReadOnly
 	base.RejectUnknownRequestFields = config.RejectUnknownRequestFields
