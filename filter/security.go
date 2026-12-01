@@ -62,7 +62,7 @@ func (sc *SecurityConfig) ValidateComplexity(ast *FilterNode) error {
 	}
 
 	// Check max conditions
-	if sc.MaxConditions > 0 {
+	if sc.MaxConditions >= 0 {
 		conditionCount := countConditions(ast)
 		if conditionCount > sc.MaxConditions {
 			return fmt.Errorf("filter exceeds maximum conditions: %d > %d", conditionCount, sc.MaxConditions)
@@ -70,7 +70,7 @@ func (sc *SecurityConfig) ValidateComplexity(ast *FilterNode) error {
 	}
 
 	// Check max OR branches
-	if sc.MaxORBranches > 0 {
+	if sc.MaxORBranches >= 0 {
 		orBranches := countORBranches(ast)
 		if orBranches > sc.MaxORBranches {
 			return fmt.Errorf("filter exceeds maximum OR branches: %d > %d", orBranches, sc.MaxORBranches)
@@ -78,7 +78,7 @@ func (sc *SecurityConfig) ValidateComplexity(ast *FilterNode) error {
 	}
 
 	// Check max join depth
-	if sc.MaxJoinDepth > 0 {
+	if sc.MaxJoinDepth >= 0 {
 		maxDepth := getMaxRelationDepth(ast)
 		if maxDepth > sc.MaxJoinDepth {
 			return fmt.Errorf("filter exceeds maximum join depth: %d > %d", maxDepth, sc.MaxJoinDepth)

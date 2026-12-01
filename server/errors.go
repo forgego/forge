@@ -56,8 +56,11 @@ func RequestIDMiddleware() Middleware {
 
 // RequestIDMiddlewareFromSettings builds request ID middleware from config settings.
 func RequestIDMiddlewareFromSettings(settings config.RequestIDSettings) Middleware {
-	if settings.HeaderName == "" {
+	if settings == (config.RequestIDSettings{}) {
 		return errors.DefaultRequestIDMiddleware()
+	}
+	if settings.HeaderName == "" {
+		settings.HeaderName = errors.RequestIDHeader
 	}
 	return errors.RequestIDMiddlewareWithOptions(settings.HeaderName, settings.GenerateIfMissing, settings.IncludeInResponse)
 }
@@ -88,17 +91,26 @@ func ErrorHandlerOptionsFromSettings(settings config.ErrorSettings, logger *log.
 		opts.HandlerConfig.TypeBaseURL = settings.ProblemDetails.TypeBaseURL
 	}
 	opts.HandlerConfig.IncludeLinkHeader = settings.HTTP.IncludeLinkHeader
-	opts.HandlerConfig.Sanitizer = errors.NewSanitizer(errors.SanitizerConfig{
-		HideStackTraces:  settings.Sanitization.HideStackTraces && !settings.ProblemDetails.IncludeStackTrace,
-		HideDatabaseErrs: settings.Sanitization.HideDatabaseErrors && !settings.ProblemDetails.IncludeInternalDetails,
-		RedactPII:        settings.Sanitization.RedactPII,
-		PIIPatterns:      settings.Sanitization.PIIPatterns,
-	})
+	opts.HandlerConfig.IncludeRetryAfter = settings.HTTP.IncludeRetryAfter
+	opts.HandlerConfig.ProblemJSONContentType = settings.HTTP.ProblemJSONContentType
+	opts.HandlerConfig.IncludeStackTrace = settings.ProblemDetails.IncludeStackTrace
+	opts.HandlerConfig.IncludeInternalDetails = settings.ProblemDetails.IncludeInternalDetails
+	san := settings.Sanitization
+	if san.HideStackTraces || san.HideDatabaseErrors || san.RedactPII || len(san.PIIPatterns) != 0 {
+		opts.HandlerConfig.Sanitizer = errors.NewSanitizer(errors.SanitizerConfig{
+			HideStackTraces:  san.HideStackTraces,
+			HideDatabaseErrs: san.HideDatabaseErrors,
+			RedactPII:        san.RedactPII,
+			PIIPatterns:      san.PIIPatterns,
+		})
+	}
 	return opts
 }
 
 // IdempotencyMiddlewareFromSettings builds idempotency middleware from config settings.
-// Returns nil when idempotency is disabled.
+// Install it on individual routes or groups after authentication and authorization.
+// Concurrent retries are coalesced within this middleware instance. For cookie-based
+// authentication, isolate the store per principal. Returns nil when disabled.
 func IdempotencyMiddlewareFromSettings(settings config.IdempotencySettings, database *db.DB) Middleware {
 	if !settings.Enabled {
 		return nil

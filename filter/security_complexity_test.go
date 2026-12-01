@@ -45,13 +45,12 @@ func TestFilterSet_EnforcesComplexityLimits(t *testing.T) {
 		orFS.WithQueryset(base).WithSecurity(orSec)
 
 		ast := &FilterNode{
-			Op: OpAnd,
+			Op: OpOr,
 			Children: []*FilterNode{
 				{Op: OpField, Field: "is_active", Lookup: "exact", Value: true},
 				{
 					Op: OpOr,
 					Children: []*FilterNode{
-						{Op: OpField, Field: "username", Lookup: "exact", Value: "a"},
 						{Op: OpField, Field: "username", Lookup: "exact", Value: "b"},
 						{Op: OpField, Field: "username", Lookup: "exact", Value: "c"},
 					},
@@ -74,4 +73,15 @@ func TestFilterSet_EnforcesComplexityLimits(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "maximum join depth")
 	})
+}
+
+func TestZeroComplexityCaps(t *testing.T) {
+	node := &FilterNode{Op: OpOr, Children: []*FilterNode{{Op: OpField, Field: "user__name"}}}
+	for _, cfg := range []SecurityConfig{
+		{MaxConditions: 0, MaxORBranches: -1, MaxJoinDepth: -1},
+		{MaxConditions: -1, MaxORBranches: 0, MaxJoinDepth: -1},
+		{MaxConditions: -1, MaxORBranches: -1, MaxJoinDepth: 0},
+	} {
+		require.Error(t, cfg.ValidateComplexity(node))
+	}
 }

@@ -80,10 +80,6 @@ func NewServer(cfg *config.Config, settings *config.Settings, logger *log.Logger
 	// Add error handler middleware (should be early in the stack)
 	router.Use(ErrorHandler(ErrorHandlerOptionsFromSettings(settings.Errors, logger)))
 
-	if idemMW := IdempotencyMiddlewareFromSettings(settings.Errors.Idempotency, options.database); idemMW != nil {
-		router.Use(idemMW)
-	}
-
 	// Add logging middleware if available
 	if logger != nil {
 		router.Use(log.Middleware(logger))

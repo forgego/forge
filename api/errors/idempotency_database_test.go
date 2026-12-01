@@ -3,6 +3,7 @@ package errors
 import (
 	"context"
 	"database/sql"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -42,7 +43,7 @@ func TestDatabaseStoreClaimAndReplay(t *testing.T) {
 	if err != nil || won {
 		t.Fatalf("duplicate Claim = %v, %v", won, err)
 	}
-	response := &CachedResponse{StatusCode: 201, Headers: map[string]string{"x": "y"}, Body: []byte("ok"), Timestamp: time.Now()}
+	response := &CachedResponse{StatusCode: 201, Headers: http.Header{"X": {"y"}}, Body: []byte("ok"), Timestamp: time.Now()}
 	if err := store.Set("key", response, time.Minute); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +51,7 @@ func TestDatabaseStoreClaimAndReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.StatusCode != response.StatusCode || string(got.Body) != "ok" || got.Headers["x"] != "y" {
+	if got.StatusCode != response.StatusCode || string(got.Body) != "ok" || got.Headers.Get("X") != "y" {
 		t.Fatalf("replay mismatch: %#v", got)
 	}
 }
@@ -126,7 +127,7 @@ func TestDatabaseStoreFrameworkMigrationsSQLite(t *testing.T) {
 	key := "test-migrated-key"
 	resp := &CachedResponse{
 		StatusCode: 200,
-		Headers:    map[string]string{"Content-Type": "application/json"},
+		Headers:    http.Header{"Content-Type": {"application/json"}},
 		Body:       []byte(`{"status":"ok"}`),
 		Timestamp:  time.Now(),
 	}
@@ -149,5 +150,20 @@ func TestDatabaseStoreFrameworkMigrationsSQLite(t *testing.T) {
 
 	if _, err := store.Get(key); err == nil {
 		t.Fatalf("expected error getting deleted key")
+	}
+}
+
+func TestDatabaseStoreReadsLegacyHeaders(t *testing.T) {
+	store := newSQLiteIdempotencyStore(t)
+	_, err := store.db.Exec(`INSERT INTO idempotency_keys VALUES (?, ?, ?)`, "legacy", `{"StatusCode":201,"Headers":{"Content-Type":"application/json"}}`, time.Now().Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := store.Get("legacy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != 201 || response.Headers.Get("Content-Type") != "application/json" {
+		t.Fatalf("unexpected legacy response: %+v", response)
 	}
 }

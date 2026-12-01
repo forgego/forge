@@ -3,7 +3,6 @@ package errors
 import (
 	"fmt"
 	"net/http"
-	"runtime/debug"
 
 	"github.com/forgego/forge/api/exceptions"
 )
@@ -39,11 +38,12 @@ func (m *ErrorMapper) MapError(err error, instance string) *Problem {
 	}
 
 	// Check if it's already a Problem
-	if problem, ok := err.(*Problem); ok {
+	if original, ok := err.(*Problem); ok {
+		problem := *original
 		if instance != "" {
 			problem.Instance = instance
 		}
-		return problem
+		return &problem
 	}
 
 	// Map legacy exception types
@@ -245,9 +245,6 @@ func (m *ErrorMapper) mapInternalError(detail string, instance string) *Problem 
 
 // MapPanic maps a panic to a Problem Details structure
 func (m *ErrorMapper) MapPanic(rec interface{}, instance string) *Problem {
-	// Log the panic details (but never send to client)
-	_ = debug.Stack() // Stack trace is logged but not included in response
-
 	// Create a sanitized error message
 	var detail string
 	switch v := rec.(type) {

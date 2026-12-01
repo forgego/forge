@@ -2,9 +2,18 @@ package errors
 
 import (
 	"bytes"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestIdempotencyKeyReusesCachedResponse(t *testing.T) {
@@ -43,4 +52,79 @@ func TestInMemoryStore_ConcurrentExpiredGetHasNoRace(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+	require.NoError(t, store.Set("fresh-key", &CachedResponse{}, time.Minute))
+	require.NotContains(t, store.store, "expired-key")
+}
+
+func TestConcurrentIdempotency(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var calls atomic.Int32
+		release := make(chan struct{})
+		h := IdempotencyMiddleware(nil, "", time.Minute, 0)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			n := calls.Add(1)
+			<-release
+			fmt.Fprint(w, n)
+		}))
+		for range 8 {
+			go func() {
+				req := httptest.NewRequest("POST", "/orders", nil)
+				req.Header.Set("Idempotency-Key", "same")
+				rec := httptest.NewRecorder()
+				h.ServeHTTP(rec, req)
+				if rec.Body.String() != "1" {
+					t.Errorf("response = %q", rec.Body.String())
+				}
+			}()
+		}
+		synctest.Wait()
+		close(release)
+		synctest.Wait()
+		require.EqualValues(t, 1, calls.Load())
+	})
+}
+
+func TestIdempotencyScopeAndReplay(t *testing.T) {
+	calls := 0
+	h := RequestIDMiddleware("X-Trace", true)(IdempotencyMiddleware(nil, "", time.Minute, 0)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		body, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		w.Header().Add("Link", "first")
+		w.Header().Add("Link", "second")
+		w.Header().Set("Set-Cookie", "session=original")
+		w.WriteHeader(201)
+		w.WriteHeader(202)
+		fmt.Fprintf(w, "%d %s", calls, body)
+	})))
+	for i, tc := range []struct{ method, url, body, auth string }{
+		{"POST", "/a?q=1", "one", "A"}, {"PUT", "/a?q=1", "one", "A"}, {"POST", "/b?q=1", "one", "A"},
+		{"POST", "/a?q=2", "one", "A"}, {"POST", "/a?q=1", "two", "A"}, {"POST", "/a?q=1", "one", "B"},
+	} {
+		for attempt := range 2 {
+			req := httptest.NewRequest(tc.method, tc.url, strings.NewReader(tc.body))
+			req.Header.Set("Idempotency-Key", "same")
+			req.Header.Set("Authorization", tc.auth)
+			id := fmt.Sprint(i, "-", attempt)
+			req.Header.Set("X-Trace", id)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			require.Equal(t, 201, rec.Code)
+			require.Equal(t, fmt.Sprintf("%d %s", i+1, tc.body), rec.Body.String())
+			require.Equal(t, []string{"first", "second"}, rec.Header().Values("Link"))
+			require.Equal(t, id, rec.Header().Get("X-Trace"))
+			require.Equal(t, attempt == 0, rec.Header().Get("Set-Cookie") != "")
+		}
+	}
+}
+
+func TestIdempotencyMaxNestingDepth(t *testing.T) {
+	h := IdempotencyMiddleware(nil, "", time.Minute, 2)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(201) }))
+	for body, want := range map[string]int{`{"a":["{"]}`: 201, `{"a":[{}]}`: 400} {
+		req := httptest.NewRequest("POST", "/", strings.NewReader(body))
+		req.Header.Set("Idempotency-Key", "key")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		require.Equal(t, want, rec.Code)
+	}
 }

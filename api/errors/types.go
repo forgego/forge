@@ -1,7 +1,6 @@
 package errors
 
 import (
-	"fmt"
 	"sync"
 )
 
@@ -79,22 +78,7 @@ func (e *BaseError) GetStatus() int {
 
 // ToProblem converts the error to a Problem Details structure
 func (e *BaseError) ToProblem() *Problem {
-	return &Problem{
-		Type:     e.getTypeURI(),
-		Title:    e.Title,
-		Status:   e.Status,
-		Detail:   e.Detail,
-		Instance: e.Instance,
-		Code:     e.Code,
-		Meta:     e.Meta,
-	}
-}
-
-// getTypeURI generates the type URI for the problem
-func (e *BaseError) getTypeURI() string {
-	// Default base URL, can be overridden via configuration
-	baseURL := GetTypeBaseURL()
-	return fmt.Sprintf("%s/%s", baseURL, string(e.Type))
+	return NewProblem(e.Type, e.Code, e.Status, e.Title, e.Detail).WithInstance(e.Instance).WithMetaMap(e.Meta)
 }
 
 // NewBaseError creates a new base error
