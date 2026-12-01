@@ -49,6 +49,9 @@ func HashPasswordWithCost(password string, cost int) (string, error) {
 
 // CheckPassword checks if a password matches a hash
 func CheckPassword(password, hash string) bool {
+	if len(password) > MaxPasswordBytes {
+		return false
+	}
 	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
 	return err == nil
 }

@@ -63,6 +63,10 @@ func TestHashPassword_MaxLength72Bytes(t *testing.T) {
 	_, err = HashPassword(utf8TooLong)
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, ErrPasswordTooLong))
+
+	// Login check must also reject >72-byte inputs instead of silently truncating to 72 bytes.
+	assert.False(t, CheckPassword(exact72+"extra", hash))
+	assert.False(t, CheckPassword(utf8TooLong, hashUTF8))
 }
 
 func TestHashPasswordWithCost(t *testing.T) {
