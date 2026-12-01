@@ -44,7 +44,9 @@ export async function openList(page: Page, model: string) {
 /** Types into the list search box and waits for the debounced result. */
 export async function searchList(page: Page, text: string, expectedCount: number) {
   await page.getByTestId('search-input').fill(text);
-  await expect(page.getByTestId('pagination-status')).toContainText(`of ${expectedCount}`);
+  // The unfiltered list can already have the expected count.
+  await expect(page).toHaveURL((url) => (url.searchParams.get('search') ?? '') === text);
+  await expect(page.getByTestId('pagination-status')).toHaveText(new RegExp(` of ${expectedCount}$`));
 }
 
 /** Picks a value in a Radix select rendered by the admin UI. */
