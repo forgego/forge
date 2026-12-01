@@ -22,15 +22,23 @@ func (s *UserSerializer) WriteOnlyFields() []string  { return []string{"password
 ## ViewSets & `ViewSetConfig` (`api/viewset.go`, `api/viewset_config.go`)
 
 ```go
+jwtAuth := authentication.NewJWTAuthentication(
+	[]byte(settings.Security.SecretKey),
+	func(claims authentication.JWTClaims) (interface{}, error) {
+		// Look up and return the user for claims
+		return userFromClaims(claims)
+	},
+)
+
 vs := &api.ViewSetConfig{
 	Model:                      &catalog.Product{},
 	Queryset:                   catalog.ProductObjects,
 	Serializer:                 NewProductSerializer(),
 	PerPage:                    20,
 	RejectUnknownRequestFields: true,
-	Authentication:             []authentication.Authentication{authentication.NewJWTAuthentication(jwtCfg)},
+	Authentication:             []authentication.Authentication{jwtAuth},
 	Permissions:                []permissions.Permission{permissions.IsAuthenticated{}},
-	Throttles:                  []throttling.Throttle{throttling.NewUserRateThrottle(100, time.Minute)},
+	Throttles:                  []throttling.Throttle{throttling.NewUserRateThrottle("100/min")},
 }
 apiRouter.Register("products", vs)
 ```

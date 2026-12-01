@@ -33,14 +33,14 @@ Password hashing & verification (`identity/password.go`):
 
 ```go
 hashed, err := identity.HashPassword("s3cr3t-password")
-ok := identity.VerifyPassword("s3cr3t-password", hashed)
+ok := identity.CheckPassword("s3cr3t-password", hashed) // or identity.CheckPasswordHash("s3cr3t-password", hashed)
 ```
 
 ## Hard Guardrails
 
 - **No OAuth/OIDC, social login, or field-level permissions**: Only password/token/session auth and user/group/model permissions are implemented (`docs-site/docs/status.md`).
 - **No custom user model**: `identity/repository/user.go` uses `identity/models.User`.
-- **Avoid double-hashing**: `identity` guards against re-hashing strings with `$2a$` prefix, and `forge auth` + `forge generate --api` can duplicate user serializers if both are run in the same package — check generated `api_gen.go` if customizing `app/auth`.
+- **Avoid double-hashing**: `identity` guards against re-hashing strings with `$2a$`, `$2b$`, or `$2y$` bcrypt prefixes, and `forge auth` + `forge generate --api` can duplicate user serializers if both are run in the same package — check generated `api_gen.go` if customizing `app/auth`.
 - **`RequirePermission`**: Enforces `PermissionService.CheckPermission` with superuser (`IsSuperuser`) bypass and staff fallback.
 
 ## References

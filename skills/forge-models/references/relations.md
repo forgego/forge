@@ -48,9 +48,9 @@ func (Post) Relations() []schema.Relation {
 
 - `schema.CascadeCASCADE`
 - `schema.CascadeSET_NULL`
-- `schema.CascadeRESTRICT`
-- `schema.CascadeNO_ACTION`
+- `schema.CascadePROTECT`
 - `schema.CascadeSET_DEFAULT`
+- `schema.CascadeDO_NOTHING`
 
 ## Struct Fields & Loading
 

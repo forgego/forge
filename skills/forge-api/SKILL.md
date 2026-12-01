@@ -68,7 +68,7 @@ srv.RegisterRoutes(func(r *server.Router) {
 - **Field contract & unknown keys**: Generated viewsets set `RejectUnknownRequestFields: true` (400 on unknown keys). Declare write-only inputs in `WriteOnlyFields()`, read-only fields in `ReadOnlyFields()`, and hidden fields in `ExcludeResponseFields()` (`docs-site/docs/api/field-contract.md`).
 - **Mount via `srv.RegisterRoutes(...)`**: It is a method on `*server.Server`, not a package function. `api.Router` does not have a `.Use()` middleware method.
 - **No automatic `?search=` on `BaseViewSet`**: `BaseViewSet.List` ignores `?search=`; wire `api/filters.SearchFilter` explicitly when needed.
-- **OpenAPI**: `api/docs/openapi.go` serves OpenAPI document metadata/info; route paths and schemas are not auto-populated from ViewSets.
+- **OpenAPI**: `api/docs/openapi.go` generates OpenAPI 3.0 `paths` and `components.schemas` (`<resource>`, `<resource>Input`, `<resource>List`, `Problem`) when `WithRoutes(api.DocsRoutes(apiRouter.Routes()))` is called; field schemas and security require populating `Route.Fields` and `Route.Security` manually (without routes, only the `info` block is emitted).
 
 ## References
 

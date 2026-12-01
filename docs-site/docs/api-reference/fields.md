@@ -59,8 +59,9 @@ Fields use functional constructors. Pass option functions after the name, for ex
   // PostgreSQL STORED generated column
   schema.GeneratedColumn("price * (1 + tax_rate)", true)
   ```
-  Source generation does not yet put this option into migrations. Create the
-  generated column in a manual migration, as shown in the [models guide](/docs/models/#generated-columns).
+  `forge makemigrations` emits `GENERATED ALWAYS AS (<expression>) STORED` DDL
+  automatically on PostgreSQL (and `STORED` or `VIRTUAL` on SQLite depending on
+  `isStored`); see the [models guide](/docs/models/#generated-columns).
 
 ### Validation Options
 - `MaxLength(n int)`: Maximum string or array length.

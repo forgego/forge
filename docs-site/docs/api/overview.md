@@ -17,7 +17,7 @@ Forge includes a REST API framework inspired by Django REST Framework (DRF): a v
 - **Pagination**: List responses are paginated by page number (`page`, `page_size`).
 - **Filtering and ordering**: `?field=value`, lookups such as `?price__gte=10`, and `?ordering=-price` on list requests.
 - **Rate Throttling**: per-user and per-IP rate throttles (`api/throttling`) answer `429` when a client exceeds its rate.
-- **OpenAPI skeleton**: `api/docs` serves an OpenAPI 3.0 document with the `info` block only; paths and schemas are not generated yet.
+- **OpenAPI**: `api/docs` generates an OpenAPI 3.0 document with `paths` and `components.schemas` (`<resource>`, `<resource>Input`, `<resource>List`, `Problem`) when configured with `WithRoutes(api.DocsRoutes(apiRouter.Routes()))`. `api.DocsRoutes` copies route metadata, while field schemas and security schemes require populating `Route.Fields` and `Route.Security` manually (without routes, only the `info` block is served).
 
 ---
 
