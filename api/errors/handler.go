@@ -17,7 +17,11 @@ type HandlerConfig struct {
 	// Logger for error logging (optional)
 	Logger *zap.Logger
 	// TypeBaseURL is the base URL for problem type URIs
-	TypeBaseURL string
+	TypeBaseURL            string
+	IncludeRetryAfter      bool
+	ProblemJSONContentType bool
+	IncludeStackTrace      bool
+	IncludeInternalDetails bool
 	// IncludeLinkHeader includes Link header pointing to error documentation
 	IncludeLinkHeader bool
 	// LinkHeaderURL is the URL for the Link header
@@ -31,12 +35,14 @@ type HandlerConfig struct {
 // DefaultHandlerConfig returns a default handler configuration
 func DefaultHandlerConfig() *HandlerConfig {
 	return &HandlerConfig{
-		Sanitizer:         DefaultSanitizer(),
-		Logger:            nil,
-		TypeBaseURL:       "https://api.example.com/problems",
-		IncludeLinkHeader: true,
-		LinkHeaderURL:     "https://api.example.com/docs/errors",
-		HandlePanics:      true,
+		Sanitizer:              DefaultSanitizer(),
+		Logger:                 nil,
+		TypeBaseURL:            "https://api.example.com/problems",
+		IncludeRetryAfter:      true,
+		ProblemJSONContentType: true,
+		IncludeLinkHeader:      true,
+		LinkHeaderURL:          "https://api.example.com/docs/errors",
+		HandlePanics:           true,
 	}
 }
 
@@ -53,19 +59,11 @@ func NewHandler(config *HandlerConfig) *Handler {
 	if config == nil {
 		config = DefaultHandlerConfig()
 	}
-	if config.Sanitizer == nil {
-		config.Sanitizer = DefaultSanitizer()
+	cfg := *config
+	if cfg.Sanitizer == nil {
+		cfg.Sanitizer = DefaultSanitizer()
 	}
-
-	// Set the global type base URL
-	if config.TypeBaseURL != "" {
-		SetTypeBaseURL(config.TypeBaseURL)
-	}
-
-	return &Handler{
-		config: config,
-		mapper: NewErrorMapper(config.Sanitizer),
-	}
+	return &Handler{config: &cfg, mapper: NewErrorMapper(cfg.Sanitizer)}
 }
 
 // Middleware returns HTTP middleware that handles errors
@@ -119,15 +117,10 @@ func (h *Handler) HandleError(w http.ResponseWriter, r *http.Request, err error)
 		problem = h.mapper.MapError(err, instance)
 	}
 
-	// Add request ID if available in context or request
-	if requestID := GetRequestIDFromContext(r.Context()); requestID != "" {
-		problem.RequestID = requestID
-		problem.WithMeta("request_id", requestID)
-	} else if requestID := GetRequestIDFromRequest(r); requestID != "" {
-		problem.RequestID = requestID
-		problem.WithMeta("request_id", requestID)
+	problem = problem.forHandler(h.config.TypeBaseURL)
+	if h.config.IncludeInternalDetails && problem.Code == CodeInternalError {
+		problem.Detail = h.config.Sanitizer.SanitizeError(err)
 	}
-
 	// Log the error (with full details, including stack trace if available)
 	h.logError(err, problem, r)
 
@@ -144,17 +137,11 @@ func (h *Handler) HandlePanic(w http.ResponseWriter, r *http.Request, rec interf
 	}
 
 	// Map panic to Problem Details
-	problem := h.mapper.MapPanic(rec, instance)
+	problem := h.mapper.MapPanic(rec, instance).forHandler(h.config.TypeBaseURL)
 
-	// Add request ID if available
-	if requestID := GetRequestIDFromContext(r.Context()); requestID != "" {
-		problem.RequestID = requestID
-		problem.WithMeta("request_id", requestID)
-	} else if requestID := GetRequestIDFromRequest(r); requestID != "" {
-		problem.RequestID = requestID
-		problem.WithMeta("request_id", requestID)
+	if !h.config.IncludeInternalDetails {
+		problem.Detail = "An internal error occurred"
 	}
-
 	// Log the panic with stack trace
 	h.logPanic(rec, problem, r)
 
@@ -164,9 +151,11 @@ func (h *Handler) HandlePanic(w http.ResponseWriter, r *http.Request, rec interf
 
 // writeProblem writes the problem to the HTTP response
 func (h *Handler) writeProblem(w http.ResponseWriter, r *http.Request, problem *Problem) {
-	// Ensure request ID is in response header
-	if problem.RequestID != "" && w.Header().Get(RequestIDHeader) == "" {
-		w.Header().Set(RequestIDHeader, problem.RequestID)
+	if h.config.IncludeStackTrace && problem.Status >= 500 {
+		problem.WithMeta("stack_trace", string(debug.Stack()))
+	}
+	if id := GetRequestIDFromRequest(r); id != "" {
+		problem.WithRequestID(id).WithMeta("request_id", id)
 	}
 
 	// Set headers
@@ -175,14 +164,14 @@ func (h *Handler) writeProblem(w http.ResponseWriter, r *http.Request, problem *
 	}
 
 	// Add Retry-After header if it's a rate limit error
-	if problem.Status == http.StatusTooManyRequests {
+	if h.config.IncludeRetryAfter && problem.Status == http.StatusTooManyRequests {
 		if retryAfter, ok := problem.Meta["retry_after_seconds"].(int); ok {
 			w.Header().Set("Retry-After", fmt.Sprintf("%d", retryAfter))
 		}
 	}
 
 	// Write problem response
-	if err := problem.Write(w, r); err != nil {
+	if err := problem.writeNegotiated(w, r, h.config.ProblemJSONContentType); err != nil {
 		// Fallback to plain text if writing fails
 		w.Header().Set("Content-Type", "text/plain")
 		w.WriteHeader(problem.Status)
