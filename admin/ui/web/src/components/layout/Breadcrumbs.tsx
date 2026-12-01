@@ -1,7 +1,8 @@
-import { useNavigate, useParams, useLocation } from '@tanstack/react-router';
-import { ChevronRight, Home, Database, Plus, Edit, Eye, Sparkles, Layers } from 'lucide-react';
-import { Button } from '../ui/button';
-import { cn } from '../../lib/utils';
+import * as React from "react";
+import { useNavigate, useParams, useLocation } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
+import { cn } from "../../lib/utils";
+import type { ModelListMetadata } from "../../api/types";
 
 export interface BreadcrumbItem {
   label: string;
@@ -13,7 +14,8 @@ export interface BreadcrumbItem {
 export interface BreadcrumbsProps {
   model?: string;
   modelLabel?: string;
-  mode?: 'list' | 'create' | 'edit' | 'detail';
+  models?: ModelListMetadata[];
+  mode?: "list" | "create" | "edit" | "detail";
   customItems?: BreadcrumbItem[];
   className?: string;
 }
@@ -21,6 +23,7 @@ export interface BreadcrumbsProps {
 export function Breadcrumbs({
   model: propModel,
   modelLabel: propModelLabel,
+  models,
   mode: propMode,
   customItems,
   className,
@@ -30,43 +33,34 @@ export function Breadcrumbs({
   const location = useLocation();
 
   const model = propModel || params?.model;
+  const matchedModel = model
+    ? models?.find((item) => item.name === model)
+    : undefined;
   const modelLabel =
     propModelLabel ||
+    matchedModel?.verbose_name_plural ||
     (model ? model.charAt(0).toUpperCase() + model.slice(1) : undefined);
 
-  const pathname = location?.pathname || '';
+  const pathname = location?.pathname || "";
 
-  const derivedMode: 'list' | 'create' | 'edit' | 'detail' = (() => {
+  const derivedMode: "list" | "create" | "edit" | "detail" = (() => {
     if (propMode) return propMode;
-    if (pathname.endsWith('/create') || pathname.endsWith('/new')) return 'create';
-    if (pathname.endsWith('/view')) return 'detail';
-    if (params?.id) return 'edit';
-    return 'list';
+    if (pathname.endsWith("/create") || pathname.endsWith("/new")) return "create";
+    if (pathname.endsWith("/view")) return "detail";
+    if (params?.id) return "edit";
+    return "list";
   })();
-
-  const getModeIcon = (m: string) => {
-    switch (m) {
-      case 'create':
-        return <Plus className="h-3.5 w-3.5" />;
-      case 'edit':
-        return <Edit className="h-3.5 w-3.5" />;
-      case 'detail':
-        return <Eye className="h-3.5 w-3.5" />;
-      default:
-        return <Database className="h-3.5 w-3.5" />;
-    }
-  };
 
   const getModeLabel = (m: string) => {
     switch (m) {
-      case 'create':
-        return 'Create';
-      case 'edit':
-        return 'Edit';
-      case 'detail':
-        return 'View';
+      case "create":
+        return "Create";
+      case "edit":
+        return "Edit";
+      case "detail":
+        return "View";
       default:
-        return '';
+        return "";
     }
   };
 
@@ -75,36 +69,31 @@ export function Breadcrumbs({
 
     const items: BreadcrumbItem[] = [
       {
-        label: 'Home',
-        path: '/',
-        icon: <Home className="h-3.5 w-3.5" />,
+        label: "Home",
+        path: "/",
       },
     ];
 
     if (model) {
-      const isList = derivedMode === 'list';
+      const isList = derivedMode === "list";
       items.push({
         label: modelLabel || model,
         path: isList ? undefined : `/${model}`,
-        icon: <Database className="h-3.5 w-3.5" />,
       });
 
       if (!isList) {
         items.push({
           label: getModeLabel(derivedMode),
-          icon: getModeIcon(derivedMode),
         });
       }
-    } else if (pathname === '/style-guide') {
-      items.push({
-        label: 'Design System',
-        icon: <Sparkles className="h-3.5 w-3.5" />,
-      });
-    } else if (pathname === '/form-playground') {
-      items.push({
-        label: 'Form Playground',
-        icon: <Layers className="h-3.5 w-3.5" />,
-      });
+    } else if (pathname === "/registry" || pathname.startsWith("/registry/")) {
+      items.push({ label: "Schema" });
+    } else if (pathname === "/activity" || pathname.startsWith("/activity/")) {
+      items.push({ label: "Activity" });
+    } else if (pathname === "/style-guide") {
+      items.push({ label: "Design System" });
+    } else if (pathname === "/form-playground") {
+      items.push({ label: "Form Playground" });
     }
 
     return items;
@@ -113,36 +102,50 @@ export function Breadcrumbs({
   const breadcrumbs = buildBreadcrumbs();
 
   return (
-    <nav aria-label="Breadcrumbs" className={cn("flex items-center gap-1 text-xs", className)}>
+    <nav
+      aria-label="Breadcrumbs"
+      className={cn(
+        "flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-body text-subtle-foreground",
+        className
+      )}
+    >
       {breadcrumbs.map((item, index) => {
         const isLast = index === breadcrumbs.length - 1;
 
         return (
-          <div key={index} className="flex items-center gap-1">
+          <div
+            key={`${item.label}-${index}`}
+            className="flex min-w-0 items-center gap-1.5"
+          >
             {index > 0 && (
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+              <ChevronRight
+                className="h-3.5 w-3.5 shrink-0 text-subtle-foreground"
+                aria-hidden
+              />
             )}
-            {isLast || !item.path ? (
-              <span className="flex items-center gap-1.5 font-semibold text-foreground">
+            {isLast || (!item.path && !item.action) ? (
+              <span
+                aria-current={isLast ? "page" : undefined}
+                className="flex min-w-0 items-center gap-1.5 truncate font-medium text-foreground"
+              >
                 {item.icon}
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
               </span>
             ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground font-normal"
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 rounded-sm px-1 py-0.5 text-subtle-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => {
                   if (item.action) {
                     item.action();
                   } else if (item.path) {
-                    navigate({ to: item.path });
+                    navigate({ to: item.path } as any);
                   }
                 }}
               >
                 {item.icon}
-                <span className="ml-1">{item.label}</span>
-              </Button>
+                <span>{item.label}</span>
+              </button>
             )}
           </div>
         );
@@ -156,11 +159,11 @@ export function useBreadcrumbs() {
   const navigate = useNavigate();
 
   const setBreadcrumb = (items: BreadcrumbItem[]) => {
-    console.log('Breadcrumbs set:', items);
+    console.log("Breadcrumbs set:", items);
   };
 
   const navigateTo = (path: string) => {
-    navigate({ to: path });
+    navigate({ to: path } as any);
   };
 
   return {

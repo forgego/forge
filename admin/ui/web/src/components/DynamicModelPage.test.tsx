@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import * as React from "react";
 import DynamicModelPage from "./DynamicModelPage";
 
 const useModelMetadataMock = vi.hoisted(() => vi.fn());
 const useParamsMock = vi.hoisted(() => vi.fn());
+const listMountSpy = vi.hoisted(() => vi.fn());
+const upsertMountSpy = vi.hoisted(() => vi.fn());
+const viewMountSpy = vi.hoisted(() => vi.fn());
 
 vi.mock("../api/hooks/adminHooks", () => ({
   useModelMetadata: useModelMetadataMock,
@@ -14,19 +18,35 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("../pages/ModelListPage", () => ({
-  default: () => <div>LIST_PAGE</div>,
+  default: () => {
+    React.useEffect(() => {
+      listMountSpy();
+    }, []);
+    return <div>LIST_PAGE</div>;
+  },
 }));
 
 vi.mock("../pages/ModelUpsertPage", () => ({
-  default: ({ mode }: { mode: string }) => <div>UPSERT_{mode}</div>,
+  default: ({ mode }: { mode: string }) => {
+    React.useEffect(() => {
+      upsertMountSpy(mode);
+    }, [mode]);
+    return <div>UPSERT_{mode}</div>;
+  },
 }));
 
 vi.mock("../pages/ModelViewPage", () => ({
-  default: () => <div>VIEW_PAGE</div>,
+  default: () => {
+    React.useEffect(() => {
+      viewMountSpy();
+    }, []);
+    return <div>VIEW_PAGE</div>;
+  },
 }));
 
 describe("DynamicModelPage", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     useParamsMock.mockReturnValue({ model: "products" });
     useModelMetadataMock.mockReturnValue({
       data: { name: "products" },
@@ -77,5 +97,31 @@ describe("DynamicModelPage", () => {
   it("renders detail mode with model view page", () => {
     render(<DynamicModelPage mode="detail" />);
     expect(screen.getByText("VIEW_PAGE")).toBeInTheDocument();
+  });
+
+  it("remounts list, edit, and view pages when model or id params change", () => {
+    useParamsMock.mockReturnValue({ model: "products" });
+    const { rerender } = render(<DynamicModelPage mode="list" />);
+    expect(listMountSpy).toHaveBeenCalledTimes(1);
+
+    useParamsMock.mockReturnValue({ model: "orders" });
+    rerender(<DynamicModelPage mode="list" />);
+    expect(listMountSpy).toHaveBeenCalledTimes(2);
+
+    useParamsMock.mockReturnValue({ model: "orders", id: "1" });
+    rerender(<DynamicModelPage mode="edit" />);
+    expect(upsertMountSpy).toHaveBeenCalledTimes(1);
+
+    useParamsMock.mockReturnValue({ model: "orders", id: "2" });
+    rerender(<DynamicModelPage mode="edit" />);
+    expect(upsertMountSpy).toHaveBeenCalledTimes(2);
+
+    useParamsMock.mockReturnValue({ model: "orders", id: "1" });
+    rerender(<DynamicModelPage mode="detail" />);
+    expect(viewMountSpy).toHaveBeenCalledTimes(1);
+
+    useParamsMock.mockReturnValue({ model: "orders", id: "2" });
+    rerender(<DynamicModelPage mode="detail" />);
+    expect(viewMountSpy).toHaveBeenCalledTimes(2);
   });
 });

@@ -174,6 +174,7 @@ func TestHandleMetaList_UsesModelCountFromListObjects(t *testing.T) {
 		metadata: &core.Metadata{
 			VerboseName:       "Product",
 			VerboseNamePlural: "Products",
+			Group:             "catalog",
 			Permissions:       core.PermissionMetadata{View: true},
 		},
 		listResponse: &core.PaginatedResponse{Count: 42},
@@ -194,6 +195,7 @@ func TestHandleMetaList_UsesModelCountFromListObjects(t *testing.T) {
 	require.Len(t, payload.Models, 1)
 	assert.Equal(t, int64(42), payload.Models[0].Count)
 	assert.Equal(t, "products", payload.Models[0].Name)
+	assert.Equal(t, "catalog", payload.Models[0].Group)
 }
 
 func TestHandleMetaList_FallsBackToZeroWhenListFails(t *testing.T) {
@@ -232,6 +234,7 @@ func TestHandleMetaList_ExtensionsExposure(t *testing.T) {
 		metadata: &core.Metadata{
 			VerboseName:       "Product",
 			VerboseNamePlural: "Products",
+			Group:             "catalog",
 			Permissions:       core.PermissionMetadata{View: true},
 		},
 	})
@@ -361,6 +364,60 @@ func TestHandleConfig_UsesEnvironmentVariable(t *testing.T) {
 	assert.Equal(t, "staging", payload["environment"])
 }
 
+func TestHandleConfig_SiteInfoAndFallback(t *testing.T) {
+	tests := []struct {
+		name            string
+		setSiteInfo     bool
+		title           string
+		version         string
+		expectedTitle   string
+		expectedVersion string
+	}{
+		{
+			name:            "default fallback without SetSiteInfo",
+			setSiteInfo:     false,
+			expectedTitle:   "Forge Admin",
+			expectedVersion: defaultAdminVersion(),
+		},
+		{
+			name:            "configured title and version",
+			setSiteInfo:     true,
+			title:           "Acme Portal",
+			version:         "2.4.1",
+			expectedTitle:   "Acme Portal",
+			expectedVersion: "2.4.1",
+		},
+		{
+			name:            "blank title and version fall back to defaults",
+			setSiteInfo:     true,
+			title:           "   ",
+			version:         "",
+			expectedTitle:   "Forge Admin",
+			expectedVersion: defaultAdminVersion(),
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			router := NewRouter(core.NewRegistry())
+			if tc.setSiteInfo {
+				router.SetSiteInfo(tc.title, tc.version)
+			}
+
+			req := httptest.NewRequest(http.MethodGet, "/api/config", nil)
+			rec := httptest.NewRecorder()
+			router.handleConfig(rec, req)
+			require.Equal(t, http.StatusOK, rec.Code)
+
+			var payload map[string]interface{}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &payload))
+			assert.Equal(t, tc.expectedTitle, payload["title"])
+			assert.Equal(t, tc.expectedVersion, payload["version"])
+			assert.NotEmpty(t, payload["version"])
+		})
+	}
+}
+
 func TestRegisterRoutes_RequiresAuthenticationForProtectedEndpoints(t *testing.T) {
 	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
 	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
@@ -372,6 +429,7 @@ func TestRegisterRoutes_RequiresAuthenticationForProtectedEndpoints(t *testing.T
 		metadata: &core.Metadata{
 			VerboseName:       "Product",
 			VerboseNamePlural: "Products",
+			Group:             "catalog",
 			Permissions:       core.PermissionMetadata{View: true},
 		},
 	})
@@ -413,6 +471,7 @@ func TestRegisterRoutes_RejectsInvalidOrMalformedTokens(t *testing.T) {
 		metadata: &core.Metadata{
 			VerboseName:       "Product",
 			VerboseNamePlural: "Products",
+			Group:             "catalog",
 			Permissions:       core.PermissionMetadata{View: true},
 		},
 	})

@@ -135,6 +135,20 @@ func TestSite_DatabaseStoresSharedBetweenInstances(t *testing.T) {
 			assert.Contains(t, fmt.Sprint(body), "add", "history written on A is listed on B")
 			assert.Contains(t, fmt.Sprint(body), "admin", "the admin user is recorded by name")
 
+			status, body = adminCall(t, a.URL, http.MethodPatch, "/api/store_notes/"+id, token, map[string]string{"title": "Updated"})
+			require.Equal(t, http.StatusOK, status, "%v", body)
+
+			status, body = adminCall(t, b.URL, http.MethodGet, "/api/activity", token, nil)
+			require.Equal(t, http.StatusOK, status, "%v", body)
+			assert.Equal(t, float64(2), body["count"])
+			results, ok := body["results"].([]any)
+			require.True(t, ok)
+			require.Len(t, results, 2)
+			latest := results[0].(map[string]any)
+			assert.Equal(t, "change", latest["action"])
+			assert.Contains(t, fmt.Sprint(latest["change_stats"]), `"old":"Shared"`)
+			assert.Contains(t, fmt.Sprint(latest["change_stats"]), `"new":"Updated"`)
+
 			status, _ = adminCall(t, a.URL, http.MethodPost, "/api/saved-views/store_notes/", token, map[string]any{"name": "Mine", "ordering": []string{"-id"}})
 			require.Equal(t, http.StatusCreated, status)
 			status, body = adminCall(t, b.URL, http.MethodGet, "/api/saved-views/store_notes/", token, nil)

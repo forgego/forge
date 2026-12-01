@@ -17,6 +17,8 @@ import type {
   AutocompleteResponse,
   MetadataResponse,
   HistoryResponse,
+  ActivityParams,
+  ActivityResponse,
   SavedView,
   SavedViewRequest,
 } from "../types";
@@ -36,6 +38,8 @@ export const adminKeys = {
     [...adminKeys.model(model), "history", id] as const,
   savedViews: (model: string) =>
     [...adminKeys.model(model), "saved-views"] as const,
+  activity: (params?: ActivityParams) =>
+    [...adminKeys.all, "activity", params] as const,
 };
 
 // Config hook
@@ -307,6 +311,18 @@ export function useGlobalSearch(
     queryKey: [...adminKeys.all, "search", request],
     queryFn: () => adminAPI.globalSearch(request),
     enabled: !!request.query && request.query.length > 0,
+    ...options,
+  });
+}
+
+// Global activity hook
+export function useActivity(
+  params?: ActivityParams,
+  options?: Omit<UseQueryOptions<ActivityResponse>, "queryKey" | "queryFn">
+) {
+  return useQuery({
+    queryKey: adminKeys.activity(params),
+    queryFn: () => adminAPI.getActivity(params),
     ...options,
   });
 }

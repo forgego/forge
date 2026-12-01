@@ -18,11 +18,14 @@ import type {
   ErrorResponse,
   MetadataResponse,
   HistoryResponse,
+  ActivityParams,
+  ActivityResponse,
   SavedView,
   SavedViewRequest,
 } from "./types";
 import { withAdminPrefix, stripAdminPrefix } from "../lib/admin-prefix";
 import { loadExtensions } from "../lib/extensions/loader";
+import { pathSegment } from "../lib/urlPath";
 
 export const ADMIN_CONTRACT_VERSION = 1;
 
@@ -98,7 +101,7 @@ export class AdminAPIClient {
   }
 
   async getModelMetadata(model: string): Promise<Metadata> {
-    const response = await this.client.get(`/meta/${model}`);
+    const response = await this.client.get(`/meta/${pathSegment(model)}`);
     const metadata = response.data as Metadata;
     if (
       metadata?.contract_version !== undefined &&
@@ -117,12 +120,14 @@ export class AdminAPIClient {
     model: string,
     params?: ListParams
   ): Promise<PaginatedResponse<T>> {
-    const response = await this.client.get(`/${model}`, { params });
+    const response = await this.client.get(`/${pathSegment(model)}`, { params });
     return response.data;
   }
 
   async getObject<T = any>(model: string, id: string | number): Promise<T> {
-    const response = await this.client.get(`/${model}/${id}`);
+    const response = await this.client.get(
+      `/${pathSegment(model)}/${pathSegment(id)}`
+    );
     return response.data;
   }
 
@@ -130,12 +135,19 @@ export class AdminAPIClient {
     model: string,
     id: string | number
   ): Promise<HistoryResponse> {
-    const response = await this.client.get(`/${model}/${id}/history`);
+    const response = await this.client.get(
+      `/${pathSegment(model)}/${pathSegment(id)}/history`
+    );
+    return response.data;
+  }
+
+  async getActivity(params?: ActivityParams): Promise<ActivityResponse> {
+    const response = await this.client.get("/activity", { params });
     return response.data;
   }
 
   async createObject<T = any>(model: string, data: ModelFormData): Promise<T> {
-    const response = await this.client.post(`/${model}`, data);
+    const response = await this.client.post(`/${pathSegment(model)}`, data);
     return response.data;
   }
 
@@ -144,7 +156,10 @@ export class AdminAPIClient {
     id: string | number,
     data: Partial<ModelFormData>
   ): Promise<T> {
-    const response = await this.client.patch(`/${model}/${id}`, data);
+    const response = await this.client.patch(
+      `/${pathSegment(model)}/${pathSegment(id)}`,
+      data
+    );
     return response.data;
   }
 
@@ -153,12 +168,15 @@ export class AdminAPIClient {
     id: string | number,
     data: ModelFormData
   ): Promise<T> {
-    const response = await this.client.put(`/${model}/${id}`, data);
+    const response = await this.client.put(
+      `/${pathSegment(model)}/${pathSegment(id)}`,
+      data
+    );
     return response.data;
   }
 
   async deleteObject(model: string, id: string | number): Promise<void> {
-    await this.client.delete(`/${model}/${id}`);
+    await this.client.delete(`/${pathSegment(model)}/${pathSegment(id)}`);
   }
 
   // Auth
@@ -181,7 +199,10 @@ export class AdminAPIClient {
     model: string,
     data: ModelFormData[]
   ): Promise<BulkCreateResponse<T>> {
-    const response = await this.client.post(`/${model}/bulk-create`, data);
+    const response = await this.client.post(
+      `/${pathSegment(model)}/bulk-create`,
+      data
+    );
     return response.data;
   }
 
@@ -190,10 +211,13 @@ export class AdminAPIClient {
     ids: (string | number)[],
     data: Partial<ModelFormData>
   ): Promise<BulkUpdateResponse<T>> {
-    const response = await this.client.post(`/${model}/bulk-update`, {
-      ids,
-      data,
-    });
+    const response = await this.client.post(
+      `/${pathSegment(model)}/bulk-update`,
+      {
+        ids,
+        data,
+      }
+    );
     return response.data;
   }
 
@@ -204,9 +228,12 @@ export class AdminAPIClient {
     model: string,
     ids: (string | number)[]
   ): Promise<BulkDeleteResponse> {
-    const response = await this.client.delete(`/${model}/bulk-delete`, {
-      data: { ids },
-    });
+    const response = await this.client.delete(
+      `/${pathSegment(model)}/bulk-delete`,
+      {
+        data: { ids },
+      }
+    );
     if (response.status === 204 || response.data == null || response.data === "") {
       return { deleted: ids.length };
     }
@@ -220,7 +247,7 @@ export class AdminAPIClient {
     request: BulkActionRequest
   ): Promise<BulkActionResponse> {
     const response = await this.client.post(
-      `/${model}/action/${action}`,
+      `/${pathSegment(model)}/action/${pathSegment(action)}`,
       request
     );
     return response.data;
@@ -240,9 +267,12 @@ export class AdminAPIClient {
     query: string,
     limit: number = 10
   ): Promise<AutocompleteResponse> {
-    const response = await this.client.get(`/${model}/autocomplete`, {
-      params: { field, q: query, limit },
-    });
+    const response = await this.client.get(
+      `/${pathSegment(model)}/autocomplete`,
+      {
+        params: { field, q: query, limit },
+      }
+    );
     return response.data;
   }
 
@@ -297,7 +327,7 @@ export class AdminAPIClient {
     }
 
     const query = searchParams.toString();
-    return `${this.baseURL}/${model}/export${query ? `?${query}` : ""}`;
+    return `${this.baseURL}/${pathSegment(model)}/export${query ? `?${query}` : ""}`;
   }
 
   // Download an export as a file. Uses an authenticated fetch (blob)
@@ -334,7 +364,9 @@ export class AdminAPIClient {
 
   // Saved views
   async listSavedViews(model: string): Promise<{ views: SavedView[] }> {
-    const response = await this.client.get(`/saved-views/${model}`);
+    const response = await this.client.get(
+      `/saved-views/${pathSegment(model)}`
+    );
     return response.data;
   }
 
@@ -342,17 +374,22 @@ export class AdminAPIClient {
     model: string,
     request: SavedViewRequest
   ): Promise<SavedView> {
-    const response = await this.client.post(`/saved-views/${model}`, request);
+    const response = await this.client.post(
+      `/saved-views/${pathSegment(model)}`,
+      request
+    );
     return response.data;
   }
 
   async deleteSavedView(model: string, id: string): Promise<void> {
-    await this.client.delete(`/saved-views/${model}/${id}`);
+    await this.client.delete(
+      `/saved-views/${pathSegment(model)}/${pathSegment(id)}`
+    );
   }
 
   // Helper to construct URLs
   getObjectURL(model: string, id: string | number): string {
-    return `${this.baseURL}/${model}/${id}`;
+    return `${this.baseURL}/${pathSegment(model)}/${pathSegment(id)}`;
   }
 }
 

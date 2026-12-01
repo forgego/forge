@@ -1,42 +1,37 @@
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Button } from "../ui/button";
+import { useThemeStore } from "../../store/themeStore";
+import { cn } from "../../lib/utils";
 
-export function ThemeToggle() {
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof window !== "undefined") {
-      return (localStorage.getItem("theme") as "light" | "dark") || "light";
-    }
-    return "light";
-  });
+export interface ThemeToggleProps {
+  className?: string;
+}
 
-  useEffect(() => {
-    const root = window.document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-    localStorage.setItem("theme", theme);
-  }, [theme]);
+export function ThemeToggle({ className }: ThemeToggleProps) {
+  const { resolvedTheme, setTheme } = useThemeStore();
+  const isDark = resolvedTheme === "dark";
 
   const toggleTheme = () => {
-    setTheme(theme === "light" ? "dark" : "light");
+    setTheme(isDark ? "light" : "dark");
   };
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
+    <button
+      type="button"
+      data-testid="theme-toggle"
       onClick={toggleTheme}
-      className="rounded-full w-9 h-9"
+      aria-label="Toggle theme"
+      title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      className={cn(
+        "grid h-8 w-8 place-items-center rounded-sm text-muted-foreground transition-colors duration-fast hover:bg-surface-sunken hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        className
+      )}
     >
-      {theme === "light" ? (
-        <Moon className="h-4 w-4 transition-all" />
+      {isDark ? (
+        <Sun className="h-4 w-4" aria-hidden />
       ) : (
-        <Sun className="h-4 w-4 transition-all text-warning" />
+        <Moon className="h-4 w-4" aria-hidden />
       )}
       <span className="sr-only">Toggle theme</span>
-    </Button>
+    </button>
   );
 }

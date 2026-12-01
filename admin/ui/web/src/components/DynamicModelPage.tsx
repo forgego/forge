@@ -9,8 +9,11 @@ interface DynamicModelPageProps {
 }
 
 export default function DynamicModelPage({ mode }: DynamicModelPageProps) {
-  const { model } = useParams({ strict: false }) as any;
-  const { data: metadata, isLoading, error } = useModelMetadata(model);
+  const { model, id } = useParams({ strict: false }) as {
+    model?: string;
+    id?: string;
+  };
+  const { data: metadata, isLoading, error } = useModelMetadata(model as string);
 
   if (isLoading) {
     return (
@@ -29,14 +32,19 @@ export default function DynamicModelPage({ mode }: DynamicModelPageProps) {
   }
 
   // Layout logic based on metadata (could be used for more complex switching)
-  
+
   if (mode === 'list') {
-    return <ModelListPage />;
-  }
-  
-  if (mode === 'create' || mode === 'edit') {
-    return <ModelUpsertPage mode={mode as any} />;
+    return <ModelListPage key={model} />;
   }
 
-  return <ModelViewPage />;
+  if (mode === 'create' || mode === 'edit') {
+    return (
+      <ModelUpsertPage
+        key={mode === 'edit' ? `${model}-${id ?? ''}` : model}
+        mode={mode as any}
+      />
+    );
+  }
+
+  return <ModelViewPage key={`${model}-${id ?? ''}`} />;
 }

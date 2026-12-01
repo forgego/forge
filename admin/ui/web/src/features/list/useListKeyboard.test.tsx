@@ -1,0 +1,156 @@
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { useListKeyboard } from "./useListKeyboard";
+
+interface Row {
+  id: number;
+  name: string;
+}
+
+const ROWS: Row[] = [
+  { id: 10, name: "First" },
+  { id: 20, name: "Second" },
+  { id: 30, name: "Third" },
+];
+
+function Harness({
+  initialOpenId = null,
+  initialSelected = [],
+  onOpen = vi.fn(),
+  onCloseInspector = vi.fn(),
+  onToggleSelect = vi.fn(),
+  onClearSelection = vi.fn(),
+  onFocusSearch = vi.fn(),
+}: {
+  initialOpenId?: string | null;
+  initialSelected?: (string | number)[];
+  onOpen?: (id: string | number, idx: number) => void;
+  onCloseInspector?: () => void;
+  onToggleSelect?: (id: string | number) => void;
+  onClearSelection?: () => void;
+  onFocusSearch?: () => void;
+}) {
+  const [focusedIndex, setFocusedIndex] = useState(-1);
+  useListKeyboard({
+    rows: ROWS,
+    openId: initialOpenId,
+    selectedIds: initialSelected,
+    focusedIndex,
+    setFocusedIndex,
+    onOpen,
+    onCloseInspector,
+    onToggleSelect,
+    onClearSelection,
+    onFocusSearch,
+  });
+  return (
+    <div>
+      <input data-testid="text-input" />
+      <textarea data-testid="textarea-input" />
+      <output data-testid="focused-index">{focusedIndex}</output>
+    </div>
+  );
+}
+
+describe("useListKeyboard", () => {
+  it("moves row focus with j and k within bounds", () => {
+    render(<Harness />);
+    expect(screen.getByTestId("focused-index")).toHaveTextContent("-1");
+
+    fireEvent.keyDown(document.body, { key: "j" });
+    expect(screen.getByTestId("focused-index")).toHaveTextContent("0");
+
+    fireEvent.keyDown(document.body, { key: "j" });
+    expect(screen.getByTestId("focused-index")).toHaveTextContent("1");
+
+    fireEvent.keyDown(document.body, { key: "j" });
+    expect(screen.getByTestId("focused-index")).toHaveTextContent("2");
+
+    fireEvent.keyDown(document.body, { key: "j" });
+    expect(screen.getByTestId("focused-index")).toHaveTextContent("2");
+
+    fireEvent.keyDown(document.body, { key: "k" });
+    expect(screen.getByTestId("focused-index")).toHaveTextContent("1");
+
+    fireEvent.keyDown(document.body, { key: "k" });
+    expect(screen.getByTestId("focused-index")).toHaveTextContent("0");
+
+    fireEvent.keyDown(document.body, { key: "k" });
+    expect(screen.getByTestId("focused-index")).toHaveTextContent("0");
+  });
+
+  it("toggles selection with x and opens inspector with Enter on focused row", () => {
+    const onToggleSelect = vi.fn();
+    const onOpen = vi.fn();
+    render(<Harness onToggleSelect={onToggleSelect} onOpen={onOpen} />);
+
+    fireEvent.keyDown(document.body, { key: "j" });
+    fireEvent.keyDown(document.body, { key: "j" });
+    fireEvent.keyDown(document.body, { key: "x" });
+    expect(onToggleSelect).toHaveBeenCalledWith(20);
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(onOpen).toHaveBeenCalledWith(20, 1);
+  });
+
+  it("closes inspector first on Esc, otherwise clears selection", () => {
+    const onCloseInspector = vi.fn();
+    const onClearSelection = vi.fn();
+    const { rerender } = render(
+      <Harness
+        initialOpenId="10"
+        initialSelected={[10, 20]}
+        onCloseInspector={onCloseInspector}
+        onClearSelection={onClearSelection}
+      />
+    );
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onCloseInspector).toHaveBeenCalledOnce();
+    expect(onClearSelection).not.toHaveBeenCalled();
+
+    rerender(
+      <Harness
+        initialOpenId={null}
+        initialSelected={[10, 20]}
+        onCloseInspector={onCloseInspector}
+        onClearSelection={onClearSelection}
+      />
+    );
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClearSelection).toHaveBeenCalledOnce();
+  });
+
+  it("focuses search on / and ignores j/k/x/Enter// when target is an input or textarea", () => {
+    const onFocusSearch = vi.fn();
+    const onToggleSelect = vi.fn();
+    const onOpen = vi.fn();
+    render(
+      <Harness
+        onFocusSearch={onFocusSearch}
+        onToggleSelect={onToggleSelect}
+        onOpen={onOpen}
+      />
+    );
+
+    const input = screen.getByTestId("text-input");
+    const textarea = screen.getByTestId("textarea-input");
+
+    fireEvent.keyDown(input, { key: "j" });
+    fireEvent.keyDown(input, { key: "x" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "/" });
+    fireEvent.keyDown(textarea, { key: "j" });
+    fireEvent.keyDown(textarea, { key: "/" });
+
+    expect(screen.getByTestId("focused-index")).toHaveTextContent("-1");
+    expect(onToggleSelect).not.toHaveBeenCalled();
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(onFocusSearch).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(onFocusSearch).toHaveBeenCalledOnce();
+  });
+});

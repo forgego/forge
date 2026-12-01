@@ -5,7 +5,7 @@ export type Theme = "light" | "dark" | "system"
 
 export const DEFAULT_THEME = {
   theme: "system" as Theme,
-  primary: "iris",
+  primary: "ember",
   radius: 0.625,
 }
 

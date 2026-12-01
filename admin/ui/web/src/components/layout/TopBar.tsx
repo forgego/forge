@@ -1,15 +1,28 @@
-import { Button } from "../ui/button";
-import { Menu, ChevronRight, Keyboard } from "lucide-react";
+import { Keyboard, LogOut, Menu } from "lucide-react";
+import { Breadcrumbs, type BreadcrumbItem } from "./Breadcrumbs";
 import { GlobalSearch } from "./GlobalSearch";
+import { ThemeToggle } from "./ThemeToggle";
+import { DensityToggle } from "./DensityToggle";
 import { ThemeCustomizer } from "../../features/theme/ThemeCustomizer";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
+import type { ModelListMetadata } from "../../api/types";
 
 export interface TopBarProps {
-  models: any[];
+  models: ModelListMetadata[];
   userName: string;
   userRole: string;
   userInitials: string;
   onOpenMobileNav: () => void;
   onShowHelp: () => void;
+  onLogout: () => void;
+  logoutPending?: boolean;
   showPluginHeader: boolean;
   pluginLabel?: string;
   entryLabel?: string;
@@ -22,76 +35,98 @@ export function TopBar({
   userInitials,
   onOpenMobileNav,
   onShowHelp,
+  onLogout,
+  logoutPending = false,
   showPluginHeader,
   pluginLabel,
   entryLabel,
 }: TopBarProps) {
+  const pluginBreadcrumbs: BreadcrumbItem[] | undefined =
+    showPluginHeader && pluginLabel
+      ? [
+          { label: "Home", path: "/" },
+          { label: pluginLabel },
+          ...(entryLabel ? [{ label: entryLabel }] : []),
+        ]
+      : undefined;
+
   return (
-        <header className="h-16 border-b border-border/50 flex items-center px-4 sm:px-6 bg-card/80 backdrop-blur-md sticky top-0 z-30 shrink-0 gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden text-muted-foreground shrink-0"
-            onClick={onOpenMobileNav}
-            aria-label="Open navigation"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
+    <header className="sticky top-0 z-20 flex h-[52px] shrink-0 items-center gap-3 border-b border-border bg-background px-3 sm:px-5">
+      <button
+        type="button"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors duration-fast hover:bg-surface-sunken hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+        onClick={onOpenMobileNav}
+        aria-label="Open navigation"
+      >
+        <Menu className="h-4 w-4" aria-hidden />
+      </button>
 
-          <div className="min-w-0 flex-1 max-w-md">
-            <GlobalSearch models={models} />
-          </div>
+      <div className="min-w-0 flex-1">
+        <Breadcrumbs models={models} customItems={pluginBreadcrumbs} />
+      </div>
 
-          {showPluginHeader && (
-            <nav
-              aria-label="Breadcrumb"
-              className="hidden xl:flex items-center gap-1.5 text-xs text-muted-foreground min-w-0"
+      <div className="flex shrink-0 items-center gap-1.5">
+        <GlobalSearch
+          models={models}
+          onLogout={onLogout}
+          triggerLabel="Search or jump to…"
+        />
+
+        <DensityToggle />
+        <ThemeToggle />
+        <div className="flex items-center [&>[data-testid='theme-settings-trigger']]:h-8 [&>[data-testid='theme-settings-trigger']]:w-8 [&>[data-testid='theme-settings-trigger']]:rounded-sm">
+          <ThemeCustomizer />
+        </div>
+
+        <div className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              data-testid="user-menu-trigger"
+              aria-label="User menu"
+              className="flex h-8 items-center gap-2 rounded-sm px-1.5 text-body text-foreground transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="font-semibold uppercase tracking-wider">Plugin</span>
-              <ChevronRight className="h-3 w-3 shrink-0" aria-hidden />
-              <span className="text-foreground text-sm font-medium truncate">
-                {pluginLabel}
+              <span
+                aria-hidden
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary-soft text-meta font-semibold text-primary-ink"
+              >
+                {userInitials}
               </span>
-              {entryLabel && (
-                <>
-                  <ChevronRight className="h-3 w-3 shrink-0" aria-hidden />
-                  <span className="text-sm truncate">{entryLabel}</span>
-                </>
-              )}
-            </nav>
-          )}
-
-          <div className="ml-auto flex items-center gap-1 sm:gap-2 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-muted-foreground hover:text-foreground"
-              onClick={onShowHelp}
-              title="Keyboard Shortcuts (?)"
-              aria-label="Keyboard Shortcuts"
-            >
-              <Keyboard className="h-4 w-4" />
-            </Button>
-            <ThemeCustomizer />
-            <div className="h-6 w-[1px] bg-border mx-1 sm:mx-2" aria-hidden />
-            <div className="flex items-center gap-3 pl-1 sm:pl-2">
-              <div className="text-right hidden md:block">
-                <p className="text-sm font-semibold leading-none text-foreground">
+              <span className="hidden max-w-[120px] truncate font-medium md:inline">
+                {userName}
+              </span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52 bg-surface-3 shadow-overlay">
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-0.5">
+                <p className="text-body font-medium leading-none text-foreground">
                   {userName}
                 </p>
-                <p className="text-micro text-muted-foreground mt-1 uppercase font-bold tracking-wider">
+                <p className="text-meta leading-none text-subtle-foreground">
                   {userRole}
                 </p>
               </div>
-              <div
-                className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold"
-                title={`${userName} (${userRole})`}
-                aria-hidden
-              >
-                {userInitials}
-              </div>
-            </div>
-          </div>
-        </header>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onShowHelp} className="cursor-pointer gap-2 text-body">
+              <Keyboard className="h-4 w-4 text-subtle-foreground" aria-hidden />
+              <span>Keyboard shortcuts</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={onLogout}
+              disabled={logoutPending}
+              className="cursor-pointer gap-2 text-body text-danger focus:text-danger"
+            >
+              <LogOut className="h-4 w-4" aria-hidden />
+              <span>Log out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
   );
 }

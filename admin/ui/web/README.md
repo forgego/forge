@@ -15,6 +15,16 @@ npm test         # vitest (run once: vitest run)
 npm run lint     # eslint, must be error-free
 ```
 
+## Structure
+
+- `src/components/layout/` — app shell (sidebar, top bar, breadcrumbs, command palette, density and theme toggles).
+- `src/features/dashboard/` — KPI tiles, recent activity panel, models panel, and SDUI widgets.
+- `src/features/list/` — view tabs, filter chips, keyboard navigation, record inspector, and floating bulk bar.
+- `src/features/record/` — record form sections, outline, sticky save bar, JSON view, and history dialog.
+- `src/features/activity/` — day-grouped audit activity feed and model filter.
+- `src/features/schema/` — schema explorer panels (fields, relations, fieldsets, permissions, actions, endpoints).
+- `src/features/theme/` — theme customizer and preset controls.
+
 ## Conventions
 
 - shadcn-style primitives live in `src/components/ui/`.
