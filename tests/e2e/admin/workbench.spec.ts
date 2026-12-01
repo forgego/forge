@@ -21,7 +21,7 @@ test.describe('workbench shell', () => {
 
     await page.keyboard.press('ControlOrMeta+k');
     await expect(dialog).toBeVisible();
-    const recentGroup = dialog.locator('[cmdk-group]').filter({ hasText: 'Recent' });
+    const recentGroup = dialog.locator('[cmdk-group][data-value="Recent"]');
     await expect(recentGroup).toBeVisible();
     await expect(recentGroup).toContainText('Categories');
   });
