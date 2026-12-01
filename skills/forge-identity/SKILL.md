@@ -20,13 +20,23 @@ Scaffold auth into a project:
 forge auth
 ```
 
-Or wire `identity.SetupIdentitySystem` programmatically:
+Or wire `identity.SetupIdentitySystem` programmatically (after creating the
+identity tables via `forge migrate identity` or `identity.Migrate`):
 
 ```go
+if err := identity.Migrate(ctx, database); err != nil {
+	return err
+}
 idSys, err := identity.SetupIdentitySystem(database, nil)
 if err != nil {
 	return err
 }
+```
+
+Apply built-in identity tables from the CLI (tracked in `forge_identity_migrations`):
+
+```bash
+forge migrate identity
 ```
 
 Password hashing & verification (`identity/password.go`):
@@ -37,6 +47,8 @@ ok := identity.VerifyPassword("s3cr3t-password", hashed)
 ```
 
 ## Hard Guardrails
+
+- **Identity tables are opt-in**: `identity.SetupIdentitySystem` requires 9 tables (`users`, `user_sessions`, `permissions`, `groups`, `user_permissions`, `user_groups`, `group_permissions`, `email_verification_tokens`, `password_reset_tokens`), tracked in `forge_identity_migrations`. Run `forge migrate identity` or `identity.Migrate(ctx, database)` to create them. `forge migrate up` intentionally skips them because `forge auth` projects use their own generated `users` model and table instead.
 
 - **No OAuth/OIDC, social login, or field-level permissions**: Only password/token/session auth and user/group/model permissions are implemented (`docs-site/docs/status.md`).
 - **No custom user model**: `identity/repository/user.go` uses `identity/models.User`.

@@ -25,6 +25,7 @@ func NewMigrateGroup() *MigrateGroup {
 			NewFakeCommand(),
 			NewRecoverCommand(),
 			NewBaselineCommand(),
+			NewIdentityCommand(),
 		},
 	}
 }
