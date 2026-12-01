@@ -300,8 +300,8 @@ Request IDs, error handling, logging, sessions and CSRF are installed by `server
 - Health check path, metrics endpoint, static files
 
 ### Security Config
-- Secret key, session secret and CSRF secret (required in production)
-- CSRF-exempt paths
+- Application and session secrets (required in production)
+- CSRF trusted origins and exempt paths
 
 ### Logging Config
 - Log level and output format

@@ -21,7 +21,7 @@ Forge loads configuration via Viper (`config.NewConfig()`, `config.LoadSettings(
 | `app` | [App Settings](/docs/config/app/) | Name, environment, version, debug flag |
 | `server` | [Server Settings](/docs/config/server/) | Host, port, timeouts, health/metrics, trusted proxies, framework stores |
 | `database` | [Database Settings](/docs/config/database/) | Driver, connection details, SSL mode, pool limits |
-| `security` | [Security Settings](/docs/config/security/) | Secret key, CSRF secret, session secret, CSRF exemptions |
+| `security` | [Security Settings](/docs/config/security/) | Application and session secrets, CSRF trusted origins and exemptions |
 | `logging` | [Logging Settings](/docs/config/logging/) | Level, format, console/file outputs |
 | `errors` | [Error Settings](/docs/config/errors/) | Problem details, request ID, sanitization, idempotency |
 | `admin` | [Admin Configuration](/docs/admin/config/) | Admin mount path, title, enabled flag |
@@ -47,4 +47,4 @@ database:
   sslmode: disable
 ```
 
-Never commit secrets to `config.yaml`; supply `FORGE_SECURITY_SECRET_KEY`, `FORGE_SECURITY_CSRF_SECRET_KEY`, `FORGE_SECURITY_SESSION_SECRET`, and `FORGE_DATABASE_PASSWORD` via environment variables.
+Never commit secrets to `config.yaml`; supply `FORGE_SECURITY_SECRET_KEY`, `FORGE_SECURITY_SESSION_SECRET`, and `FORGE_DATABASE_PASSWORD` via environment variables.

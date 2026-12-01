@@ -45,8 +45,8 @@ if err := srv.StartWithGracefulShutdown(); err != nil {
 ## Hard Guardrails
 
 - **CORS, SecureHeaders, and Rate Limiting are opt-in**: `server.NewServer` does NOT install them automatically (`server/docs_reference_contract_test.go`); add them explicitly via `Router.Use(...)`.
-- **Sessions & CSRF are secret-gated**: `SessionManager` is installed only when `security.session_secret` is non-empty; CSRF middleware is installed only when `security.csrf_secret_key` is non-empty.
-- **Production secret validation is fail-closed**: When `app.env == "production"`, `secret_key`, `csrf_secret_key`, and `session_secret` must all be set, >= 32 characters, and distinct.
+- **Sessions and CSRF**: `SessionManager` is installed when `security.session_secret` is non-empty. CSRF protection is installed by default and honors `security.csrf_trusted_origins` and `security.csrf_exempt_paths`.
+- **Production secret validation is fail-closed**: When `app.env == "production"`, `secret_key` and `session_secret` must both be set, >= 32 characters, and distinct.
 - **Framework stores always live in the database**: Pass `server.WithDatabase(database)` to `server.NewServer` and call `adminSite.UseDatabaseStores(ctx)` (and apply framework store migrations via `forge migrate up`). There is no `server.stores` setting or memory store mode.
 - **`log` remote output returns `NotImplemented`**: Only `console` and `file` outputs are supported; YAML config does not configure log sampling (use `log.NewBuilder().Sampling(...)` in Go).
 

@@ -51,7 +51,6 @@ func TestProjectTemplateSecurity(t *testing.T) {
 		"FORGE_APP_ENV=production",
 		"FORGE_APP_DEBUG=false",
 		"FORGE_SECURITY_SECRET_KEY=",
-		"FORGE_SECURITY_CSRF_SECRET_KEY=",
 		"FORGE_SECURITY_SESSION_SECRET=",
 	)
 	output, err := cmd.CombinedOutput()
@@ -83,7 +82,7 @@ func readGeneratedSecrets(t *testing.T, path string) []string {
 			secrets = append(secrets, value)
 		}
 	}
-	require.Len(t, secrets, 3)
+	require.Equal(t, 2, len(secrets), "expected application and session secrets")
 	return secrets
 }
 

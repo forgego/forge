@@ -111,7 +111,7 @@ Strict-Transport-Security: max-age=31536000
 - Secure session cookies (HttpOnly, Secure, SameSite)
 - Session timeout
 - Session regeneration on authentication
-- CSRF token validation
+- Cross-origin request checks for CSRF protection
 
 ### Filter Security
 
@@ -121,7 +121,7 @@ Strict-Transport-Security: max-age=31536000
 
 ### Middleware Order
 
-`server.NewServer` installs: `RequestID` → `ErrorHandler` (if logger) → `log.Middleware` (if logger) → `RequestSizeLimit` (if configured) → `Session` (if `session_secret` set) → `CSRF` (if `csrf_secret_key` set). Opt-in middleware (`CORS`, `SecureHeaders`, `RateLimit`, auth) is added via `Router.Use`.
+`server.NewServer` installs: `RequestID` → `ErrorHandler` (if logger) → `log.Middleware` (if logger) → `RequestSizeLimit` (if configured) → `Session` (if `session_secret` set) → `CSRF`. Opt-in middleware (`CORS`, `SecureHeaders`, `RateLimit`, auth) is added via `Router.Use`.
 
 ## Security Best Practices
 

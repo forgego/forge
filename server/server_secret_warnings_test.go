@@ -32,7 +32,7 @@ func TestEphemeralSecretWarningsOnlyOnServerStart(t *testing.T) {
 	logged := captureStdLog(t)
 
 	cfg := config.NewConfig()
-	require.Len(t, cfg.GeneratedSecrets(), 3)
+	require.Len(t, cfg.GeneratedSecrets(), 2)
 	assert.NotContains(t, logged.String(), "ephemeral", "loading the config must not warn")
 
 	srv, err := NewServer(cfg, &config.Settings{
@@ -45,7 +45,7 @@ func TestEphemeralSecretWarningsOnlyOnServerStart(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	require.NoError(t, srv.serveUntil(ctx, nil))
-	for _, key := range []string{"security.secret_key", "security.csrf_secret_key", "security.session_secret"} {
+	for _, key := range []string{"security.secret_key", "security.session_secret"} {
 		assert.Contains(t, logged.String(), key+" is not configured; using a generated ephemeral value")
 	}
 }

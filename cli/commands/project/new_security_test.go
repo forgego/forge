@@ -41,7 +41,7 @@ func requireStrongSecret(t *testing.T, key, value string) {
 }
 
 func TestCreateConfigFileGeneratesIndependentSecretsPerProject(t *testing.T) {
-	keys := []string{"FORGE_SECURITY_SECRET_KEY", "FORGE_SECURITY_SESSION_SECRET", "FORGE_SECURITY_CSRF_SECRET_KEY"}
+	keys := []string{"FORGE_SECURITY_SECRET_KEY", "FORGE_SECURITY_SESSION_SECRET"}
 	valuesByProject := make([]map[string]string, 0, 2)
 
 	for i := 0; i < 2; i++ {
@@ -54,8 +54,6 @@ func TestCreateConfigFileGeneratesIndependentSecretsPerProject(t *testing.T) {
 			requireStrongSecret(t, key, values[key])
 		}
 		require.NotEqual(t, values[keys[0]], values[keys[1]])
-		require.NotEqual(t, values[keys[0]], values[keys[2]])
-		require.NotEqual(t, values[keys[1]], values[keys[2]])
 		valuesByProject = append(valuesByProject, values)
 	}
 
@@ -73,7 +71,6 @@ func TestCreateConfigFileKeepsSecretsOutOfCommittedConfig(t *testing.T) {
 	generated := []string{
 		envValues["FORGE_SECURITY_SECRET_KEY"],
 		envValues["FORGE_SECURITY_SESSION_SECRET"],
-		envValues["FORGE_SECURITY_CSRF_SECRET_KEY"],
 	}
 	for _, value := range generated {
 		requireStrongSecret(t, "generated", value)
@@ -88,13 +85,12 @@ func TestCreateConfigFileKeepsSecretsOutOfCommittedConfig(t *testing.T) {
 	// The committed config references the secrets through the environment.
 	require.Contains(t, configContent, "FORGE_SECURITY_SECRET_KEY")
 	require.Contains(t, configContent, "FORGE_SECURITY_SESSION_SECRET")
-	require.Contains(t, configContent, "FORGE_SECURITY_CSRF_SECRET_KEY")
 
 	// The committed config parses and carries no secret values.
 	cfg := viper.New()
 	cfg.SetConfigFile(filepath.Join(projectPath, "config", "config.yaml"))
 	require.NoError(t, cfg.ReadInConfig())
-	for _, key := range []string{"security.secret_key", "security.session_secret", "security.csrf_secret_key"} {
+	for _, key := range []string{"security.secret_key", "security.session_secret"} {
 		require.Empty(t, cfg.GetString(key), "committed config must not define %s", key)
 	}
 

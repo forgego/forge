@@ -30,7 +30,7 @@ func TestMetricsHandlerReportsParseableUptime(t *testing.T) {
 	}
 }
 
-// Production sessions and CSRF cookies have Secure set.
+// Production session cookies have Secure set.
 func TestProductionEnablesSecureCookies(t *testing.T) {
 	settings := productionSettingsWith(secureTestSecurity())
 	settings.Server.HealthCheckPath = "/health"

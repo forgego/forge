@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/forgego/forge/config"
@@ -25,35 +26,31 @@ func TestDefaultMiddlewareReference_A239(t *testing.T) {
 	srv.Handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/deadline", nil))
 }
 
-func TestCSRFSecretControlsMiddleware_A255(t *testing.T) {
-	for _, tc := range []struct {
-		name, secret string
-		want         int
-	}{
-		{"no secret", "", http.StatusNoContent},
-		{"secret", "a-csrf-secret-of-at-least-32-bytes", http.StatusForbidden},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			srv, err := NewServer(config.NewConfig(), &config.Settings{Security: config.SecuritySettings{CSRFSecretKey: tc.secret}}, nil, WithDatabase(storestest.OpenMemory(t)))
-			if err != nil {
-				t.Fatal(err)
-			}
-			srv.RegisterRoutes(func(r *Router) {
-				r.Post("/write", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-			})
-			rec := httptest.NewRecorder()
-			srv.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/write", nil))
-			if rec.Code != tc.want {
-				t.Fatalf("status = %d, want %d", rec.Code, tc.want)
-			}
-		})
+func TestCSRFIsEnabledByDefault(t *testing.T) {
+	srv := documentedServer(t, &config.Settings{})
+	srv.RegisterRoutes(func(r *Router) {
+		r.Post("/write", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	})
+	req := httptest.NewRequest(http.MethodPost, "https://example.com/write", nil)
+	req.Header.Set("Origin", "https://other.example.com")
+	rec := httptest.NewRecorder()
+	srv.Handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusForbidden)
+	}
+}
+
+func TestCSRFRejectsInvalidTrustedOriginAtStartup(t *testing.T) {
+	settings := &config.Settings{Security: config.SecuritySettings{CSRFTrustedOrigins: []string{"https://example.com/path"}}}
+	_, err := NewServer(config.NewConfig(), settings, nil)
+	if err == nil || !strings.Contains(err.Error(), "security.csrf_trusted_origins") {
+		t.Fatalf("NewServer error = %v, want invalid CSRF origin", err)
 	}
 }
 
 func TestProductionSecretValidationReference_A257(t *testing.T) {
 	valid := config.SecuritySettings{
 		SecretKey:     "unique-production-app-secret-12345678",
-		CSRFSecretKey: "unique-production-csrf-secret-1234567",
 		SessionSecret: "unique-production-session-secret-1234",
 	}
 	for _, tc := range []struct {
@@ -62,10 +59,9 @@ func TestProductionSecretValidationReference_A257(t *testing.T) {
 		wantError bool
 	}{
 		{"distinct keys", valid, false},
-		{"short app key", config.SecuritySettings{SecretKey: "short-value", CSRFSecretKey: valid.CSRFSecretKey, SessionSecret: valid.SessionSecret}, true},
-		{"short csrf key", config.SecuritySettings{SecretKey: valid.SecretKey, CSRFSecretKey: "short-value", SessionSecret: valid.SessionSecret}, true},
-		{"short session key", config.SecuritySettings{SecretKey: valid.SecretKey, CSRFSecretKey: valid.CSRFSecretKey, SessionSecret: "short-value"}, true},
-		{"reused keys", config.SecuritySettings{SecretKey: valid.SecretKey, CSRFSecretKey: valid.SecretKey, SessionSecret: valid.SessionSecret}, true},
+		{"short app key", config.SecuritySettings{SecretKey: "short-value", SessionSecret: valid.SessionSecret}, true},
+		{"short session key", config.SecuritySettings{SecretKey: valid.SecretKey, SessionSecret: "short-value"}, true},
+		{"reused keys", config.SecuritySettings{SecretKey: valid.SecretKey, SessionSecret: valid.SecretKey}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := &Server{config: config.NewConfig(), settings: &config.Settings{

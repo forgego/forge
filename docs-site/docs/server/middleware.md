@@ -6,7 +6,7 @@ image: /social-card.png
 
 # Middleware
 
-`NewServer` installs request ID handling, and logging and error handling when a logger is supplied. It also installs request size limiting, sessions, and CSRF when configured.
+`NewServer` installs request ID handling, and logging and error handling when a logger is supplied. It also installs CSRF protection and adds request size limiting and sessions when configured.
 
 ## Default stack
 
@@ -14,7 +14,7 @@ image: /social-card.png
 - ErrorHandler and Logger (when a logger is supplied)
 - RequestSizeLimit (when `server.max_request_size` is positive)
 - Session middleware (when `security.session_secret` is set)
-- CSRF middleware (when `security.csrf_secret_key` is set)
+- CSRF middleware (honors trusted origins and exempt paths)
 
 The client IP resolver trusts forwarding headers only from peers in `server.trusted_proxies`. `Recoverer` and `Timeout` are available for explicit installation.
 

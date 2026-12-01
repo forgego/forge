@@ -566,8 +566,8 @@ Middleware populates request context and enforces permissions.
 Security is layered:
 
 - request protection: CSRF, CORS, rate limiting (`server/security.go`, `server/ratelimit.go`).
-  `server.NewServer` installs sessions and CSRF when their secrets are set;
-  CORS, secure headers and request rate limiting are opt-in middleware the
+  `server.NewServer` installs cross-origin request protection by default and
+  sessions when the session secret is set. CORS, secure headers and request rate limiting are opt-in middleware the
   application adds with `Router.Use`.
 - identity enforcement: auth middleware.
 - query safety: parameterized SQL builder and filter security.

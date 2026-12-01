@@ -7,7 +7,7 @@
 3. `log.Middleware` (when `logger != nil`)
 4. `RequestSizeLimit` (when `server.max_request_size > 0`)
 5. `SessionManager` (when `security.session_secret != ""`, `Cookie.Secure = true` in production)
-6. `CSRF` (when `security.csrf_secret_key != ""`, honoring `security.csrf_exempt_paths`)
+6. `CSRF` (honors `security.csrf_trusted_origins` and `security.csrf_exempt_paths`)
 
 Built-in endpoints:
 - Health: `server.health_check_path` (`/health` by default) plus `/ready` and `/live` (register custom checks via `server.RegisterHealthCheck`).
@@ -19,4 +19,4 @@ Viper maps nested keys with underscores and `FORGE_` prefix:
 - `FORGE_APP_ENV`, `FORGE_APP_DEBUG`
 - `FORGE_SERVER_HOST`, `FORGE_SERVER_PORT`
 - `FORGE_DATABASE_DRIVER`, `FORGE_DATABASE_HOST`, `FORGE_DATABASE_PORT`, `FORGE_DATABASE_USER`, `FORGE_DATABASE_PASSWORD`, `FORGE_DATABASE_NAME`
-- `FORGE_SECURITY_SECRET_KEY`, `FORGE_SECURITY_CSRF_SECRET_KEY`, `FORGE_SECURITY_SESSION_SECRET`
+- `FORGE_SECURITY_SECRET_KEY`, `FORGE_SECURITY_SESSION_SECRET`
