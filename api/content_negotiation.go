@@ -1,8 +1,8 @@
 package api
 
 import (
+	"math"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -28,7 +28,6 @@ type acceptRange struct {
 	mediaType   string
 	q           float64
 	specificity int
-	order       int
 }
 
 // SelectRenderer selects a renderer based on the ?format= query parameter or Accept header.
@@ -58,28 +57,40 @@ func (cn *ContentNegotiator) SelectRenderer(r *http.Request) renderers.Renderer 
 	}
 
 	ranges := parseAcceptRanges(accept)
-	for _, rng := range ranges {
-		if rng.mediaType == "*/*" {
-			return cn.Renderers[0]
-		}
-		if strings.HasSuffix(rng.mediaType, "/*") {
-			prefix := strings.TrimSuffix(rng.mediaType, "*")
-			for _, renderer := range cn.Renderers {
-				mt := normalizeMediaType(renderer.MediaType())
-				if strings.HasPrefix(mt, prefix) {
-					return renderer
-				}
+	if len(ranges) == 0 {
+		return nil
+	}
+
+	var bestRenderer renderers.Renderer
+	bestQ := -1.0
+	bestSpec := -1
+	for _, renderer := range cn.Renderers {
+		mt := normalizeMediaType(renderer.MediaType())
+		var bestMatch *acceptRange
+		for i := range ranges {
+			rng := &ranges[i]
+			if !acceptRangeMatches(*rng, mt) {
+				continue
 			}
+			if bestMatch == nil ||
+				rng.specificity > bestMatch.specificity ||
+				(rng.specificity == bestMatch.specificity && rng.q > bestMatch.q) {
+				bestMatch = rng
+			}
+		}
+		if bestMatch == nil || bestMatch.q == 0 {
 			continue
 		}
-		for _, renderer := range cn.Renderers {
-			if normalizeMediaType(renderer.MediaType()) == rng.mediaType {
-				return renderer
-			}
+		if bestRenderer == nil ||
+			bestMatch.q > bestQ ||
+			(bestMatch.q == bestQ && bestMatch.specificity > bestSpec) {
+			bestRenderer = renderer
+			bestQ = bestMatch.q
+			bestSpec = bestMatch.specificity
 		}
 	}
 
-	return nil
+	return bestRenderer
 }
 
 // SelectParser selects a parser based on the Content-Type header.
@@ -118,19 +129,42 @@ func normalizeMediaType(ct string) string {
 	return strings.ToLower(strings.TrimSpace(base))
 }
 
+func acceptRangeMatches(rng acceptRange, mediaType string) bool {
+	switch rng.specificity {
+	case 0:
+		return mediaType != ""
+	case 1:
+		rngType, _, _ := strings.Cut(rng.mediaType, "/")
+		mtType, _, hasSlash := strings.Cut(mediaType, "/")
+		return hasSlash && rngType == mtType
+	default:
+		return rng.mediaType == mediaType
+	}
+}
+
 func parseAcceptRanges(accept string) []acceptRange {
 	parts := strings.Split(accept, ",")
 	ranges := make([]acceptRange, 0, len(parts))
-	for i, part := range parts {
+	for _, part := range parts {
 		part = strings.TrimSpace(part)
 		if part == "" {
 			continue
 		}
 		segments := strings.Split(part, ";")
 		mt := strings.ToLower(strings.TrimSpace(segments[0]))
-		if mt == "" {
+		typePart, subPart, hasSlash := strings.Cut(mt, "/")
+		if !hasSlash || typePart == "" || subPart == "" {
 			continue
 		}
+		spec := 2
+		if mt == "*/*" {
+			spec = 0
+		} else if subPart == "*" {
+			spec = 1
+		} else if typePart == "*" {
+			continue
+		}
+
 		q := 1.0
 		valid := true
 		for _, param := range segments[1:] {
@@ -140,37 +174,21 @@ func parseAcceptRanges(accept string) []acceptRange {
 			}
 			if strings.EqualFold(strings.TrimSpace(k), "q") {
 				parsed, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
-				if err != nil || parsed < 0 || parsed > 1 {
+				if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) || parsed < 0 || parsed > 1 {
 					valid = false
 					break
 				}
 				q = parsed
 			}
 		}
-		if !valid || q <= 0 {
+		if !valid {
 			continue
-		}
-		spec := 2
-		if mt == "*/*" {
-			spec = 0
-		} else if strings.HasSuffix(mt, "/*") {
-			spec = 1
 		}
 		ranges = append(ranges, acceptRange{
 			mediaType:   mt,
 			q:           q,
 			specificity: spec,
-			order:       i,
 		})
 	}
-	sort.SliceStable(ranges, func(i, j int) bool {
-		if ranges[i].q != ranges[j].q {
-			return ranges[i].q > ranges[j].q
-		}
-		if ranges[i].specificity != ranges[j].specificity {
-			return ranges[i].specificity > ranges[j].specificity
-		}
-		return ranges[i].order < ranges[j].order
-	})
 	return ranges
 }

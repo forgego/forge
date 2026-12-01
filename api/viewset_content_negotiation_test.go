@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"encoding/csv"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -238,4 +239,340 @@ func TestViewSetConfig_PerPage(t *testing.T) {
 	assert.Equal(t, 4, body.Count)
 	assert.Len(t, body.Results, 2)
 	assert.NotNil(t, body.Next)
+}
+
+func TestBaseViewSet_NotAcceptablePreventsWrites(t *testing.T) {
+	t.Run("Create returns 406 with zero DB mutations", func(t *testing.T) {
+		manager, handler := setupCNViewSet(t, 0)
+
+		for _, tc := range []struct {
+			name   string
+			url    string
+			accept string
+		}{
+			{name: "unacceptable Accept", url: "/api/items/", accept: "image/png"},
+			{name: "unknown format query", url: "/api/items/?format=unknown", accept: "application/json"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				req := httptest.NewRequest(http.MethodPost, tc.url, strings.NewReader(`{"name":"ShouldNotPersist","count":1}`))
+				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("Accept", tc.accept)
+				rec := httptest.NewRecorder()
+				handler.ServeHTTP(rec, req)
+
+				assert.Equal(t, http.StatusNotAcceptable, rec.Code, rec.Body.String())
+				assert.Contains(t, rec.Header().Get("Content-Type"), "application/problem+json")
+
+				count, err := manager.Count(t.Context())
+				require.NoError(t, err)
+				assert.Equal(t, int64(0), count)
+			})
+		}
+	})
+
+	t.Run("Update and PartialUpdate return 406 without mutating DB", func(t *testing.T) {
+		manager, handler := setupCNViewSet(t, 0)
+		require.NoError(t, manager.Create(t.Context(), &cnTestItem{Name: "Original", Count: 10, Active: false}))
+
+		for _, tc := range []struct {
+			name   string
+			method string
+			url    string
+			accept string
+			body   string
+		}{
+			{
+				name:   "PUT unacceptable Accept",
+				method: http.MethodPut,
+				url:    "/api/items/1",
+				accept: "image/png",
+				body:   `{"name":"Mutated","count":99,"active":true}`,
+			},
+			{
+				name:   "PUT unknown format",
+				method: http.MethodPut,
+				url:    "/api/items/1?format=unknown",
+				accept: "application/json",
+				body:   `{"name":"Mutated","count":99,"active":true}`,
+			},
+			{
+				name:   "PATCH unacceptable Accept",
+				method: http.MethodPatch,
+				url:    "/api/items/1",
+				accept: "image/png",
+				body:   `{"name":"Mutated"}`,
+			},
+			{
+				name:   "PATCH unknown format",
+				method: http.MethodPatch,
+				url:    "/api/items/1?format=unknown",
+				accept: "application/json",
+				body:   `{"name":"Mutated"}`,
+			},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				req := httptest.NewRequest(tc.method, tc.url, strings.NewReader(tc.body))
+				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("Accept", tc.accept)
+				rec := httptest.NewRecorder()
+				handler.ServeHTTP(rec, req)
+
+				assert.Equal(t, http.StatusNotAcceptable, rec.Code, rec.Body.String())
+				assert.Contains(t, rec.Header().Get("Content-Type"), "application/problem+json")
+
+				item, err := manager.Get(t.Context(), 1)
+				require.NoError(t, err)
+				assert.Equal(t, "Original", item.Name)
+				assert.Equal(t, int64(10), item.Count)
+				assert.False(t, item.Active)
+			})
+		}
+	})
+}
+
+func TestBaseViewSet_SingleObjectCSVRendering(t *testing.T) {
+	assertSingleCSVRow := func(t *testing.T, body []byte, expectedName string) {
+		t.Helper()
+		rows, err := csv.NewReader(bytes.NewReader(body)).ReadAll()
+		require.NoError(t, err)
+		require.Len(t, rows, 2)
+
+		nameCol := -1
+		for i, col := range rows[0] {
+			if col == "name" {
+				nameCol = i
+				break
+			}
+		}
+		require.NotEqual(t, -1, nameCol, "missing name header in %v", rows[0])
+		assert.Equal(t, expectedName, rows[1][nameCol])
+	}
+
+	t.Run("Empty List returns 200 CSV", func(t *testing.T) {
+		_, handler := setupCNViewSet(t, 0)
+		req := httptest.NewRequest(http.MethodGet, "/api/items/", nil)
+		req.Header.Set("Accept", "text/csv")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		assert.Equal(t, "text/csv", rec.Header().Get("Content-Type"))
+		assert.Empty(t, rec.Body.String())
+	})
+
+	t.Run("Create Retrieve Update PartialUpdate render single-row CSV", func(t *testing.T) {
+		_, handler := setupCNViewSet(t, 0)
+
+		createReq := httptest.NewRequest(http.MethodPost, "/api/items/", strings.NewReader(`{"name":"Created","count":1,"active":true}`))
+		createReq.Header.Set("Content-Type", "application/json")
+		createReq.Header.Set("Accept", "text/csv")
+		createRec := httptest.NewRecorder()
+		handler.ServeHTTP(createRec, createReq)
+		require.Equal(t, http.StatusCreated, createRec.Code, createRec.Body.String())
+		assert.Equal(t, "text/csv", createRec.Header().Get("Content-Type"))
+		assertSingleCSVRow(t, createRec.Body.Bytes(), "Created")
+
+		retrieveReq := httptest.NewRequest(http.MethodGet, "/api/items/1", nil)
+		retrieveReq.Header.Set("Accept", "text/csv")
+		retrieveRec := httptest.NewRecorder()
+		handler.ServeHTTP(retrieveRec, retrieveReq)
+		require.Equal(t, http.StatusOK, retrieveRec.Code, retrieveRec.Body.String())
+		assert.Equal(t, "text/csv", retrieveRec.Header().Get("Content-Type"))
+		assertSingleCSVRow(t, retrieveRec.Body.Bytes(), "Created")
+
+		updateReq := httptest.NewRequest(http.MethodPut, "/api/items/1?format=csv", strings.NewReader(`{"name":"Updated","count":2,"active":false}`))
+		updateReq.Header.Set("Content-Type", "application/json")
+		updateRec := httptest.NewRecorder()
+		handler.ServeHTTP(updateRec, updateReq)
+		require.Equal(t, http.StatusOK, updateRec.Code, updateRec.Body.String())
+		assert.Equal(t, "text/csv", updateRec.Header().Get("Content-Type"))
+		assertSingleCSVRow(t, updateRec.Body.Bytes(), "Updated")
+
+		patchReq := httptest.NewRequest(http.MethodPatch, "/api/items/1", strings.NewReader(`{"name":"Patched"}`))
+		patchReq.Header.Set("Content-Type", "application/json")
+		patchReq.Header.Set("Accept", "text/csv")
+		patchRec := httptest.NewRecorder()
+		handler.ServeHTTP(patchRec, patchReq)
+		require.Equal(t, http.StatusOK, patchRec.Code, patchRec.Body.String())
+		assert.Equal(t, "text/csv", patchRec.Header().Get("Content-Type"))
+		assertSingleCSVRow(t, patchRec.Body.Bytes(), "Patched")
+	})
+}
+
+func TestNormalizeCSVPayload(t *testing.T) {
+	type sampleStruct struct {
+		Name string `json:"name"`
+	}
+
+	var nilPaginated *PaginatedResponse
+	assert.Equal(t, []interface{}{}, normalizeCSVPayload(nilPaginated))
+	assert.Equal(t, []interface{}{}, normalizeCSVPayload(&PaginatedResponse{}))
+	assert.Equal(t, []interface{}{}, normalizeCSVPayload(PaginatedResponse{}))
+	assert.Equal(t, []interface{}{}, normalizeCSVPayload(nil))
+
+	var nilStruct *sampleStruct
+	assert.Equal(t, []interface{}{}, normalizeCSVPayload(nilStruct))
+
+	row := sampleStruct{Name: "Alpha"}
+	assert.Equal(t, []interface{}{row}, normalizeCSVPayload(row))
+	assert.Equal(t, []interface{}{&row}, normalizeCSVPayload(&row))
+
+	slice := []sampleStruct{row}
+	assert.Equal(t, slice, normalizeCSVPayload(slice))
+	assert.Equal(t, slice, normalizeCSVPayload(&slice))
+}
+
+func TestBaseViewSet_NilBodyJSONDoesNotPanic(t *testing.T) {
+	manager, handler := setupCNViewSet(t, 0)
+	require.NoError(t, manager.Create(t.Context(), &cnTestItem{Name: "Existing", Count: 1}))
+
+	for _, tc := range []struct {
+		name        string
+		method      string
+		url         string
+		contentType string
+	}{
+		{name: "POST with JSON Content-Type and nil body", method: http.MethodPost, url: "/api/items/", contentType: "application/json"},
+		{name: "POST with empty Content-Type and nil body", method: http.MethodPost, url: "/api/items/", contentType: ""},
+		{name: "PUT with JSON Content-Type and nil body", method: http.MethodPut, url: "/api/items/1", contentType: "application/json"},
+		{name: "PATCH with JSON Content-Type and nil body", method: http.MethodPatch, url: "/api/items/1", contentType: "application/json"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(tc.method, tc.url, nil)
+			req.Body = nil
+			if tc.contentType != "" {
+				req.Header.Set("Content-Type", tc.contentType)
+			}
+			rec := httptest.NewRecorder()
+			assert.NotPanics(t, func() {
+				handler.ServeHTTP(rec, req)
+			})
+			assert.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+		})
+	}
+}
+
+type CNEmbeddedBoolFields struct {
+	EmbeddedActive bool `json:"embedded_active" db:"embedded_active"`
+}
+
+type cnPtrEmbeddedBoolFields struct {
+	PtrActive *bool `db:"ptr_active"`
+}
+
+type cnBoolCoerceModel struct {
+	schema.BaseSchema
+	CNEmbeddedBoolFields
+	*cnPtrEmbeddedBoolFields
+	ID      int64  `json:"id" db:"id"`
+	Name    string `json:"name" db:"name" validate:"required"`
+	DBFlag  bool   `db:"db_flag"`
+	JSONTag bool   `json:"json_flag" db:"json_flag_col"`
+}
+
+type cnBoolFormEndToEndModel struct {
+	schema.BaseSchema
+	CNEmbeddedBoolFields
+	ID      int64  `json:"id" db:"id"`
+	Name    string `json:"name" db:"name" validate:"required"`
+	DBFlag  bool   `db:"db_flag"`
+	JSONTag bool   `json:"json_flag" db:"json_flag_col"`
+}
+
+func (cnBoolFormEndToEndModel) Fields() []schema.Field {
+	return []schema.Field{
+		schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
+		schema.StringField("name", schema.Required()),
+		schema.BoolField("embedded_active"),
+		schema.BoolField("db_flag", schema.WriteOnly()),
+		schema.BoolField("json_flag", schema.DBColumn("json_flag_col")),
+	}
+}
+
+func TestCoerceFormBoolFields_EmbeddedAndDBTags(t *testing.T) {
+	data := map[string]interface{}{
+		"embedded_active": "true",
+		"ptr_active":      "false",
+		"db_flag":         "true",
+		"json_flag_col":   "1",
+		"name":            "true",
+	}
+
+	coerceFormBoolFields(&cnBoolCoerceModel{}, data)
+
+	assert.Equal(t, true, data["embedded_active"])
+	assert.Equal(t, false, data["ptr_active"])
+	assert.Equal(t, true, data["db_flag"])
+	assert.Equal(t, true, data["json_flag_col"])
+	assert.Equal(t, "true", data["name"])
+}
+
+func TestBaseViewSet_FormBoolCoercionEmbeddedAndDBTagEndToEnd(t *testing.T) {
+	database, err := db.NewDBWithDriver("sqlite3", filepath.Join(t.TempDir(), "bools.sqlite"), db.WithMaxOpenConns(1))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, database.Close()) })
+
+	_, err = database.Exec(`CREATE TABLE cn_bool_models (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL,
+		embedded_active INTEGER NOT NULL DEFAULT 0,
+		db_flag INTEGER NOT NULL DEFAULT 0,
+		json_flag_col INTEGER NOT NULL DEFAULT 0
+	)`)
+	require.NoError(t, err)
+
+	manager, err := orm.NewManagerWithDB[cnBoolFormEndToEndModel]("cn_bool_models", database)
+	require.NoError(t, err)
+
+	cfg := &ViewSetConfig{
+		Model:      &cnBoolFormEndToEndModel{},
+		Queryset:   manager,
+		Serializer: newCNTestSerializer(),
+		Parsers: []parsers.Parser{
+			parsers.NewJSONParser(),
+			parsers.NewFormParser(),
+		},
+	}
+	router := NewRouter("/api")
+	router.Register("bools", cfg)
+	handler := forgehttp.NewRouter()
+	router.RegisterRoutes(handler)
+
+	form := url.Values{}
+	form.Set("name", "EmbeddedAndDB")
+	form.Set("embedded_active", "true")
+	form.Set("db_flag", "true")
+	form.Set("json_flag_col", "true")
+
+	req := httptest.NewRequest(http.MethodPost, "/api/bools/", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+
+	created, err := manager.Get(t.Context(), 1)
+	require.NoError(t, err)
+	assert.Equal(t, "EmbeddedAndDB", created.Name)
+	assert.True(t, created.EmbeddedActive)
+	assert.True(t, created.DBFlag)
+	assert.True(t, created.JSONTag)
+
+	patchForm := url.Values{}
+	patchForm.Set("embedded_active", "false")
+	patchForm.Set("db_flag", "false")
+	patchForm.Set("json_flag_col", "0")
+
+	patchReq := httptest.NewRequest(http.MethodPatch, "/api/bools/1", strings.NewReader(patchForm.Encode()))
+	patchReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	patchRec := httptest.NewRecorder()
+	handler.ServeHTTP(patchRec, patchReq)
+
+	require.Equal(t, http.StatusOK, patchRec.Code, patchRec.Body.String())
+
+	updated, err := manager.Get(t.Context(), 1)
+	require.NoError(t, err)
+	assert.False(t, updated.EmbeddedActive)
+	assert.False(t, updated.DBFlag)
+	assert.False(t, updated.JSONTag)
 }

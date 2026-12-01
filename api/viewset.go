@@ -413,19 +413,30 @@ func (vs *BaseViewSet) resolveVersion(w http.ResponseWriter, r *http.Request) (*
 	return withRequestVersion(r, version), true
 }
 
-func (vs *BaseViewSet) renderResponse(w http.ResponseWriter, r *http.Request, statusCode int, payload interface{}) {
+func (vs *BaseViewSet) selectRenderer(w http.ResponseWriter, r *http.Request) (renderers.Renderer, bool) {
 	renderer := NewContentNegotiator(vs.effectiveRenderers(), nil).SelectRenderer(r)
+	if renderer == nil {
+		vs.handleException(w, r, exceptions.NewNotAcceptable("Not acceptable"))
+		return nil, false
+	}
+	return renderer, true
+}
+
+func (vs *BaseViewSet) renderResponse(w http.ResponseWriter, r *http.Request, statusCode int, payload interface{}) {
+	renderer, ok := vs.selectRenderer(w, r)
+	if !ok {
+		return
+	}
+	vs.renderWithRenderer(w, r, renderer, statusCode, payload)
+}
+
+func (vs *BaseViewSet) renderWithRenderer(w http.ResponseWriter, r *http.Request, renderer renderers.Renderer, statusCode int, payload interface{}) {
 	if renderer == nil {
 		vs.handleException(w, r, exceptions.NewNotAcceptable("Not acceptable"))
 		return
 	}
 	if strings.EqualFold(renderer.Format(), "csv") || normalizeMediaType(renderer.MediaType()) == "text/csv" {
-		switch p := payload.(type) {
-		case *PaginatedResponse:
-			payload = p.Results
-		case PaginatedResponse:
-			payload = p.Results
-		}
+		payload = normalizeCSVPayload(payload)
 	}
 	body, err := renderer.Render(payload)
 	if err != nil {
@@ -435,6 +446,41 @@ func (vs *BaseViewSet) renderResponse(w http.ResponseWriter, r *http.Request, st
 	w.Header().Set("Content-Type", renderer.MediaType())
 	w.WriteHeader(statusCode)
 	_, _ = w.Write(body)
+}
+
+func normalizeCSVPayload(payload interface{}) interface{} {
+	switch p := payload.(type) {
+	case *PaginatedResponse:
+		if p == nil || p.Results == nil {
+			return []interface{}{}
+		}
+		return p.Results
+	case PaginatedResponse:
+		if p.Results == nil {
+			return []interface{}{}
+		}
+		return p.Results
+	case nil:
+		return []interface{}{}
+	}
+	v := reflect.ValueOf(payload)
+	switch v.Kind() {
+	case reflect.Slice, reflect.Array:
+		return payload
+	case reflect.Map, reflect.Struct:
+		return []interface{}{payload}
+	case reflect.Ptr:
+		if v.IsNil() {
+			return []interface{}{}
+		}
+		switch v.Elem().Kind() {
+		case reflect.Slice, reflect.Array:
+			return v.Elem().Interface()
+		case reflect.Map, reflect.Struct:
+			return []interface{}{payload}
+		}
+	}
+	return payload
 }
 
 // List handles GET /resource/. A page_size above the configured maximum is clamped to the maximum.
@@ -668,9 +714,11 @@ func (vs *BaseViewSet) decodeRequestBody(w http.ResponseWriter, r *http.Request,
 		_ = forgehttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
 		return false
 	}
-	if r.Body != nil {
-		r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBodySize)
+	if r.Body == nil {
+		_ = forgehttp.SendError(w, http.StatusBadRequest, "Empty request body")
+		return false
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBodySize)
 	if normalizeMediaType(parser.MediaType()) == "application/json" {
 		if err := forgehttp.GetJSONUseNumber(r, data); err != nil {
 			var maxBytesErr *http.MaxBytesError
@@ -683,10 +731,6 @@ func (vs *BaseViewSet) decodeRequestBody(w http.ResponseWriter, r *http.Request,
 			return false
 		}
 		return true
-	}
-	if r.Body == nil {
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Empty request body")
-		return false
 	}
 	reader := contentTypeReader{
 		Reader:      r.Body,
@@ -719,33 +763,56 @@ func coerceFormBoolFields(model interface{}, data map[string]interface{}) {
 	if t.Kind() != reflect.Struct {
 		return
 	}
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
-		if !field.IsExported() {
-			continue
+	var walk func(rt reflect.Type, depth int)
+	walk = func(rt reflect.Type, depth int) {
+		if depth > 8 {
+			return
 		}
-		ft := field.Type
-		for ft.Kind() == reflect.Ptr {
-			ft = ft.Elem()
-		}
-		if ft.Kind() != reflect.Bool {
-			continue
-		}
-		keys := []string{field.Name}
-		if tag := field.Tag.Get("json"); tag != "" && tag != "-" {
-			jsonName, _, _ := strings.Cut(tag, ",")
-			if jsonName != "" {
-				keys = append(keys, jsonName)
+		for i := 0; i < rt.NumField(); i++ {
+			field := rt.Field(i)
+			if field.Anonymous {
+				embedded := field.Type
+				for embedded.Kind() == reflect.Ptr {
+					embedded = embedded.Elem()
+				}
+				if embedded.Kind() == reflect.Struct {
+					walk(embedded, depth+1)
+				}
+				continue
 			}
-		}
-		for _, k := range keys {
-			if raw, ok := data[k].(string); ok {
-				if parsed, err := strconv.ParseBool(strings.TrimSpace(raw)); err == nil {
-					data[k] = parsed
+			if !field.IsExported() {
+				continue
+			}
+			ft := field.Type
+			for ft.Kind() == reflect.Ptr {
+				ft = ft.Elem()
+			}
+			if ft.Kind() != reflect.Bool {
+				continue
+			}
+			keys := []string{field.Name}
+			if tag := field.Tag.Get("json"); tag != "" && tag != "-" {
+				jsonName, _, _ := strings.Cut(tag, ",")
+				if jsonName != "" && jsonName != "-" {
+					keys = append(keys, jsonName)
+				}
+			}
+			if tag := field.Tag.Get("db"); tag != "" && tag != "-" {
+				dbName, _, _ := strings.Cut(tag, ",")
+				if dbName != "" && dbName != "-" {
+					keys = append(keys, dbName)
+				}
+			}
+			for _, k := range keys {
+				if raw, ok := data[k].(string); ok {
+					if parsed, err := strconv.ParseBool(strings.TrimSpace(raw)); err == nil {
+						data[k] = parsed
+					}
 				}
 			}
 		}
 	}
+	walk(t, 0)
 }
 
 // Create handles POST /resource/
@@ -756,6 +823,10 @@ func (vs *BaseViewSet) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	r = withAction(r, "create")
 	if !vs.checkRequest(w, r, "create") || !vs.allowWrite(w, r) {
+		return
+	}
+	renderer, ok := vs.selectRenderer(w, r)
+	if !ok {
 		return
 	}
 	ctx := r.Context()
@@ -855,7 +926,7 @@ func (vs *BaseViewSet) Create(w http.ResponseWriter, r *http.Request) {
 
 	// Serialize and return created instance
 	serialized := vs.serializeResponse(instance)
-	vs.renderResponse(w, r, http.StatusCreated, serialized)
+	vs.renderWithRenderer(w, r, renderer, http.StatusCreated, serialized)
 }
 
 // Retrieve handles GET /resource/{id}/
@@ -979,6 +1050,10 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 	}
 	r = withAction(r, action)
 	if !vs.checkRequest(w, r, action) || !vs.allowWrite(w, r) {
+		return
+	}
+	renderer, ok := vs.selectRenderer(w, r)
+	if !ok {
 		return
 	}
 	ctx := r.Context()
@@ -1139,7 +1214,7 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 	}
 
 	serialized := vs.serializeResponse(instance)
-	vs.renderResponse(w, r, http.StatusOK, serialized)
+	vs.renderWithRenderer(w, r, renderer, http.StatusOK, serialized)
 }
 
 func logRefetchFailure(r *http.Request, action string, id int64, err error) {

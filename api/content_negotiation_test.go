@@ -1,6 +1,7 @@
 package api
 
 import (
+	"io"
 	"net/http/httptest"
 	"testing"
 
@@ -9,6 +10,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type stubRenderer struct {
+	mediaType string
+	format    string
+}
+
+func (s stubRenderer) Render(interface{}) ([]byte, error)          { return nil, nil }
+func (s stubRenderer) MediaType() string                           { return s.mediaType }
+func (s stubRenderer) Format() string                              { return s.format }
+func (s stubRenderer) RenderToWriter(io.Writer, interface{}) error { return nil }
 
 func TestContentNegotiator_SelectRenderer_JSON(t *testing.T) {
 	negotiator := NewContentNegotiator(
@@ -219,5 +230,101 @@ func TestContentNegotiator_QValuesAndFormatQuery(t *testing.T) {
 		req := httptest.NewRequest("GET", "/test?format=unknown", nil)
 		renderer := negotiator.SelectRenderer(req)
 		assert.Nil(t, renderer)
+	})
+
+	t.Run("q=0 excludes exact match even when */* is present", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "application/json;q=0, */*")
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "text/html", renderer.MediaType())
+	})
+
+	t.Run("q=0 excludes exact match even when type/* is present", func(t *testing.T) {
+		cn := NewContentNegotiator(
+			[]renderers.Renderer{
+				renderers.NewJSONRenderer(),
+				stubRenderer{mediaType: "application/vnd.api+json", format: "vnd"},
+			},
+			nil,
+		)
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "application/json;q=0, application/*;q=0.9")
+		renderer := cn.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "application/vnd.api+json", renderer.MediaType())
+	})
+
+	t.Run("more specific range overrides type/* q=0 exclusion", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "text/*;q=0, text/html;q=0.6")
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "text/html", renderer.MediaType())
+	})
+
+	t.Run("type/* q=0 excludes all matching subtypes without explicit override", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "*/*;q=0")
+		assert.Nil(t, negotiator.SelectRenderer(req))
+	})
+
+	t.Run("each renderer uses its most specific match before comparing q-values", func(t *testing.T) {
+		cn := NewContentNegotiator(
+			[]renderers.Renderer{
+				renderers.NewJSONRenderer(),
+				stubRenderer{mediaType: "application/vnd.api+json", format: "vnd"},
+			},
+			nil,
+		)
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "application/json;q=0.2, application/*;q=0.9")
+		renderer := cn.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "application/vnd.api+json", renderer.MediaType())
+	})
+
+	t.Run("tie-break on q prefers higher specificity then registration order", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "*/*, text/csv")
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "text/csv", renderer.MediaType())
+
+		reqTie := httptest.NewRequest("GET", "/test", nil)
+		reqTie.Header.Set("Accept", "text/csv, text/html")
+		rendererTie := negotiator.SelectRenderer(reqTie)
+		require.NotNil(t, rendererTie)
+		assert.Equal(t, "text/html", rendererTie.MediaType())
+	})
+
+	t.Run("duplicate matching specificity picks highest q", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "application/json;q=0.3, application/json;q=0.8, text/html;q=0.5")
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "application/json", renderer.MediaType())
+	})
+
+	t.Run("invalid q values NaN Inf and out-of-range are rejected", func(t *testing.T) {
+		for _, accept := range []string{
+			"application/json;q=NaN",
+			"application/json;q=nan",
+			"application/json;q=Inf",
+			"application/json;q=+Inf",
+			"application/json;q=-Inf",
+			"application/json;q=-0.1",
+			"application/json;q=1.1",
+		} {
+			req := httptest.NewRequest("GET", "/test", nil)
+			req.Header.Set("Accept", accept)
+			assert.Nil(t, negotiator.SelectRenderer(req), "Accept=%q", accept)
+		}
+
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Set("Accept", "application/json;q=NaN, text/html;q=0.5")
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "text/html", renderer.MediaType())
 	})
 }
