@@ -45,9 +45,8 @@ func (s *InMemoryStore) Get(key string) (*CachedResponse, error) {
 		return nil, fmt.Errorf("key not found")
 	}
 
-	// Check expiration
+	// Check expiration without mutating under RLock.
 	if time.Now().After(entry.expires) {
-		delete(s.store, key)
 		return nil, fmt.Errorf("key expired")
 	}
 

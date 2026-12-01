@@ -62,21 +62,27 @@ func (sc *SecurityConfig) ValidateComplexity(ast *FilterNode) error {
 	}
 
 	// Check max conditions
-	conditionCount := countConditions(ast)
-	if conditionCount > sc.MaxConditions {
-		return fmt.Errorf("filter exceeds maximum conditions: %d > %d", conditionCount, sc.MaxConditions)
+	if sc.MaxConditions > 0 {
+		conditionCount := countConditions(ast)
+		if conditionCount > sc.MaxConditions {
+			return fmt.Errorf("filter exceeds maximum conditions: %d > %d", conditionCount, sc.MaxConditions)
+		}
 	}
 
 	// Check max OR branches
-	orBranches := countORBranches(ast)
-	if orBranches > sc.MaxORBranches {
-		return fmt.Errorf("filter exceeds maximum OR branches: %d > %d", orBranches, sc.MaxORBranches)
+	if sc.MaxORBranches > 0 {
+		orBranches := countORBranches(ast)
+		if orBranches > sc.MaxORBranches {
+			return fmt.Errorf("filter exceeds maximum OR branches: %d > %d", orBranches, sc.MaxORBranches)
+		}
 	}
 
 	// Check max join depth
-	maxDepth := getMaxRelationDepth(ast)
-	if maxDepth > sc.MaxJoinDepth {
-		return fmt.Errorf("filter exceeds maximum join depth: %d > %d", maxDepth, sc.MaxJoinDepth)
+	if sc.MaxJoinDepth > 0 {
+		maxDepth := getMaxRelationDepth(ast)
+		if maxDepth > sc.MaxJoinDepth {
+			return fmt.Errorf("filter exceeds maximum join depth: %d > %d", maxDepth, sc.MaxJoinDepth)
+		}
 	}
 
 	return nil
@@ -114,11 +120,11 @@ func countORBranches(node *FilterNode) int {
 		return 0
 	}
 
+	count := 0
 	if node.Op == OpOr {
-		return len(node.Children)
+		count += len(node.Children)
 	}
 
-	count := 0
 	for _, child := range node.Children {
 		count += countORBranches(child)
 	}

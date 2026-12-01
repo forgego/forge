@@ -2,6 +2,7 @@ package errors
 
 import (
 	"bytes"
+	"sync"
 	"testing"
 	"time"
 )
@@ -24,4 +25,22 @@ func TestIdempotencyKeyReusesCachedResponse(t *testing.T) {
 	if err != nil || replay.StatusCode != 201 || !bytes.Equal(replay.Body, response.Body) {
 		t.Fatalf("replay = %+v, %v", replay, err)
 	}
+}
+
+func TestInMemoryStore_ConcurrentExpiredGetHasNoRace(t *testing.T) {
+	store := NewInMemoryStore()
+	if err := store.Set("expired-key", &CachedResponse{StatusCode: 200}, -time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 16; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := store.Get("expired-key"); err == nil {
+				t.Error("expected expired key error")
+			}
+		}()
+	}
+	wg.Wait()
 }
