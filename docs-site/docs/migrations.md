@@ -36,7 +36,7 @@ Generated and handwritten SQL is committed alongside the models. Review it befor
 
 Treat generated SQL as a proposal and review it against the live data and deployment plan. Model diffs do not infer renames: a renamed field or table may be represented as a drop and an add, so write an explicit data-preserving migration when the data must move. Adding constraints can fail on existing rows; clean or backfill those rows before enforcing the constraint. Take a database backup before production changes. Down SQL is not a backup and cannot restore dropped data.
 
-For multi-package applications, point `--models` at the package containing the complete model set; AST parsing is non-recursive. For projects whose models span packages, use the directory layout and generation options appropriate to those packages so sibling tables are not mistaken for removals.
+For multi-package applications, point `--models` at the parent directory containing the complete model tree (e.g., `--models ./app`, since AST parsing walks subdirectories recursively) rather than a single subpackage, so sibling tables are not mistaken for removals.
 
 ## Database target and safeguards
 
