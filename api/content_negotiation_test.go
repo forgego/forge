@@ -328,3 +328,76 @@ func TestContentNegotiator_QValuesAndFormatQuery(t *testing.T) {
 		assert.Equal(t, "text/html", renderer.MediaType())
 	})
 }
+
+func TestContentNegotiator_MultipleAcceptHeaderLines(t *testing.T) {
+	negotiator := NewContentNegotiator(
+		[]renderers.Renderer{
+			renderers.NewJSONRenderer(),
+			renderers.NewCSVRenderer(),
+		},
+		[]parsers.Parser{
+			parsers.NewJSONParser(),
+		},
+	)
+
+	t.Run("matches renderer from second Accept header line", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Add("Accept", "text/xml")
+		req.Header.Add("Accept", "application/json")
+
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "application/json", renderer.MediaType())
+	})
+
+	t.Run("compares q-values across multiple Accept header lines", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Add("Accept", "application/json;q=0.3")
+		req.Header.Add("Accept", "text/csv;q=0.8")
+
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "text/csv", renderer.MediaType())
+	})
+
+	t.Run("multiple empty Accept lines fall back to first renderer", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.Header.Add("Accept", "")
+		req.Header.Add("Accept", "   ")
+
+		renderer := negotiator.SelectRenderer(req)
+		require.NotNil(t, renderer)
+		assert.Equal(t, "application/json", renderer.MediaType())
+	})
+}
+
+func TestContentNegotiator_SelectParser_MultipleContentTypeHeaders(t *testing.T) {
+	negotiator := NewContentNegotiator(
+		[]renderers.Renderer{
+			renderers.NewJSONRenderer(),
+		},
+		[]parsers.Parser{
+			parsers.NewJSONParser(),
+			parsers.NewFormParser(),
+		},
+	)
+
+	t.Run("skips leading empty Content-Type line", func(t *testing.T) {
+		req := httptest.NewRequest("POST", "/test", nil)
+		req.Header.Add("Content-Type", "")
+		req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
+
+		parser := negotiator.SelectParser(req)
+		require.NotNil(t, parser)
+		assert.Equal(t, "application/x-www-form-urlencoded", parser.MediaType())
+	})
+
+	t.Run("rejects conflicting Content-Type header lines", func(t *testing.T) {
+		req := httptest.NewRequest("POST", "/test", nil)
+		req.Header.Add("Content-Type", "application/json; charset=utf-8")
+		req.Header.Add("Content-Type", "text/plain")
+
+		parser := negotiator.SelectParser(req)
+		assert.Nil(t, parser)
+	})
+}

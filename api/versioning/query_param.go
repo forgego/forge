@@ -1,6 +1,9 @@
 package versioning
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+)
 
 // QueryParameterVersioning determines version from query parameter
 // Example: /api/users/?version=1 -> version "1"
@@ -18,7 +21,14 @@ func NewQueryParameterVersioning() *QueryParameterVersioning {
 
 // DetermineVersion extracts version from query parameter
 func (v *QueryParameterVersioning) DetermineVersion(r *http.Request) (string, error) {
-	version := r.URL.Query().Get(v.VersionParam)
+	if r == nil || r.URL == nil {
+		return "", nil
+	}
+	param := strings.TrimSpace(v.VersionParam)
+	if param == "" {
+		param = "version"
+	}
+	version := r.URL.Query().Get(param)
 	return version, nil
 }
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -147,9 +148,46 @@ func (p *Problem) Write(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (p *Problem) writeNegotiated(w http.ResponseWriter, r *http.Request, problemJSON bool) error {
-	accept := r.Header.Get("Accept")
-	asXML := accept == "application/xml" || accept == "text/xml" || accept == "application/problem+xml"
-	return p.write(w, r, asXML, problemJSON)
+	return p.write(w, r, prefersProblemXML(r), problemJSON)
+}
+
+func prefersProblemXML(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	accept := strings.Join(r.Header.Values("Accept"), ",")
+	if strings.TrimSpace(accept) == "" {
+		return false
+	}
+	wantXML := false
+	for _, part := range strings.Split(accept, ",") {
+		segments := strings.Split(part, ";")
+		mt := strings.ToLower(strings.TrimSpace(segments[0]))
+		if mt == "" || isZeroQuality(segments[1:]) {
+			continue
+		}
+		switch mt {
+		case "application/json", "application/problem+json", "*/*", "application/*":
+			return false
+		case "application/xml", "text/xml", "application/problem+xml":
+			wantXML = true
+		}
+	}
+	return wantXML
+}
+
+func isZeroQuality(params []string) bool {
+	for _, param := range params {
+		k, v, ok := strings.Cut(param, "=")
+		if !ok || !strings.EqualFold(strings.TrimSpace(k), "q") {
+			continue
+		}
+		q, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+		if err == nil && q == 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func (p *Problem) write(w http.ResponseWriter, r *http.Request, asXML, problemJSON bool) error {

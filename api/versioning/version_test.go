@@ -51,6 +51,39 @@ func TestQueryParameterVersioning_NoVersion(t *testing.T) {
 	assert.Equal(t, "", version)
 }
 
+func TestQueryParameterVersioning_ZeroValueDefaultsToVersion(t *testing.T) {
+	versioning := &QueryParameterVersioning{}
+
+	req := httptest.NewRequest("GET", "/api/users/?version=4", nil)
+	version, err := versioning.DetermineVersion(req)
+
+	assert.NoError(t, err)
+	assert.Equal(t, "4", version)
+}
+
+func TestHeaderVersioning_MultipleAcceptHeaderLines(t *testing.T) {
+	versioning := NewHeaderVersioning()
+
+	req := httptest.NewRequest("GET", "/api/users/", nil)
+	req.Header.Add("Accept", "text/xml")
+	req.Header.Add("Accept", "application/json; version=2")
+
+	version, err := versioning.DetermineVersion(req)
+	assert.NoError(t, err)
+	assert.Equal(t, "2", version)
+}
+
+func TestHeaderVersioning_CommaSeparatedMediaRanges(t *testing.T) {
+	versioning := NewHeaderVersioning()
+
+	req := httptest.NewRequest("GET", "/api/users/", nil)
+	req.Header.Set("Accept", "application/json; version=2, text/xml")
+
+	version, err := versioning.DetermineVersion(req)
+	assert.NoError(t, err)
+	assert.Equal(t, "2", version)
+}
+
 func TestHeaderVersioning_DetermineVersion(t *testing.T) {
 	versioning := NewHeaderVersioning()
 
