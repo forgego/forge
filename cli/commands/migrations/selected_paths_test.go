@@ -18,7 +18,7 @@ func TestRollbackUsesSelectedMigrationDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	dbPath := filepath.Join(root, "app.db")
-	writeMigrationPair(t, chosen, "000001", "widgets")
+	writeTableMigration(t, chosen, "000001", "widgets")
 	if err := executeMigration(t, NewUpCommand(), dbPath, []string{"--path", chosen}); err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestShowReadsSelectedMigrationAndRawSQL(t *testing.T) {
 	if err := os.Mkdir(chosen, 0700); err != nil {
 		t.Fatal(err)
 	}
-	writeMigrationPair(t, chosen, "000001", "widgets")
+	writeTableMigration(t, chosen, "000001", "widgets")
 	command := NewShowCommand()
 	def := command.Definition()
 	if err := def.ParseFlags([]string{"--path", chosen, "--sql"}); err != nil {
@@ -106,7 +106,7 @@ func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
 	if err := os.WriteFile(filepath.Join(models, "models.go"), []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(migrations, "000001_broken.up.sql"), []byte("CREATE TABLE widgets ("), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(migrations, "000001_broken.sql"), []byte("CREATE TABLE widgets ("), 0600); err != nil {
 		t.Fatal(err)
 	}
 	command := NewShowCommand()
@@ -117,7 +117,7 @@ func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
 	out, runErr := captureMigrationOutput(t, func() error {
 		return command.Execute(&core.Context{Cmd: def, Config: migrationConfig(filepath.Join(root, "app.db"))}, nil)
 	})
-	if runErr == nil || !strings.Contains(out, "Parse warnings:") || !strings.Contains(out, "000001_broken.up.sql") {
+	if runErr == nil || !strings.Contains(out, "Parse warnings:") || !strings.Contains(out, "000001_broken.sql") {
 		t.Fatalf("parse diagnostic missing: output=%s err=%v", out, runErr)
 	}
 }
@@ -128,7 +128,7 @@ func TestSquashReportsUnavailableForSelectedDirectory(t *testing.T) {
 	if err := os.Mkdir(chosen, 0700); err != nil {
 		t.Fatal(err)
 	}
-	writeMigrationPair(t, chosen, "000001", "widgets")
+	writeTableMigration(t, chosen, "000001", "widgets")
 	before, err := os.ReadDir(chosen)
 	if err != nil {
 		t.Fatal(err)
@@ -160,7 +160,7 @@ func TestStatusListsSelectedMigrationDirectory(t *testing.T) {
 	if err := os.Mkdir(chosen, 0700); err != nil {
 		t.Fatal(err)
 	}
-	writeMigrationPair(t, chosen, "000001", "widgets")
+	writeTableMigration(t, chosen, "000001", "widgets")
 	cmd := NewStatusCommand().Definition()
 	cmd.SetContext(context.Background())
 	if err := cmd.Flags().Set("path", chosen); err != nil {
@@ -171,7 +171,7 @@ func TestStatusListsSelectedMigrationDirectory(t *testing.T) {
 	if err := NewStatusCommand().Execute(&core.Context{Cmd: cmd, Config: migrationConfig(filepath.Join(root, "app.db"))}, nil); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "000001_widgets.up.sql") {
+	if !strings.Contains(out.String(), "000001_widgets.sql") {
 		t.Fatalf("status: %s", out.String())
 	}
 }
@@ -182,7 +182,7 @@ func TestUpAppliesSelectedMigrationDirectory(t *testing.T) {
 	if err := os.Mkdir(chosen, 0700); err != nil {
 		t.Fatal(err)
 	}
-	writeMigrationPair(t, chosen, "000001", "widgets")
+	writeTableMigration(t, chosen, "000001", "widgets")
 	dbPath := filepath.Join(root, "app.db")
 	if err := executeMigration(t, NewUpCommand(), dbPath, []string{"--path", chosen}); err != nil {
 		t.Fatal(err)
@@ -198,7 +198,7 @@ func TestUpDryRunPreviewsSelectedSQLWithoutApplying(t *testing.T) {
 	if err := os.Mkdir(chosen, 0700); err != nil {
 		t.Fatal(err)
 	}
-	writeMigrationPair(t, chosen, "000001", "widgets")
+	writeTableMigration(t, chosen, "000001", "widgets")
 	dbPath := filepath.Join(root, "app.db")
 	cmd := NewUpCommand().Definition()
 	if err := cmd.ParseFlags([]string{"--path", chosen, "--dry-run"}); err != nil {

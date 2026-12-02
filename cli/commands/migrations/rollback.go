@@ -1,64 +1,63 @@
 package migrations
 
 import (
-	"context"
+	"errors"
 	"fmt"
 
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/db"
+	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/spf13/cobra"
 )
 
-// RollbackCommand creates the rollback command
+// RollbackCommand rolls back application migrations.
 type RollbackCommand struct{}
 
-// NewRollbackCommand creates a new instance of RollbackCommand
-func NewRollbackCommand() *RollbackCommand {
-	return &RollbackCommand{}
-}
+func NewRollbackCommand() *RollbackCommand { return &RollbackCommand{} }
 
-// Definition returns the cobra command definition
 func (c *RollbackCommand) Definition() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "rollback",
-		Short: "Rollback last migration",
-		Long:  "Rollback the last applied migration",
+		Short: "Roll back applied application migrations",
+		Args:  cobra.NoArgs,
 	}
 	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
+	cmd.Flags().Int("steps", 1, "Number of migrations to revert in reverse application order")
+	cmd.Flags().Uint64("to", 0, "Revert applied versions above this version (0 reverts all)")
+	cmd.MarkFlagsMutuallyExclusive("steps", "to")
 	return cmd
 }
 
-// Execute runs the command logic
 func (c *RollbackCommand) Execute(ctx *core.Context, args []string) error {
-	// Get migrations path
-	migrationsPath, err := ctx.Cmd.Flags().GetString("path")
-	if err != nil {
-		return fmt.Errorf("failed to get migrations path flag: %w", err)
+	cmd := ctx.Cmd
+	if err := cmd.ValidateFlagGroups(); err != nil {
+		return err
 	}
-	if migrationsPath == "" {
-		migrationsPath = "./migrations"
-	}
+	steps, _ := cmd.Flags().GetInt("steps")
+	target, _ := cmd.Flags().GetUint64("to")
 
-	// Connect to database
 	database, err := db.NewDBFromConfig(ctx.Config)
 	if err != nil {
 		return fmt.Errorf("failed to connect to database: %w", err)
 	}
 	defer database.Close()
 
-	// Create migration runner
-	runner, err := db.NewMigrationRunner(database, migrationsPath)
+	app, err := newAppRunner(database, migrationPath(cmd))
 	if err != nil {
-		return fmt.Errorf("failed to create migration runner: %w", err)
+		return err
 	}
-	defer runner.Close()
-
-	// Rollback migration
-	cmdCtx := context.Background()
-	if err := runner.Rollback(cmdCtx); err != nil {
+	cmdCtx := commandContext(cmd)
+	if cmd.Flags().Changed("to") {
+		err = app.RollbackTo(cmdCtx, target)
+	} else {
+		err = app.Rollback(cmdCtx, steps)
+	}
+	if errors.Is(err, runner.ErrForwardOnly) {
+		return fmt.Errorf("rollback failed: %w. Add executable SQL under -- forge:down to enable rollback", err)
+	}
+	if err != nil {
 		return fmt.Errorf("rollback failed: %w", err)
 	}
-
-	fmt.Println("✓ Migration rolled back successfully")
+	fmt.Fprintln(cmd.OutOrStdout(), "✓ Rollback completed")
 	return nil
 }

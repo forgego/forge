@@ -23,3 +23,7 @@ CREATE TABLE idempotency_keys (
     expires_at TIMESTAMP NOT NULL
 );
 CREATE INDEX idempotency_keys_expires_at_idx ON idempotency_keys (expires_at);
+
+-- forge:down
+DROP TABLE IF EXISTS idempotency_keys;
+DROP TABLE IF EXISTS forge_saved_filters;

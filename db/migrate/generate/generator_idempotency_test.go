@@ -11,6 +11,7 @@ import (
 
 	"github.com/forgego/forge/db/migrate/core"
 	"github.com/forgego/forge/db/migrate/sql"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 	"github.com/forgego/forge/db/migrate/state"
 )
 
@@ -85,18 +86,18 @@ func TestGenerateMigrations_IdempotentAcrossRuns(t *testing.T) {
 			}
 
 			writeModels("")
-			require.Len(t, generate("initial"), 2)
+			require.Len(t, generate("initial"), 1)
 			assert.Empty(t, generate("unchanged"), "unchanged models must not write a migration")
 
 			writeModels(`schema.Int32Field("priority", schema.Default(0)),`)
 			added := generate("add_priority")
-			require.Equal(t, []string{"000002_add_priority.down.sql", "000002_add_priority.up.sql"}, added)
-			up := readStatements(t, filepath.Join(migrationsDir, added[1]))
-			down := readStatements(t, filepath.Join(migrationsDir, added[0]))
-			require.Len(t, up, 1, "up: %v", up)
-			assert.Contains(t, up[0], `ADD COLUMN "priority" INTEGER DEFAULT 0`)
-			require.Len(t, down, 1, "down: %v", down)
-			assert.Contains(t, down[0], "DROP COLUMN")
+			require.Equal(t, []string{"000002_add_priority.sql"}, added)
+			data, err := os.ReadFile(filepath.Join(migrationsDir, added[0]))
+			require.NoError(t, err)
+			migration, err := sqlfile.ParseFile(added[0], string(data))
+			require.NoError(t, err)
+			assert.Contains(t, migration.UpSQL, `ADD COLUMN "priority" INTEGER DEFAULT 0`)
+			assert.False(t, migration.HasDown)
 
 			assert.Empty(t, generate("unchanged_again"), "unchanged models must not write a migration")
 		})
@@ -110,7 +111,7 @@ func (silentBuilder) BuildUpSQL([]core.Change) (string, error)   { return "", ni
 func (silentBuilder) BuildDownSQL([]core.Change) (string, error) { return "\n", nil }
 
 // TestGenerateMigrations_EmptySQLWritesNothing covers change sets that render
-// no SQL, which used to write an empty migration pair on every run.
+// no SQL, which used to write an empty migration file on every run.
 func TestGenerateMigrations_EmptySQLWritesNothing(t *testing.T) {
 	modelsDir := t.TempDir()
 	migrationsDir := t.TempDir()
@@ -150,7 +151,7 @@ func TestGenerateMigrations_UnrenderableColumnChangeFails(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `tasks.title`)
 	assert.Contains(t, err.Error(), "UNIQUE")
-	assert.Len(t, migrationFiles(t, migrationsDir), 2, "a failed generation must not write a migration")
+	assert.Len(t, migrationFiles(t, migrationsDir), 1, "a failed generation must not write a migration")
 }
 
 func migrationFiles(t *testing.T, dir string) []string {
@@ -171,25 +172,4 @@ func contains(values []string, value string) bool {
 		}
 	}
 	return false
-}
-
-// readStatements returns the SQL statements in a migration file, without
-// comment lines.
-func readStatements(t *testing.T, path string) []string {
-	t.Helper()
-	content, err := os.ReadFile(path)
-	require.NoError(t, err)
-	var lines []string
-	for _, line := range strings.Split(string(content), "\n") {
-		if !strings.HasPrefix(strings.TrimSpace(line), "--") {
-			lines = append(lines, line)
-		}
-	}
-	var statements []string
-	for _, stmt := range strings.Split(strings.Join(lines, "\n"), ";") {
-		if stmt = strings.TrimSpace(stmt); stmt != "" {
-			statements = append(statements, stmt)
-		}
-	}
-	return statements
 }

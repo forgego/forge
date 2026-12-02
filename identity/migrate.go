@@ -10,7 +10,7 @@ import (
 )
 
 // MigrationsTable records which built-in identity migrations are applied. It is
-// separate from the application's schema_migrations table and from
+// separate from the application's forge_migrations table and from
 // forge_framework_migrations.
 const MigrationsTable = migrations.Table
 
@@ -39,7 +39,7 @@ func Migrate(ctx context.Context, database *db.DB) error {
 }
 
 // Version reports the applied built-in identity migration version (0 when none
-// is applied) and whether the last migration failed half-way.
+// is applied) and whether the ledger contains an incomplete migration.
 func Version(ctx context.Context, database *db.DB) (version uint64, dirty bool, err error) {
 	return embeddedmigrate.Version(ctx, database, migrationSet)
 }

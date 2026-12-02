@@ -3,14 +3,12 @@ package migrations
 import (
 	"fmt"
 	"path/filepath"
-	"sort"
-	"strings"
 
 	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db/migrate"
 	migratecore "github.com/forgego/forge/db/migrate/core"
+	"github.com/forgego/forge/db/migrate/generate"
 	"github.com/forgego/forge/db/migrate/parse"
-	"github.com/forgego/forge/internal/safepath"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 	"github.com/spf13/cobra"
 )
 
@@ -26,12 +24,13 @@ func NewMakeMigrationsCommand() *MakeMigrationsCommand {
 func (c *MakeMigrationsCommand) Definition() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "makemigrations <name>",
-		Short: "Create new migration files",
-		Long:  "Create migration files. Use --auto to generate SQL from models, otherwise creates empty files. Uses sequential versioning (e.g., 000001_name.up.sql)",
+		Short: "Create a new migration file",
+		Long:  "Create a sequential migration file (for example, 000001_name.sql). Use --auto to generate SQL from models.",
 		Args:  cobra.ExactArgs(1),
 	}
 	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
 	cmd.Flags().String("models", "./models", "Directory containing model definitions (used with --auto)")
+	cmd.Flags().Bool("with-down", false, "Include a rollback section")
 	cmd.Flags().Bool("auto", false, "Generate SQL from models automatically")
 	cmd.Flags().Bool("empty", false, "Create an empty migration file")
 	cmd.Flags().Bool("merge", false, "Create a merge template for a version gap")
@@ -39,157 +38,83 @@ func (c *MakeMigrationsCommand) Definition() *cobra.Command {
 	return cmd
 }
 
-// newFiles returns the paths in after that are not in before, in sorted order.
-func newFiles(before, after []string) []string {
-	seen := make(map[string]bool, len(before))
-	for _, path := range before {
-		seen[path] = true
-	}
-	var added []string
-	for _, path := range after {
-		if !seen[path] {
-			added = append(added, path)
-		}
-	}
-	sort.Strings(added)
-	return added
-}
-
-// Execute runs the command logic
+// Execute runs the command logic.
 func (c *MakeMigrationsCommand) Execute(ctx *core.Context, args []string) error {
-	migrationName := args[0]
+	cmd := ctx.Cmd
+	dir := migrationPath(cmd)
+	out := cmd.OutOrStdout()
+	withDown, _ := cmd.Flags().GetBool("with-down")
+	merge, _ := cmd.Flags().GetBool("merge")
+	auto, _ := cmd.Flags().GetBool("auto")
 
-	// Validate migration name
-	if migrationName == "" {
-		return fmt.Errorf("migration name cannot be empty")
-	}
-	// Check for invalid filename characters
-	if strings.ContainsAny(migrationName, "/\\<>:\"|?*") {
-		return fmt.Errorf("migration name contains invalid characters")
-	}
-
-	migrationsDir, err := ctx.Cmd.Flags().GetString("path")
+	before, err := loadCatalog(dir)
 	if err != nil {
-		return fmt.Errorf("failed to get migrations path flag: %w", err)
+		return err
 	}
-	if migrationsDir == "" {
-		migrationsDir = "./migrations"
-	}
-
-	// Check if --merge flag is set
-	merge, err := ctx.Cmd.Flags().GetBool("merge")
-	if err != nil {
-		return fmt.Errorf("failed to get merge flag: %w", err)
-	}
-
-	if merge {
-		// Create a merge template for the first detected version gap.
-		conflicts, err := detectConflicts(migrationsDir)
-		if err != nil {
-			return fmt.Errorf("failed to detect conflicts: %w", err)
-		}
-
-		if len(conflicts) == 0 {
-			fmt.Println("No migration conflicts detected")
+	name := args[0]
+	var upSQL, downSQL string
+	switch {
+	case merge:
+		left, right := migrationGap(before)
+		if left == 0 {
+			fmt.Fprintln(out, "No migration conflicts detected")
 			return nil
 		}
-
-		// Create merge migration for first conflict
-		// In practice, you might want to handle all conflicts
-		conflict := conflicts[0]
-		mergeName := fmt.Sprintf("merge_%s_%s", conflict.Version1, conflict.Version2)
-		upPath, downPath, err := createMergeMigration(migrationsDir, mergeName, conflict)
+		name = fmt.Sprintf("merge_%06d_%06d", left, right)
+		upSQL = fmt.Sprintf("-- Merge migration for versions %06d and %06d\n\n-- Add your merge logic here\n", left, right)
+	case auto:
+		models, _ := cmd.Flags().GetString("models")
+		if models == "" {
+			models = "./models"
+		}
+		gen, err := generate.NewMigrationGeneratorForDriver(models, dir, migratecore.Driver(ctx.Config.GetDriver()))
 		if err != nil {
-			return fmt.Errorf("failed to create merge migration: %w", err)
+			return err
 		}
-
-		fmt.Printf("✓ Created merge migration to resolve conflict:\n")
-		fmt.Printf("  %s\n", upPath)
-		fmt.Printf("  %s\n", downPath)
-		fmt.Printf("  Resolves conflict between %s and %s\n", conflict.Version1, conflict.Version2)
-		return nil
-	}
-
-	// Check if --empty flag is set
-	empty, err := ctx.Cmd.Flags().GetBool("empty")
-	if err != nil {
-		return fmt.Errorf("failed to get empty flag: %w", err)
-	}
-
-	// Check if --auto flag is set
-	auto, err := ctx.Cmd.Flags().GetBool("auto")
-	if err != nil {
-		return fmt.Errorf("failed to get auto flag: %w", err)
-	}
-
-	if auto {
-		// Generate SQL from models
-		modelsDir, err := ctx.Cmd.Flags().GetString("models")
-		if err != nil {
-			return fmt.Errorf("failed to get models flag: %w", err)
-		}
-		if modelsDir == "" {
-			modelsDir = "./models"
-		}
-
-		gen, err := migrate.NewGeneratorForDriver(modelsDir, migrationsDir, migratecore.Driver(ctx.Config.GetDriver()))
-		if err != nil {
-			return fmt.Errorf("failed to create migration generator: %w", err)
-		}
-
-		before, _ := filepath.Glob(filepath.Join(migrationsDir, "*.sql"))
-		if err := gen.GenerateMigrations(migrationName); err != nil {
+		if err := gen.GenerateMigrationsWithOptions(name, generate.GenerateOptions{WithDown: withDown}); err != nil {
 			return fmt.Errorf("failed to generate migrations: %w", err)
 		}
-		after, _ := filepath.Glob(filepath.Join(migrationsDir, "*.sql"))
-		written := newFiles(before, after)
+		return printGeneratedMigrations(ctx, dir, before)
+	}
+	if withDown {
+		downSQL = "-- Add your rollback SQL here"
+	}
+	path, err := createMigrationFile(dir, name, upSQL, downSQL, before)
+	if err != nil {
+		return fmt.Errorf("failed to create migration file: %w", err)
+	}
+	fmt.Fprintf(out, "✓ Created migration file %s\n", path)
+	return nil
+}
 
-		out := ctx.Cmd.OutOrStdout()
-		if len(written) == 0 {
-			fmt.Fprintln(out, "No changes detected; no migration written")
-			return nil
-		}
-		fmt.Fprintf(out, "✓ Generated migration files with SQL from models:\n")
-		for _, path := range written {
-			fmt.Fprintf(out, "  %s\n", path)
-		}
-		for _, path := range written {
-			if !strings.HasSuffix(path, ".up.sql") {
-				continue
-			}
-			content, err := safepath.ReadFile(migrationsDir, path)
-			if err != nil {
-				return fmt.Errorf("failed to read generated migration %s: %w", path, err)
-			}
-			operations, err := parse.DestructiveOperations(string(content))
-			if err != nil {
-				return fmt.Errorf("failed to inspect generated migration %s: %w", path, err)
-			}
-			for _, operation := range operations {
-				fmt.Fprintf(out, "Warning: %s contains destructive operation %s\n", filepath.Base(path), operation)
-			}
-		}
-	} else if empty {
-		// Create empty migration files
-		upPath, downPath, err := createMigrationFiles(migrationsDir, migrationName)
-		if err != nil {
-			return fmt.Errorf("failed to create migration files: %w", err)
-		}
-
-		fmt.Printf("✓ Created empty migration files:\n")
-		fmt.Printf("  %s\n", upPath)
-		fmt.Printf("  %s\n", downPath)
-	} else {
-		// Default: create empty migration files
-		upPath, downPath, err := createMigrationFiles(migrationsDir, migrationName)
-		if err != nil {
-			return fmt.Errorf("failed to create migration files: %w", err)
-		}
-
-		fmt.Printf("✓ Created migration files:\n")
-		fmt.Printf("  %s\n", upPath)
-		fmt.Printf("  %s\n", downPath)
+func printGeneratedMigrations(ctx *core.Context, dir string, before []sqlfile.ParsedFile) error {
+	after, err := loadCatalog(dir)
+	if err != nil {
+		return err
+	}
+	seen := make(map[string]bool, len(before))
+	for _, file := range before {
+		seen[file.Filename] = true
 	}
 
+	out := ctx.Cmd.OutOrStdout()
+	wrote := false
+	for _, file := range after {
+		if seen[file.Filename] {
+			continue
+		}
+		wrote = true
+		fmt.Fprintf(out, "✓ Generated migration file %s\n", filepath.Join(dir, file.Filename))
+		operations, err := parse.DestructiveOperations(file.UpSQL)
+		if err != nil {
+			return fmt.Errorf("inspect generated migration %s: %w", file.Filename, err)
+		}
+		for _, operation := range operations {
+			fmt.Fprintf(out, "Warning: %s contains destructive operation %s\n", file.Filename, operation)
+		}
+	}
+	if !wrote {
+		fmt.Fprintln(out, "No changes detected; no migration written")
+	}
 	return nil
 }

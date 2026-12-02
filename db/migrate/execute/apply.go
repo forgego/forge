@@ -3,22 +3,17 @@ package execute
 import (
 	"context"
 
-	migrate "github.com/golang-migrate/migrate/v4"
+	"github.com/forgego/forge/db/migrate/runner"
 )
 
-// MigrationRunner runs migrations against a database
+// MigrationRunner runs migrations against a database.
 type MigrationRunner interface {
-	// Run applies a migration
-	Run(ctx context.Context, migration *migrate.Migration) error
-
-	// Status returns the current migration status
-	Status(ctx context.Context) (*MigrationStatus, error)
-
-	// Rollback rolls back a migration
-	Rollback(ctx context.Context, version string) error
+	Apply(context.Context) error
+	Status(context.Context) (runner.StatusResult, error)
+	Rollback(context.Context, int) error
 }
 
-// MigrationStatus represents the status of migrations
+// MigrationStatus represents the status of migrations.
 type MigrationStatus struct {
 	Version    uint
 	Dirty      bool

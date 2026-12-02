@@ -28,7 +28,9 @@ func TestMigrationUpDown(t *testing.T) {
 		DBName:    fmt.Sprintf("test_%s_%d", t.Name(), time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -53,11 +55,7 @@ func TestMigrationUpDown(t *testing.T) {
 	`
 	createMigration1Down := `DROP TABLE IF EXISTS users;`
 
-	migration1UpPath := filepath.Join(migrationsDir, "000001_create_users.up.sql")
-	migration1DownPath := filepath.Join(migrationsDir, "000001_create_users.down.sql")
-
-	require.NoError(t, os.WriteFile(migration1UpPath, []byte(createMigration1Up), 0644))
-	require.NoError(t, os.WriteFile(migration1DownPath, []byte(createMigration1Down), 0644))
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_create_users.sql"), createMigration1Up, createMigration1Down)
 
 	// Create second migration
 	createMigration2Up := `
@@ -69,11 +67,7 @@ func TestMigrationUpDown(t *testing.T) {
 	`
 	createMigration2Down := `DROP TABLE IF EXISTS posts;`
 
-	migration2UpPath := filepath.Join(migrationsDir, "000002_create_posts.up.sql")
-	migration2DownPath := filepath.Join(migrationsDir, "000002_create_posts.down.sql")
-
-	require.NoError(t, os.WriteFile(migration2UpPath, []byte(createMigration2Up), 0644))
-	require.NoError(t, os.WriteFile(migration2DownPath, []byte(createMigration2Down), 0644))
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000002_create_posts.sql"), createMigration2Up, createMigration2Down)
 
 	// Apply first migration
 	runner, err := db.NewMigrationRunner(database, migrationsDir)
@@ -138,7 +132,9 @@ func TestMigrationRollbackSequence(t *testing.T) {
 		DBName:    fmt.Sprintf("test_%s_%d", t.Name(), time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -181,10 +177,7 @@ func TestMigrationRollbackSequence(t *testing.T) {
 	}
 
 	for _, mig := range migrations {
-		upPath := filepath.Join(migrationsDir, mig.version+"_create_"+mig.table+".up.sql")
-		downPath := filepath.Join(migrationsDir, mig.version+"_create_"+mig.table+".down.sql")
-		require.NoError(t, os.WriteFile(upPath, []byte(mig.up), 0644))
-		require.NoError(t, os.WriteFile(downPath, []byte(mig.down), 0644))
+		testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, mig.version+"_create_"+mig.table+".sql"), mig.up, mig.down)
 	}
 
 	// Apply all migrations
@@ -236,7 +229,9 @@ func TestMigrationReapplyAfterRollback(t *testing.T) {
 		DBName:    fmt.Sprintf("test_%s_%d", t.Name(), time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -261,11 +256,7 @@ func TestMigrationReapplyAfterRollback(t *testing.T) {
 	`
 	createMigrationDown := `DROP TABLE IF EXISTS users;`
 
-	migrationUpPath := filepath.Join(migrationsDir, "000001_create_users.up.sql")
-	migrationDownPath := filepath.Join(migrationsDir, "000001_create_users.down.sql")
-
-	require.NoError(t, os.WriteFile(migrationUpPath, []byte(createMigrationUp), 0644))
-	require.NoError(t, os.WriteFile(migrationDownPath, []byte(createMigrationDown), 0644))
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_create_users.sql"), createMigrationUp, createMigrationDown)
 
 	// Apply migration
 	runner, err := db.NewMigrationRunner(database, migrationsDir)
@@ -316,7 +307,9 @@ func TestMigrationDownWithData(t *testing.T) {
 		DBName:    fmt.Sprintf("test_%s_%d", t.Name(), time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -341,11 +334,7 @@ func TestMigrationDownWithData(t *testing.T) {
 	`
 	createMigrationDown := `DROP TABLE IF EXISTS users;`
 
-	migrationUpPath := filepath.Join(migrationsDir, "000001_create_users.up.sql")
-	migrationDownPath := filepath.Join(migrationsDir, "000001_create_users.down.sql")
-
-	require.NoError(t, os.WriteFile(migrationUpPath, []byte(createMigrationUp), 0644))
-	require.NoError(t, os.WriteFile(migrationDownPath, []byte(createMigrationDown), 0644))
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_create_users.sql"), createMigrationUp, createMigrationDown)
 
 	// Apply migration
 	runner, err := db.NewMigrationRunner(database, migrationsDir)
@@ -390,7 +379,9 @@ func TestMigrationPartialRollback(t *testing.T) {
 		DBName:    fmt.Sprintf("test_%s_%d", t.Name(), time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -434,10 +425,7 @@ func TestMigrationPartialRollback(t *testing.T) {
 
 	for _, mig := range migrations {
 		versionStr := fmt.Sprintf("%06d", mig.version)
-		upPath := filepath.Join(migrationsDir, versionStr+"_create_"+mig.table+".up.sql")
-		downPath := filepath.Join(migrationsDir, versionStr+"_create_"+mig.table+".down.sql")
-		require.NoError(t, os.WriteFile(upPath, []byte(mig.up), 0644))
-		require.NoError(t, os.WriteFile(downPath, []byte(mig.down), 0644))
+		testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, versionStr+"_create_"+mig.table+".sql"), mig.up, mig.down)
 	}
 
 	// Apply all migrations

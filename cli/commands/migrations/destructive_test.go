@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/cli/core"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 )
 
 func sqliteColumnExists(t *testing.T, path, table, column string) bool {
@@ -40,12 +41,11 @@ func sqliteColumnExists(t *testing.T, path, table, column string) bool {
 	return false
 }
 
-func writeSQLPair(t *testing.T, dir, name, up, down string) {
+func writeSQLMigration(t *testing.T, dir, name, up, down string) {
 	t.Helper()
-	for suffix, sql := range map[string]string{"up": up, "down": down} {
-		if err := os.WriteFile(filepath.Join(dir, name+"."+suffix+".sql"), []byte(sql), 0600); err != nil {
-			t.Fatal(err)
-		}
+	content := sqlfile.RenderFile(up, down, sqlfile.TxModeFile)
+	if err := os.WriteFile(filepath.Join(dir, name+".sql"), []byte(content), 0600); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -69,14 +69,14 @@ func runUpForSafety(t *testing.T, dir, dbPath string, allow bool) (string, error
 func TestUpRequiresConfirmationBeforeAnyPendingMigration(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "app.db")
-	writeSQLPair(t, dir, "000001_initial", "CREATE TABLE widgets (id INTEGER PRIMARY KEY, name TEXT);", "DROP TABLE widgets;")
+	writeSQLMigration(t, dir, "000001_initial", "CREATE TABLE widgets (id INTEGER PRIMARY KEY, name TEXT);", "DROP TABLE widgets;")
 	if _, err := runUpForSafety(t, dir, dbPath, false); err != nil {
 		t.Fatal(err)
 	}
-	writeSQLPair(t, dir, "000002_additive", "CREATE TABLE extra (id INTEGER PRIMARY KEY);", "DROP TABLE extra;")
-	writeSQLPair(t, dir, "000003_remove_name", "ALTER TABLE widgets DROP COLUMN name;", "ALTER TABLE widgets ADD COLUMN name TEXT;")
+	writeSQLMigration(t, dir, "000002_additive", "CREATE TABLE extra (id INTEGER PRIMARY KEY);", "DROP TABLE extra;")
+	writeSQLMigration(t, dir, "000003_remove_name", "ALTER TABLE widgets DROP COLUMN name;", "ALTER TABLE widgets ADD COLUMN name TEXT;")
 	out, err := runUpForSafety(t, dir, dbPath, false)
-	if err == nil || !strings.Contains(out+err.Error(), "000003_remove_name.up.sql") || !strings.Contains(out+err.Error(), "DropColumn") || !strings.Contains(out+err.Error(), "--allow-destructive") {
+	if err == nil || !strings.Contains(out+err.Error(), "000003_remove_name.sql") || !strings.Contains(out+err.Error(), "DropColumn") || !strings.Contains(out+err.Error(), "--allow-destructive") {
 		t.Fatalf("expected named destructive error, output=%q err=%v", out, err)
 	}
 	if sqliteTableExists(t, dbPath, "extra") {
@@ -96,7 +96,7 @@ func TestUpRequiresConfirmationBeforeAnyPendingMigration(t *testing.T) {
 func TestUpAppliesAdditiveMigrationWithoutConfirmation(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "app.db")
-	writeSQLPair(t, dir, "000001_initial", "CREATE TABLE widgets (id INTEGER PRIMARY KEY);", "DROP TABLE widgets;")
+	writeSQLMigration(t, dir, "000001_initial", "CREATE TABLE widgets (id INTEGER PRIMARY KEY);", "DROP TABLE widgets;")
 	if _, err := runUpForSafety(t, dir, dbPath, false); err != nil {
 		t.Fatal(err)
 	}

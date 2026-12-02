@@ -2,12 +2,10 @@ package generate
 
 import (
 	"fmt"
-	"path/filepath"
 	"regexp"
 	"strings"
 
 	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/internal/migrationfiles"
 	"github.com/forgego/forge/db/migrate/state"
 )
 
@@ -177,31 +175,15 @@ func (d *DependencyDetector) detectFromSQL(sql string) ([]core.Dependency, error
 func (d *DependencyDetector) buildTableToVersionMap() (map[string]string, error) {
 	tableToVersion := make(map[string]string)
 
-	// Find all migration files
-	pattern := filepath.Join(d.migrationsDir, "*_*.up.sql")
-	matches, err := filepath.Glob(pattern)
+	files, err := readCatalog(d.migrationsDir)
 	if err != nil {
-		return nil, fmt.Errorf("failed to scan migrations directory: %w", err)
+		return nil, err
 	}
 
-	// Parse each migration to find which tables it creates
-	for _, file := range matches {
-		basename := filepath.Base(file)
-		parts := strings.Split(basename, "_")
-		if len(parts) == 0 {
-			continue
-		}
-		version := parts[0]
-
-		// Read migration file
-		content, err := migrationfiles.Read(d.migrationsDir, file)
-		if err != nil {
-			return nil, err
-		}
-
-		// Find CREATE TABLE statements
-		createPattern := regexp.MustCompile(`(?i)CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["']?(\w+)["']?`)
-		createMatches := createPattern.FindAllStringSubmatch(string(content), -1)
+	createPattern := regexp.MustCompile(`(?i)CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["']?(\w+)["']?`)
+	for _, file := range files {
+		version, _, _ := strings.Cut(file.Filename, "_")
+		createMatches := createPattern.FindAllStringSubmatch(file.UpSQL, -1)
 		for _, match := range createMatches {
 			if len(match) >= 2 {
 				tableName := match[1]
@@ -218,20 +200,15 @@ func (d *DependencyDetector) buildTableToVersionMap() (map[string]string, error)
 
 // ValidateDependencies validates that all dependencies exist
 func (d *DependencyDetector) ValidateDependencies(dependencies []core.Dependency) error {
-	// Get all migration versions
-	pattern := filepath.Join(d.migrationsDir, "*_*.up.sql")
-	matches, err := filepath.Glob(pattern)
+	files, err := readCatalog(d.migrationsDir)
 	if err != nil {
-		return fmt.Errorf("failed to scan migrations directory: %w", err)
+		return err
 	}
 
-	versions := make(map[string]bool)
-	for _, match := range matches {
-		basename := filepath.Base(match)
-		parts := strings.Split(basename, "_")
-		if len(parts) > 0 {
-			versions[parts[0]] = true
-		}
+	versions := make(map[string]bool, len(files))
+	for _, file := range files {
+		version, _, _ := strings.Cut(file.Filename, "_")
+		versions[version] = true
 	}
 
 	// Validate each dependency

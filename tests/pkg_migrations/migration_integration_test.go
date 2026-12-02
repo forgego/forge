@@ -139,11 +139,11 @@ func TestMigrationApplyPostgres(t *testing.T) {
 		DBName:    fmt.Sprintf("test_%s_%d", t.Name(), time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
-
-	t.Logf("Connected to Postgres: %s", dsn)
 
 	// Create temporary directories
 	tempDir, cleanupTemp := testhelpers.TempDirInTests(t, "postgres_migration_")

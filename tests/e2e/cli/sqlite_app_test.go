@@ -22,7 +22,7 @@ func TestSQLiteFreshUserCanManageProjectsThroughAdminAndAPI(t *testing.T) {
 
 	app, port := newTrackerJourney(t, ctx, "sqlite", nil)
 	app.generate()
-	assert.Contains(t, app.forge("makemigrations", "initial", "--auto", "--models", "./app/work"), "000001_initial.up.sql")
+	assert.Contains(t, app.forge("makemigrations", "initial", "--auto", "--models", "./app/work"), "000001_initial.sql")
 	app.forge("migrate", "up")
 	assert.Contains(t, app.forge("migrate", "status"), "Current Version: 1")
 

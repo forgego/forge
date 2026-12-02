@@ -11,7 +11,7 @@ import (
 )
 
 // MigrationsTable records which framework store migrations are applied. It
-// is separate from the application's schema_migrations table, so framework
+// is separate from the application's forge_migrations table, so framework
 // and application migration versions never collide.
 const MigrationsTable = "forge_framework_migrations"
 
@@ -56,7 +56,7 @@ func Migrate(ctx context.Context, database *db.DB) error {
 }
 
 // Version reports the applied framework store migration version (0 when
-// none is applied) and whether the last migration failed half-way.
+// none is applied) and whether the ledger contains an incomplete migration.
 func Version(ctx context.Context, database *db.DB) (version uint64, dirty bool, err error) {
 	return embeddedmigrate.Version(ctx, database, migrationSet)
 }

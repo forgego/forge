@@ -76,8 +76,8 @@ The `release-gate` job runs every package serially against PostgreSQL with
 
 | Capability | Tier | Limits | Evidence |
 | --- | --- | --- | --- |
-| Migrations on PostgreSQL: generate from model diffs, apply, status, rollback, dirty-state recovery, checksum verification | Supported | See the [migrations guide](/docs/migrations/). `forge migrate squash` is not implemented. | `TestMigrationApplyPostgres`, `TestPostgresSchemaLifecycle` (evolution with seeded data, stable regeneration, failed-apply recovery, tamper detection), `tests/integration/migrate`, `TestCLIApplyMigration`; jobs `integration-tests`, `cli-e2e`, `release-gate` |
-| Migration apply on SQLite | Experimental | See Platforms. | `TestMigrationApplySQLite` (generate and apply two tables to a file database); job `release-gate` |
+| Migrations on PostgreSQL: generate from model diffs, single-file SQL apply, status, rollback, recovery, checksum verification, destructive and out-of-order guards | Supported | See the [migrations guide](/docs/migrations/). Framework, optional identity, and app migrations run as ordered independent streams. `--direct-dsn` targets a PostgreSQL primary directly; recovery/read-only targets are rejected. The native `forge_migrations` ledger does not adopt legacy ledgers; pre-v1 databases require reset and reapplication. | `db/migrate/runner`, `cli/commands/migrations`, `stores`, `identity` tests |
+| Migration apply on SQLite | Experimental | Single-file SQL migrations and transactional apply are implemented. `-- forge:txmode none` is unsupported; see Platforms and the [migrations guide](/docs/migrations/). | `db/migrate/runner` SQLite tests; migration CLI tests |
 | Generated REST API (`forge generate --api`) | Partially tested | Dispatch, content negotiation, pagination and error mapping are tested with an in-memory database. A freshly scaffolded `forge new` application with related models is generated with `--api --strict`, migrated and exercised over HTTP against PostgreSQL in CI (CRUD, filters, validation, protected fields, authentication and ownership denials, transaction rollback, regeneration after a schema change); the tier moves to Supported after independent review per `docs/REVIEWING.md`. Integer `id` primary keys only. The field contract is in the [API docs](/docs/api/field-contract/). | `TestCLIPostgresAppJourney` in jobs `cli-e2e` and `release-gate`, `tests/integration/api`, `api` tests |
 | Admin UI and admin REST API | Partially tested | Go handlers and the React app have unit tests. Browser journeys run in CI against PostgreSQL under a custom mount prefix: login/logout, list search/filter/sort/pagination, related-object selection, create/update/delete with field validation messages, read-only and auto-managed fields, object permission denials with stored-data checks, mixed-success bulk actions, and the 375px layout. Not covered: file uploads, inline related rows, saved views, export, history, plugins. Change history, saved views, tokens and the login lockout are kept in the database (see [Deployment](/docs/deployment/#shared-state)). | `admin` tests, `frontend` job, `Admin browser E2E result` job |
 | Admin file uploads | Not implemented | Unsupported: admin API returns 415 `unsupported_capability`; file fields render read-only. | `admin/api/rest/upload_unsupported_test.go`, `frontend` job |
@@ -137,7 +137,7 @@ promoted to Supported because the example uses it.
 `examples/...` and `tests/...`. The public surface also includes the `forge`
 command's commands and flags, the configuration keys and `FORGE_*` environment
 variables, the code `forge generate` writes, the migration file format and the
-`schema_migrations` bookkeeping tables.
+`forge_migrations` bookkeeping table and the single-file migration format.
 
 **While Forge is v0.x (now):**
 
@@ -149,8 +149,11 @@ variables, the code `forge generate` writes, the migration file format and the
   API on purpose; if a security fix has to, the changelog says so.
 - Regenerate code (`forge generate`) after every upgrade. Hand edits to
   generated files are not preserved.
-- Applied migrations are never rewritten by Forge. A release that changes
-  migration bookkeeping ships a documented upgrade step.
+- Applied migrations are never rewritten by Forge. The pre-v1 native migration
+  engine change is incompatible with legacy `schema_migrations` and
+  `forge_migration_checksums` tables: back up required data, recreate the
+  database/schema and reapply migrations before using the native engine. It does
+  not adopt the old ledger.
 
 **What v1 will promise:**
 

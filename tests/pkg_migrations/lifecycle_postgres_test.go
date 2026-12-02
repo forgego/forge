@@ -18,7 +18,8 @@ import (
 	migrationcmds "github.com/forgego/forge/cli/commands/migrations"
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
+	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 	"github.com/forgego/forge/tests/testhelpers"
 )
 
@@ -165,7 +166,8 @@ func forgeRun(t *testing.T, args ...string) (string, error) {
 	commands := map[string]core.Command{
 		"makemigrations": migrationcmds.NewMakeMigrationsCommand(),
 		"up":             migrationcmds.NewUpCommand(),
-		"force":          migrationcmds.NewForceCommand(),
+		"status":         migrationcmds.NewStatusCommand(),
+		"rollback":       migrationcmds.NewRollbackCommand(),
 		"recover":        migrationcmds.NewRecoverCommand(),
 	}
 	if args[0] == "migrate" {
@@ -208,7 +210,9 @@ type migrationState struct {
 func readMigrationState(t *testing.T, conn *sql.DB) migrationState {
 	t.Helper()
 	var state migrationState
-	require.NoError(t, conn.QueryRow(`SELECT version, dirty FROM schema_migrations`).Scan(&state.version, &state.dirty))
+	require.NoError(t, conn.QueryRow(`SELECT COALESCE(MAX(version) FILTER (WHERE status = 'applied'), 0),
+		COALESCE(BOOL_OR(status <> 'applied'), false)
+		FROM forge_migrations`).Scan(&state.version, &state.dirty))
 	return state
 }
 
@@ -216,20 +220,20 @@ func readMigrationState(t *testing.T, conn *sql.DB) migrationState {
 // each equal to the file currently on disk.
 func assertChecksumsMatchFiles(t *testing.T, conn *sql.DB, dir string, versions ...uint) {
 	t.Helper()
-	rows, err := conn.Query(`SELECT version, up_sha256, down_sha256 FROM forge_migration_checksums ORDER BY version`)
+	rows, err := conn.Query(`SELECT version, name, up_sha256 FROM forge_migrations ORDER BY version`)
 	require.NoError(t, err)
 	defer rows.Close()
 	var got []uint
 	for rows.Next() {
 		var version uint
-		var up string
-		var down sql.NullString
-		require.NoError(t, rows.Scan(&version, &up, &down))
-		wantUp, wantDown, err := db.MigrationFileChecksums(dir, version)
+		var name, up string
+		require.NoError(t, rows.Scan(&version, &name, &up))
+		filename := fmt.Sprintf("%06d_%s.sql", version, name)
+		content, err := os.ReadFile(filepath.Join(dir, filename))
 		require.NoError(t, err)
-		require.Equal(t, wantUp, up, "up checksum of version %d", version)
-		require.NotNil(t, wantDown)
-		require.Equal(t, *wantDown, down.String, "down checksum of version %d", version)
+		file, err := sqlfile.ParseFile(filename, string(content))
+		require.NoError(t, err)
+		require.Equal(t, file.UpChecksum, up, "up checksum of version %d", version)
 		got = append(got, version)
 	}
 	require.NoError(t, rows.Err())
@@ -285,8 +289,8 @@ func seededRows(t *testing.T, conn *sql.DB) []string {
 
 // TestPostgresSchemaLifecycle drives models through makemigrations, migrate up,
 // schema evolution with seeded data, a no-op regeneration, a failed migration
-// with documented recovery, and checksum tamper detection, all through the
-// forge CLI commands. docs-site/docs/migrations.md documents the same steps.
+// in both transaction modes, explicit recovery, and checksum tamper detection
+// through the forge CLI commands.
 func TestPostgresSchemaLifecycle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
@@ -304,7 +308,7 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 	password, _ := u.User.Password()
 	for key, value := range map[string]string{
 		"DRIVER": "postgres", "HOST": u.Hostname(), "PORT": u.Port(), "USER": u.User.Username(),
-		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": "disable",
+		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": u.Query().Get("sslmode"),
 	} {
 		t.Setenv("FORGE_DATABASE_"+key, value)
 	}
@@ -328,8 +332,8 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 
 	// 1. Initial schema and representative rows.
 	writeModels(lifecycleModelsV1)
-	require.Contains(t, makemigrations("initial"), filepath.Join(migrationsDir, "000001_initial.up.sql"))
-	require.Equal(t, []string{"000001_initial.down.sql", "000001_initial.up.sql"}, listMigrationFiles(t, migrationsDir))
+	require.Contains(t, makemigrations("initial"), filepath.Join(migrationsDir, "000001_initial.sql"))
+	require.Equal(t, []string{"000001_initial.sql"}, listMigrationFiles(t, migrationsDir))
 	out, err := migrateUp()
 	require.NoError(t, err, out)
 	testhelpers.AssertForeignKeyExists(ctx, t, conn, "postgres", "orders", "customer_id")
@@ -344,9 +348,9 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 
 	// 2. Evolve: column with default, new related table, foreign key, CHECK and UNIQUE.
 	writeModels(lifecycleModelsV2)
-	require.Contains(t, makemigrations("evolve"), filepath.Join(migrationsDir, "000002_evolve.up.sql"))
-	require.Len(t, listMigrationFiles(t, migrationsDir), 4)
-	evolveUp, err := os.ReadFile(filepath.Join(migrationsDir, "000002_evolve.up.sql"))
+	require.Contains(t, makemigrations("evolve"), filepath.Join(migrationsDir, "000002_evolve.sql"))
+	require.Len(t, listMigrationFiles(t, migrationsDir), 2)
+	evolveUp, err := os.ReadFile(filepath.Join(migrationsDir, "000002_evolve.sql"))
 	require.NoError(t, err)
 	for _, want := range []string{
 		`ALTER TABLE customers ADD COLUMN "status" TEXT NOT NULL DEFAULT 'active';`,
@@ -392,35 +396,52 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 	assertChecksumsMatchFiles(t, conn, migrationsDir, 1, 2)
 	out, err = forgeRun(t, "migrate", "recover", "--verify", "--path", migrationsDir)
 	require.NoError(t, err, out)
-	require.Contains(t, out, "Summary: 2 verified, 0 mismatched, 0 missing, 0 unverified")
-	require.Contains(t, out, "state is clean")
+	require.Contains(t, out, "Verified 2 applied migration up checksum(s).")
 
-	// 4. A migration that fails after a statement has run leaves the version dirty.
-	upFile := filepath.Join(migrationsDir, "000003_backfill_status.up.sql")
-	require.NoError(t, os.WriteFile(upFile, []byte(backfillFailingUp), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000003_backfill_status.down.sql"), []byte(backfillDown), 0o644))
+	// 4. PostgreSQL rolls back both the data change and ledger write in file mode.
+	backfillFile := filepath.Join(migrationsDir, "000003_backfill_status.sql")
+	testhelpers.WriteMigrationFile(t, backfillFile, backfillFailingUp, backfillDown)
 	out, err = migrateUp()
-	require.Error(t, err, out)
-	require.ErrorContains(t, err, "fk_orders_customer_id")
-	require.Equal(t, migrationState{version: 3, dirty: true}, readMigrationState(t, conn))
+	require.ErrorContains(t, err, "fk_orders_customer_id", out)
+	require.Equal(t, migrationState{version: 2}, readMigrationState(t, conn))
 	var vip int
 	require.NoError(t, conn.QueryRow(`SELECT count(*) FROM customers WHERE status = 'vip'`).Scan(&vip))
-	require.Zero(t, vip, "PostgreSQL runs a migration file in one transaction, so the UPDATE before the failure is rolled back")
+	require.Zero(t, vip)
 	assertChecksumsMatchFiles(t, conn, migrationsDir, 1, 2)
-	out, err = migrateUp()
-	require.ErrorContains(t, err, "dirty state (version 3)", out)
 
+	// With transactions disabled, the first statement survives and recovery must be explicit.
+	require.NoError(t, os.WriteFile(backfillFile, []byte(sqlfile.RenderFile(backfillFailingUp, backfillDown, sqlfile.TxModeNone)), 0o644))
+	out, err = migrateUp()
+	require.ErrorContains(t, err, "fk_orders_customer_id", out)
+	require.Equal(t, migrationState{version: 2, dirty: true}, readMigrationState(t, conn))
+	require.NoError(t, conn.QueryRow(`SELECT count(*) FROM customers WHERE status = 'vip'`).Scan(&vip))
+	require.Equal(t, 2, vip)
+
+	var ledgerStatus, direction string
+	var applied, total int
+	require.NoError(t, conn.QueryRow(`SELECT status, direction, applied_statements, total_statements
+		FROM forge_migrations WHERE version = 3`).Scan(&ledgerStatus, &direction, &applied, &total))
+	require.Equal(t, "failed", ledgerStatus)
+	require.Equal(t, "up", direction)
+	require.Equal(t, 1, applied)
+	require.Equal(t, 2, total)
+	out, err = migrateUp()
+	require.ErrorIs(t, err, runner.ErrDirtyState, out)
 	out, err = forgeRun(t, "migrate", "recover", "--path", migrationsDir)
 	require.NoError(t, err, out)
-	require.Contains(t, out, "dirty migration detected at version 3")
-	require.Contains(t, out, "forge migrate force 2", "recover must print the rolled-back recovery path")
+	require.Contains(t, out, "--delete-failed")
 
-	// Documented recovery: the file rolled back, so fix it, force the last
-	// good version, and apply again.
-	require.NoError(t, os.WriteFile(upFile, []byte(backfillFixedUp), 0o644))
-	out, err = forgeRun(t, "migrate", "force", "2", "--path", migrationsDir)
+	// Undo the partial update before deleting the failed ledger entry.
+	_, err = conn.Exec(backfillDown)
+	require.NoError(t, err)
+	require.NoError(t, conn.QueryRow(`SELECT count(*) FROM customers WHERE status = 'vip'`).Scan(&vip))
+	require.Zero(t, vip)
+	out, err = forgeRun(t, "migrate", "recover", "--path", migrationsDir, "--version", "3", "--delete-failed")
 	require.NoError(t, err, out)
 	require.Equal(t, migrationState{version: 2}, readMigrationState(t, conn))
+	assertChecksumsMatchFiles(t, conn, migrationsDir, 1, 2)
+
+	testhelpers.WriteMigrationFile(t, backfillFile, backfillFixedUp, backfillDown)
 	out, err = migrateUp()
 	require.NoError(t, err, out)
 	require.Equal(t, migrationState{version: 3}, readMigrationState(t, conn))
@@ -432,18 +453,17 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 	require.Equal(t, before, listMigrationFiles(t, migrationsDir), "a data-only migration must not change generated state")
 
 	// 5. Editing an applied migration is detected and blocks further applies.
-	initialUp := filepath.Join(migrationsDir, "000001_initial.up.sql")
+	initialUp := filepath.Join(migrationsDir, "000001_initial.sql")
 	original, err := os.ReadFile(initialUp)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(initialUp, append(append([]byte{}, original...), []byte("-- edited after apply\n")...), 0o644))
 	out, err = forgeRun(t, "migrate", "recover", "--verify", "--path", migrationsDir)
-	require.Error(t, err, out)
-	require.Contains(t, out, "1  mismatched")
+	require.ErrorIs(t, err, runner.ErrChecksumMismatch, out)
 	out, err = migrateUp()
-	require.ErrorContains(t, err, "1 (mismatched)", out)
+	require.ErrorIs(t, err, runner.ErrChecksumMismatch, out)
 	require.NoError(t, os.WriteFile(initialUp, original, 0o644))
 	out, err = forgeRun(t, "migrate", "recover", "--verify", "--path", migrationsDir)
 	require.NoError(t, err, out)
-	require.Contains(t, out, "Summary: 3 verified, 0 mismatched, 0 missing, 0 unverified")
+	require.Contains(t, out, "Verified 3 applied migration up checksum(s).")
 	require.Equal(t, seeded[:3], seededRows(t, conn)[:3], "customer rows survive the whole lifecycle")
 }

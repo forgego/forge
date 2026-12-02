@@ -107,7 +107,7 @@ func CaptureGeneratedMigrations(dir string) ([]string, error) {
 		if entry.IsDir() {
 			continue
 		}
-		// Look for migration files (typically NNNN_name.up.sql or similar)
+		// Look for migration files (000001_name.sql)
 		name := entry.Name()
 		if len(name) >= 5 && name[0] >= '0' && name[0] <= '9' {
 			migrations = append(migrations, filepath.Join(dir, name))

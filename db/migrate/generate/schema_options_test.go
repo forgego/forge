@@ -82,7 +82,7 @@ func TestSchemaOptionsDBIndexUniqueTogetherAndManyToManyRoundTrip(t *testing.T) 
 	}
 	var upSQL string
 	for _, entry := range entries {
-		if strings.HasSuffix(entry.Name(), ".up.sql") {
+		if strings.HasSuffix(entry.Name(), ".sql") {
 			data, err := os.ReadFile(filepath.Join(migDir, entry.Name()))
 			if err != nil {
 				t.Fatal(err)
@@ -92,7 +92,7 @@ func TestSchemaOptionsDBIndexUniqueTogetherAndManyToManyRoundTrip(t *testing.T) 
 		}
 	}
 	if upSQL == "" {
-		t.Fatal("expected initial .up.sql migration to be generated")
+		t.Fatal("expected initial .sql migration to be generated")
 	}
 
 	expected := []string{

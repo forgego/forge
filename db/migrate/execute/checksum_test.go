@@ -3,19 +3,22 @@ package execute
 import (
 	"testing"
 
-	"github.com/forgego/forge/db/migrate/verify"
+	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 	"github.com/stretchr/testify/require"
 )
 
-func TestChecksumCompatibility(t *testing.T) {
-	sql := "CREATE TABLE users (id SERIAL PRIMARY KEY, username VARCHAR(255));"
+func TestChecksumValidatorUsesNativeUpChecksum(t *testing.T) {
+	const up = "CREATE TABLE items (id INT);"
+	directory := t.TempDir()
+	validator := NewChecksumValidator(directory)
+	path := writeMigrationFile(t, directory, "000001_init.sql", up+"\n-- forge:down\nDROP TABLE items;")
+	checksum := CalculateChecksum(up)
+	require.Equal(t, sqlfile.UpChecksum(sqlfile.TxModeFile, up), checksum)
+	require.NoError(t, validator.ValidateMigration("000001_init", checksum))
+	require.NoError(t, validator.ValidateChecksum(path, checksum))
+	require.ErrorIs(t, ValidateChecksum("SELECT 1;", checksum), runner.ErrChecksumMismatch)
 
-	execChecksum := CalculateChecksum(sql)
-	verifyChecksum := verify.CalculateChecksum(sql)
-
-	require.Equal(t, verifyChecksum, execChecksum)
-	require.NoError(t, ValidateChecksum(sql, execChecksum))
-
-	validator := NewChecksumValidator(t.TempDir())
-	require.NotNil(t, validator)
+	writeMigrationFile(t, directory, "000001_init.sql", "-- forge:txmode none\n"+up)
+	require.ErrorIs(t, validator.ValidateChecksum(path, checksum), runner.ErrChecksumMismatch)
 }

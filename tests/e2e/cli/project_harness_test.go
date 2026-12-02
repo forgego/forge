@@ -113,9 +113,7 @@ func repoRoot() (string, error) {
 	return filepath.Abs(filepath.Join(filepath.Dir(filename), "..", "..", ".."))
 }
 
-func writeMigrationFiles(t *testing.T, migrationsDir string) {
-	t.Helper()
-	migrationUp := `
+const usersMigrationUp = `
 CREATE TABLE users (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	username TEXT NOT NULL,
@@ -123,10 +121,13 @@ CREATE TABLE users (
 	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 `
-	migrationDown := `DROP TABLE users;`
+const usersMigrationDown = `DROP TABLE users;`
+
+func writeMigrationFiles(t *testing.T, migrationsDir string) {
+	t.Helper()
 	require.NoError(t, os.MkdirAll(migrationsDir, 0755))
-	testhelpers.WriteFileString(t, filepath.Join(migrationsDir, "000001_create_users.up.sql"), migrationUp)
-	testhelpers.WriteFileString(t, filepath.Join(migrationsDir, "000001_create_users.down.sql"), migrationDown)
+
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_create_users.sql"), usersMigrationUp, usersMigrationDown)
 }
 
 func seedDatabase(t *testing.T, dbPath string) {

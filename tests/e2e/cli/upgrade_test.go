@@ -107,7 +107,12 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	require.NoError(t, patchProjectReplace(projectDir, oldSrcDir))
 
 	migrationsDir := filepath.Join(projectDir, "migrations")
-	writeMigrationFiles(t, migrationsDir)
+	// The old CLI needs its original split-file format.
+	require.NoError(t, os.MkdirAll(migrationsDir, 0755))
+	legacyUp := filepath.Join(migrationsDir, "000001_create_users.up.sql")
+	legacyDown := filepath.Join(migrationsDir, "000001_create_users.down.sql")
+	testhelpers.WriteFileString(t, legacyUp, usersMigrationUp)
+	testhelpers.WriteFileString(t, legacyDown, usersMigrationDown)
 
 	oldMigrateCmd := exec.CommandContext(ctx, oldCLIBin, "migrate", "up")
 	oldMigrateCmd.Dir = projectDir
@@ -127,13 +132,20 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	require.NoError(t, dbBefore.Close())
 	t.Logf("seeded database before upgrade: %d row(s), sample: username=%s, email=%s", countBefore, userBefore, emailBefore)
 
-	// Step 4: Switch to current source and run current CLI migrate up
+	// The native CLI rejects the legacy files, then the legacy ledger after conversion.
 	require.NoError(t, patchProjectReplace(projectDir, root))
-
 	stdout, stderr, err := testhelpers.RunCLI(ctx, projectDir, nil, []string{"migrate", "up"}, 60*time.Second)
-	require.NoError(t, err, "current CLI migrate up failed (stdout: %s, stderr: %s)", stdout, stderr)
+	require.Error(t, err)
+	require.Contains(t, stdout+stderr, "legacy migration")
 
-	// Step 5: Assert seeded rows unchanged and framework tables exist
+	require.NoError(t, os.Remove(legacyUp))
+	require.NoError(t, os.Remove(legacyDown))
+	writeMigrationFiles(t, migrationsDir)
+	stdout, stderr, err = testhelpers.RunCLI(ctx, projectDir, nil, []string{"migrate", "up"}, 60*time.Second)
+	require.Error(t, err)
+	require.Contains(t, stdout+stderr, "legacy migration ledger")
+
+	// Both refusals preserve the existing user data.
 	dbAfter, err := sql.Open("sqlite3", dbPath)
 	require.NoError(t, err)
 	defer dbAfter.Close()
@@ -147,22 +159,10 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	require.Equal(t, userBefore, userAfter, "username must be unchanged after upgrade")
 	require.Equal(t, emailBefore, emailAfter, "email must be unchanged after upgrade")
 
-	frameworkTables := []string{
-		"forge_framework_migrations",
-		"forge_sessions",
-		"forge_rate_limits",
-		"forge_admin_tokens",
-	}
-	for _, table := range frameworkTables {
-		var tableName string
-		err := dbAfter.QueryRow("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table).Scan(&tableName)
-		require.NoError(t, err, "framework table %s must exist in sqlite_master", table)
-		require.Equal(t, table, tableName)
-	}
-
-	var fmMigrations int
-	require.NoError(t, dbAfter.QueryRow("SELECT count(*) FROM forge_framework_migrations").Scan(&fmMigrations))
-	require.Greater(t, fmMigrations, 0, "forge_framework_migrations must contain applied migrations")
+	var nativeLedgerExists bool
+	require.NoError(t, dbAfter.QueryRow(`SELECT EXISTS (SELECT 1 FROM sqlite_master
+		WHERE type = 'table' AND name = 'forge_migrations')`).Scan(&nativeLedgerExists))
+	require.False(t, nativeLedgerExists)
 
 	// Step 6: OpenAPI diff
 	runOpenAPIDiff(t, ctx, oldCLIBin, projectDir)

@@ -1,6 +1,6 @@
 ---
 name: forge-migrations-schema
-description: Generate, apply, inspect, lint, roll back, and recover SQL migrations in Forge (`forge makemigrations`, `forge migrate up/status/show/lint/rollback/fake/force/recover/baseline`). Use when evolving database schemas, debugging dirty migration state, or running `db.NewMigrationRunner`. Do NOT use for writing model structs/fields (use `forge-models`) or ORM queries (use `forge-orm`).
+description: Generate, apply, inspect, roll back, and recover Forge SQL migrations with `forge makemigrations` and `forge migrate`. Use for schema evolution, migration ledger problems, transaction mode, migration ordering, or `db.NewMigrationRunner`. Do NOT use for writing model structs/fields (use `forge-models`) or ORM queries (use `forge-orm`).
 license: MIT
 compatibility: Go 1.26.10+, PostgreSQL 15 (SQLite migration apply is experimental)
 metadata:
@@ -10,41 +10,44 @@ metadata:
 
 # Forge Migrations & Schema
 
-Forge generates SQL migrations by diffing your Go model ASTs against schema state reconstructed from existing `migrations/*_*.up.sql` files — no running database is required for `makemigrations`.
+Forge diffs model ASTs against schema reconstructed from migration SQL. Each migration is one `<version>_<name>.sql` file, such as `000001_initial.sql`; `-- forge:down` separates optional rollback SQL. `-- forge:txmode none` opts out of the default per-file transaction for PostgreSQL migrations that require it. SQLite apply is experimental and does not support this transaction mode.
 
-## Golden-Path Workflow
+## Workflow
 
 ```bash
-forge makemigrations initial --auto --models ./app/blog
-forge migrate show --sql --models ./app/blog
-forge migrate lint --verbose
+forge makemigrations initial --auto --models ./app/blog --with-down
+forge migrate up --dry-run
 forge migrate up
 forge migrate status
+forge migrate rollback
 ```
 
-## Commands Reference
+Review generated SQL before applying. `migrate up` runs framework migrations, identity migrations when `identity.enabled` is true, then application migrations. Each stream has its own ledger. `--allow-destructive` accepts detected destructive operations; `--allow-out-of-order` accepts pending versions below an applied version. `--direct-dsn` selects a direct PostgreSQL connection for all three streams, useful when the configured DSN points to a pooler or replica. PostgreSQL writes check recovery/read-only state and use an advisory lock.
+
+## Command Reference
 
 | Command | Purpose |
 |---|---|
-| `forge makemigrations <name> --auto` | Diff models vs migration history and write `.up.sql` / `.down.sql` |
-| `forge migrate up` | Apply all pending migrations and framework store tables |
-| `forge migrate rollback` | Roll back the last applied migration |
-| `forge migrate status` | Print applied, pending, and dirty (`DIRTY`) versions |
-| `forge migrate show` | Preview planned changes (`--sql`, `--verbose`) |
-| `forge migrate lint` | Lint migration files (`--verbose` prints state-loader parse errors) |
-| `forge migrate fake [ver]` | Mark pending migrations (or `--fake-initial` existing tables) as applied |
-| `forge migrate force <ver>` | Force schema version in DB |
-| `forge migrate recover` | Recover dirty state and verify checksums (`--clean`, `--verify`) |
-| `forge migrate baseline` | Record a baseline version |
+| `forge makemigrations <name> --auto` | Generate a numbered single-file migration from model changes |
+| `forge makemigrations <name> --empty` | Create an empty migration; add `--with-down` to scaffold rollback SQL |
+| `forge migrate up` | Apply framework, enabled identity, and app migrations in order |
+| `forge migrate up --dry-run` | Preview app migration SQL and stream order |
+| `forge migrate status` | Show files and framework, identity, and app migration state |
+| `forge migrate rollback [--steps N]` | Roll back app migrations in reverse application order |
+| `forge migrate rollback --to VERSION` | Roll back app versions above the target |
+| `forge migrate recover` | Inspect incomplete app migrations |
+| `forge migrate recover --verify` | Verify applied app migrations against up checksums |
+| `forge migrate recover --version N --mark-applied` | Resolve an incomplete migration after verifying its up changes are present |
+| `forge migrate recover --version N --delete-failed` | Remove an incomplete entry after verifying its up changes are absent |
 
-## Hard Guardrails
+## Guardrails
 
-- **Always pass `<name>` to `makemigrations`** and **`up` to `forge migrate up`** (`forge migrate` alone does not apply migrations; there is no `migrate down` or target version).
-- **`forge migrate squash` returns `NotImplemented`**.
-- **PostgreSQL 15 is Supported; SQLite migration apply is Experimental**: `TestMigrationApplyPostgres` and `TestPostgresSchemaLifecycle` gate PostgreSQL; SQLite migration apply is experimental (`docs-site/docs/status.md`).
-- **Framework store tables**: `forge migrate up` applies embedded framework migrations (`forge_framework_migrations`) before application migrations.
-- **Checksums**: Editing an already-applied `.up.sql` fails verification (`forge migrate recover --verify`).
+- PostgreSQL 15 is Supported; SQLite migration apply is Experimental (see [the support contract](../../docs-site/docs/status.md)).
+- A failure in a `txmode none` migration can leave partial changes. Inspect the database before choosing a recovery action.
+- Legacy `schema_migrations` and `forge_migration_checksums` ledgers are incompatible with the native engine. Before using it on a pre-v1 database, back up required data, recreate the database/schema, and reapply the single-file migrations; the engine does not adopt old rows.
+- Do not edit an applied migration. The ledger records a SHA-256 up checksum and blocks changed or missing applied files.
+- `forge migrate fake`, `force`, and `baseline` are unavailable with the native ledger. `forge migrate squash` is not implemented.
 
 ## References
 
-- [Detailed migration & recovery guide](references/migrations.md)
+- [Detailed migration and recovery guide](references/migrations.md)

@@ -46,7 +46,7 @@ func TestCLIPostgresAppJourney(t *testing.T) {
 	// Generate, compile and migrate.
 	app.generate()
 	out := app.forge("makemigrations", "initial", "--auto", "--models", "./app/work")
-	assert.Contains(t, out, "000001_initial.up.sql")
+	assert.Contains(t, out, "000001_initial.sql")
 	app.forge("migrate", "up")
 	assert.Contains(t, app.forge("migrate", "status"), "Current Version: 1")
 	for _, fk := range []string{"fk_tasks_project_id", "fk_tasks_owner_id"} {
@@ -54,7 +54,7 @@ func TestCLIPostgresAppJourney(t *testing.T) {
 			"foreign key %s must exist", fk)
 	}
 	assert.Contains(t, app.forge("makemigrations", "unchanged", "--auto", "--models", "./app/work"), "No changes detected")
-	assert.Len(t, app.migrationFiles(), 2, "unchanged models must not write a migration")
+	assert.Len(t, app.migrationFiles(), 1, "unchanged models must not write a migration")
 
 	// Members authenticate with API tokens; they have no API of their own.
 	var alice, bob int64
@@ -190,9 +190,9 @@ func TestCLIPostgresAppJourney(t *testing.T) {
 	app.writeModels(`schema.Int32Field("priority", schema.Default(0)),`)
 	app.generate()
 	out = app.forge("makemigrations", "add_priority", "--auto", "--models", "./app/work")
-	assert.Contains(t, out, "000002_add_priority.up.sql")
-	assert.Len(t, app.migrationFiles(), 4)
-	upSQL, err := os.ReadFile(filepath.Join(projectDir, "migrations", "000002_add_priority.up.sql"))
+	assert.Contains(t, out, "000002_add_priority.sql")
+	assert.Len(t, app.migrationFiles(), 2)
+	upSQL, err := os.ReadFile(filepath.Join(projectDir, "migrations", "000002_add_priority.sql"))
 	require.NoError(t, err)
 	assert.Contains(t, string(upSQL), `ALTER TABLE tasks ADD COLUMN "priority" INTEGER DEFAULT 0;`)
 	assert.NotContains(t, string(upSQL), "ALTER COLUMN", "only the new column may change")

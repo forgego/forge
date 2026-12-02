@@ -84,8 +84,10 @@ func TestEcommerceCatalogMigrations(t *testing.T) {
 	opts.Password = "123"
 
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
-	defer func() { _ = cleanup() }()
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
+	defer func() { require.NoError(t, cleanup()) }()
 	defer postgresDB.Close()
 
 	tempDir, cleanupTemp := testhelpers.TempDirInTests(t, "ecommerce_catalog_")
@@ -119,8 +121,10 @@ func TestORMCRUDWithRelations(t *testing.T) {
 	opts.Password = "123"
 
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
-	defer func() { _ = cleanup() }()
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
+	defer func() { require.NoError(t, cleanup()) }()
 	defer postgresDB.Close()
 
 	testhelpers.RunSQLExpectSuccess(ctx, t, postgresDB, `

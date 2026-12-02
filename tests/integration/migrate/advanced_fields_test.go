@@ -29,7 +29,9 @@ func TestGeneratedColumns(t *testing.T) {
 		DBName:    fmt.Sprintf("test_generated_cols_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -125,7 +127,9 @@ func TestFieldWithCustomDBOptions(t *testing.T) {
 		DBName:    fmt.Sprintf("test_db_options_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -239,7 +243,9 @@ func TestConstraintOptions(t *testing.T) {
 		DBName:    fmt.Sprintf("test_constraints_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -344,7 +350,9 @@ func TestDBDefaultValues(t *testing.T) {
 		DBName:    fmt.Sprintf("test_db_defaults_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 

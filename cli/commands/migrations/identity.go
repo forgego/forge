@@ -54,7 +54,7 @@ func (c *IdentityCommand) Execute(ctx *core.Context, args []string) error {
 
 // applyIdentityMigrations applies the embedded identity migrations.
 // They are tracked in forge_identity_migrations, separately from both the
-// application's schema_migrations and forge_framework_migrations.
+// application's forge_migrations and forge_framework_migrations.
 func applyIdentityMigrations(ctx context.Context, database *db.DB, out io.Writer) error {
 	before, _, err := identity.Version(ctx, database)
 	if err != nil {

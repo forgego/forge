@@ -34,7 +34,7 @@ make migrate
 make admin-ui
 ```
 
-`make makemigrations` creates SQL under `migrations/` using the current database driver. Review the SQL before applying it. The server also runs `SetupSchema` at startup for the example's models. Do not reuse a PostgreSQL migration against SQLite, or vice versa.
+`make makemigrations` creates a single SQL file per version under `migrations/` using the current database driver. It includes a `-- forge:down` section for `make migrate-down`. Review the SQL before applying it. The server also runs `SetupSchema` at startup for the example's models. Do not reuse a PostgreSQL migration against SQLite, or vice versa.
 
 Pick an unused local port (`ss -ltn` shows listeners), then run the server:
 

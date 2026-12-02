@@ -8,10 +8,11 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/cli/core"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 )
 
-// Automatic migration generation writes matching up and down SQL.
-func TestMakeMigrationsAutoWritesPairedSQLFiles(t *testing.T) {
+// --with-down writes matching up and down SQL in one file.
+func TestMakeMigrationsAutoWithDownWritesSingleFile(t *testing.T) {
 	root := t.TempDir()
 	models := filepath.Join(root, "models")
 	migrations := filepath.Join(root, "migrations")
@@ -28,7 +29,7 @@ func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
 		t.Fatal(err)
 	}
 	cmd := NewMakeMigrationsCommand().Definition()
-	for name, value := range map[string]string{"path": migrations, "models": models, "auto": "true"} {
+	for name, value := range map[string]string{"path": migrations, "models": models, "auto": "true", "with-down": "true"} {
 		if err := cmd.Flags().Set(name, value); err != nil {
 			t.Fatal(err)
 		}
@@ -36,15 +37,12 @@ func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
 	if err := NewMakeMigrationsCommand().Execute(&core.Context{Cmd: cmd, Config: migrationConfig(filepath.Join(root, "app.db"))}, []string{"initial"}); err != nil {
 		t.Fatal(err)
 	}
-	for _, suffix := range []string{"up", "down"} {
-		path := filepath.Join(migrations, "000001_initial."+suffix+".sql")
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(strings.ToLower(string(data)), "widgets") {
-			t.Fatalf("%s does not mention widgets: %s", path, data)
-		}
+	files, err := sqlfile.ParseCatalog(os.DirFS(migrations), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 || !files[0].HasDown || !strings.Contains(files[0].UpSQL, "CREATE TABLE IF NOT EXISTS widgets") || !strings.Contains(files[0].DownSQL, "DROP TABLE") {
+		t.Fatalf("generated migration: %+v", files)
 	}
 }
 
@@ -85,7 +83,7 @@ func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
 		if strings.Contains(strings.ToLower(output.String()), "warning") {
 			t.Fatalf("unexpected diagnostic output: %s", output.String())
 		}
-		if _, err := os.Stat(filepath.Join(migrations, "000001_initial.up.sql")); err != nil {
+		if _, err := os.Stat(filepath.Join(migrations, "000001_initial.sql")); err != nil {
 			t.Fatal(err)
 		}
 	}

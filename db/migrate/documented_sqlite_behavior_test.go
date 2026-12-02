@@ -14,10 +14,7 @@ import (
 func applyDocumentedSQLiteMigration(t *testing.T, up string) *db.DB {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "000001_documented.up.sql"), []byte(up), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "000001_documented.down.sql"), []byte("-- no rollback in this test\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "000001_documented.sql"), []byte(up), 0600); err != nil {
 		t.Fatal(err)
 	}
 	database, err := db.NewDBWithDriver("sqlite3", filepath.Join(t.TempDir(), "documented.sqlite"))

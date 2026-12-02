@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/internal/migrationfiles"
 	"github.com/forgego/forge/db/migrate/parse"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 )
 
 // LoaderOptions configures state loader behavior
@@ -75,24 +75,23 @@ func (l *FileStateLoader) Load() (*SchemaState, error) {
 			Tables: make(map[string]*TableState),
 		}
 
-		// Check if migrations directory exists
-		if _, err := os.Stat(l.migrationsDir); err != nil {
-			if os.IsNotExist(err) {
-				l.state = state
-				return state, nil
-			}
+		root, err := os.OpenRoot(l.migrationsDir)
+		if os.IsNotExist(err) {
+			l.state = state
+			return state, nil
+		}
+		if err != nil {
 			return nil, fmt.Errorf("failed to access migrations directory %s: %w", l.migrationsDir, err)
 		}
+		defer root.Close()
 
-		// Find all up migration files
-		pattern := filepath.Join(l.migrationsDir, "*_*.up.sql")
-		matches, err := filepath.Glob(pattern)
+		files, err := sqlfile.ParseCatalog(root.FS(), ".")
 		if err != nil {
-			return nil, fmt.Errorf("failed to scan migrations directory: %w", err)
+			if l.verbose {
+				l.parseErrors = append(l.parseErrors, &ParseErrorInfo{File: l.migrationsDir, Message: err.Error(), Error: err})
+			}
+			return nil, err
 		}
-
-		// Sort files by version
-		sortedFiles := sortMigrationFiles(matches)
 
 		// Create parser with verbose mode if enabled
 		parserOpts := parse.ParserOptions{Verbose: l.verbose}
@@ -105,20 +104,9 @@ func (l *FileStateLoader) Load() (*SchemaState, error) {
 		}
 		var allFileChanges []fileChanges
 
-		for _, file := range sortedFiles {
-			content, err := migrationfiles.Read(l.migrationsDir, file)
-			if err != nil {
-				if l.verbose {
-					l.parseErrors = append(l.parseErrors, &ParseErrorInfo{
-						File:    file,
-						Message: fmt.Sprintf("failed to read file: %v", err),
-						Error:   err,
-					})
-				}
-				return nil, err
-			}
-
-			changes, err := parser.ParseUpSQL(string(content))
+		for _, migration := range files {
+			file := filepath.Join(l.migrationsDir, migration.Filename)
+			changes, err := parser.ParseUpSQL(migration.UpSQL)
 			if err != nil {
 				// Store parse error
 				if l.verbose {

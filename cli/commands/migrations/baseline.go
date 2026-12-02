@@ -5,66 +5,52 @@ import (
 
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate/execute"
 	"github.com/spf13/cobra"
 )
 
-// BaselineCommand reports or adopts migration checksum baselines.
+// BaselineCommand verifies the checksums in the application migration ledger.
 type BaselineCommand struct{}
 
-// NewBaselineCommand creates a baseline command.
 func NewBaselineCommand() *BaselineCommand { return &BaselineCommand{} }
 
-// Definition returns the command and its flags.
 func (c *BaselineCommand) Definition() *cobra.Command {
-	cmd := &cobra.Command{Use: "baseline", Short: "Verify or adopt migration checksum baselines", RunE: func(cmd *cobra.Command, args []string) error {
-		ctx := core.NewContext()
-		ctx.Cmd = cmd
-		return c.Execute(ctx, args)
-	}}
+	cmd := &cobra.Command{
+		Use:   "baseline",
+		Short: "Verify recorded migration up checksums",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := core.NewContext()
+			ctx.Cmd = cmd
+			return c.Execute(ctx, args)
+		},
+	}
 	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
-	cmd.Flags().Bool("adopt", false, "Record current file checksums for applied migrations without a baseline")
+	cmd.Flags().Bool("adopt", false, "Unsupported with the native migration ledger")
 	return cmd
 }
 
-// Execute verifies the baseline, optionally adopting previously unverified versions.
 func (c *BaselineCommand) Execute(ctx *core.Context, args []string) error {
-	path, err := ctx.Cmd.Flags().GetString("path")
-	if err != nil {
-		return err
-	}
-	if path == "" {
-		path = "./migrations"
-	}
-	adopt, err := ctx.Cmd.Flags().GetBool("adopt")
-	if err != nil {
-		return err
+	adopt, _ := ctx.Cmd.Flags().GetBool("adopt")
+	if adopt {
+		return fmt.Errorf("--adopt is unavailable with forge_migrations. Up checksums are recorded when migrations are applied")
 	}
 	database, err := db.NewDBFromConfig(ctx.Config)
 	if err != nil {
 		return fmt.Errorf("failed to connect to database: %w", err)
 	}
 	defer database.Close()
-	cmdCtx := ctx.Cmd.Context()
-	if adopt {
-		runner, err := db.NewMigrationRunner(database, path)
-		if err != nil {
-			return fmt.Errorf("failed to create migration runner: %w", err)
-		}
-		defer runner.Close()
-		versions, err := runner.AdoptChecksumBaseline(cmdCtx)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(ctx.Cmd.OutOrStdout(), "Adopted versions: %v\n", versions)
-	}
-	report, err := execute.NewRecovery(database.DB).VerifyAgainstBaseline(cmdCtx, path)
+	return verifyLedger(ctx, database, migrationPath(ctx.Cmd))
+}
+
+func verifyLedger(ctx *core.Context, database *db.DB, dir string) error {
+	app, err := newAppRunner(database, dir)
 	if err != nil {
-		return fmt.Errorf("failed to verify checksum baseline: %w", err)
+		return err
 	}
-	renderChecksumBaseline(ctx.Cmd.OutOrStdout(), report)
-	if !report.AllVerified() {
-		return fmt.Errorf("checksum baseline verification failed")
+	plan, err := app.Plan(commandContext(ctx.Cmd))
+	if err != nil {
+		return fmt.Errorf("migration ledger verification failed: %w", err)
 	}
+	fmt.Fprintf(ctx.Cmd.OutOrStdout(), "Verified %d applied migration up checksum(s).\n", len(plan.Applied))
 	return nil
 }

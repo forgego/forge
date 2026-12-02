@@ -33,7 +33,7 @@ func TestConcurrentApplyIsSerialized(t *testing.T) {
 	password, _ := u.User.Password()
 	for key, value := range map[string]string{
 		"DRIVER": "postgres", "HOST": u.Hostname(), "PORT": u.Port(), "USER": u.User.Username(),
-		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": "disable",
+		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": u.Query().Get("sslmode"),
 	} {
 		t.Setenv("FORGE_DATABASE_"+key, value)
 	}

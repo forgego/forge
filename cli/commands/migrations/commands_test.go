@@ -3,7 +3,9 @@ package migrations
 import (
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/config"
+	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/spf13/viper"
+	"github.com/stretchr/testify/require"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,19 +18,15 @@ func migrationConfig(dbPath string) *config.Config {
 	cfg.Set("database.name", dbPath)
 	return cfg
 }
-func writeMigrationPair(t *testing.T, dir, version, table string) {
+func writeTableMigration(t *testing.T, dir, version, table string) {
 	t.Helper()
-	for suffix, body := range map[string]string{"up": "CREATE TABLE " + table + " (id INTEGER PRIMARY KEY);", "down": "DROP TABLE " + table + ";"} {
-		if err := os.WriteFile(filepath.Join(dir, version+"_"+table+"."+suffix+".sql"), []byte(body), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
+	writeSQLMigration(t, dir, version+"_"+table, "CREATE TABLE "+table+" (id INTEGER PRIMARY KEY);", "DROP TABLE "+table+";")
 }
 
 func TestMigrateUpDryRunPreviewsWithoutApplying(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "app.db")
-	writeMigrationPair(t, dir, "000001", "widgets")
+	writeTableMigration(t, dir, "000001", "widgets")
 	cmd := NewUpCommand().Definition()
 	if err := cmd.Flags().Set("path", dir); err != nil {
 		t.Fatal(err)
@@ -53,8 +51,8 @@ func TestMigrateUpDryRunPreviewsWithoutApplying(t *testing.T) {
 func TestMigrateRollbackRevertsLatestMigration(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "app.db")
-	writeMigrationPair(t, dir, "000001", "first")
-	writeMigrationPair(t, dir, "000002", "second")
+	writeTableMigration(t, dir, "000001", "first")
+	writeTableMigration(t, dir, "000002", "second")
 	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
 	t.Setenv("FORGE_DATABASE_NAME", dbPath)
 	t.Setenv("FORGE_SERVER_STORES", "memory")
@@ -74,7 +72,7 @@ func TestMigrateRollbackRevertsLatestMigration(t *testing.T) {
 	}
 }
 
-func TestMakeMigrationsEmptyCreatesEmptyPair(t *testing.T) {
+func TestMakeMigrationsEmptyCreatesOneEmptyFile(t *testing.T) {
 	dir := t.TempDir()
 	cmd := NewMakeMigrationsCommand().Definition()
 	if err := cmd.Flags().Set("path", dir); err != nil {
@@ -86,15 +84,7 @@ func TestMakeMigrationsEmptyCreatesEmptyPair(t *testing.T) {
 	if err := NewMakeMigrationsCommand().Execute(&core.Context{Cmd: cmd}, []string{"blank"}); err != nil {
 		t.Fatal(err)
 	}
-	for _, suffix := range []string{"up", "down"} {
-		data, err := os.ReadFile(filepath.Join(dir, "000001_blank."+suffix+".sql"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(data) != 0 {
-			t.Fatalf("%s migration is not empty: %q", suffix, data)
-		}
-	}
+	assertEmptyMigration(t, dir)
 }
 
 func TestMakeMigrationsAutoReportsUnchangedSchema(t *testing.T) {
@@ -131,7 +121,67 @@ func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 2 {
+	if len(files) != 1 {
 		t.Fatalf("unchanged schema wrote files: %v", files)
 	}
+}
+
+func TestUpAllowsOutOfOrderAndRollbackUsesApplicationOrder(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "app.db")
+	configureMigrationDB(t, dbPath)
+	writeTableMigration(t, dir, "000002", "second")
+	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
+	require.NoError(t, err, out)
+
+	writeTableMigration(t, dir, "000001", "first")
+	_, err = runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
+	require.ErrorIs(t, err, runner.ErrOutOfOrder)
+	out, err = runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir, "--allow-out-of-order")
+	require.NoError(t, err, out)
+
+	err = executeMigration(t, NewRollbackCommand(), dbPath, []string{"--path", dir, "--steps", "1"})
+	require.NoError(t, err)
+	require.False(t, sqliteTableExists(t, dbPath, "first"))
+	require.True(t, sqliteTableExists(t, dbPath, "second"))
+
+	err = executeMigration(t, NewRollbackCommand(), dbPath, []string{"--path", dir, "--to", "0"})
+	require.NoError(t, err)
+	require.False(t, sqliteTableExists(t, dbPath, "second"))
+}
+
+func TestRollbackRefusesForwardOnlyMigration(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "app.db")
+	configureMigrationDB(t, dbPath)
+	writeSQLMigration(t, dir, "000001_widgets", "CREATE TABLE widgets (id INTEGER PRIMARY KEY);", "")
+	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
+	require.NoError(t, err, out)
+	err = executeMigration(t, NewRollbackCommand(), dbPath, []string{"--path", dir})
+	require.ErrorIs(t, err, runner.ErrForwardOnly)
+	require.ErrorContains(t, err, "-- forge:down")
+	require.True(t, sqliteTableExists(t, dbPath, "widgets"))
+}
+
+func TestUpDryRunUsesLedgerWithoutCreatingDatabase(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "app.db")
+	configureMigrationDB(t, dbPath)
+	writeTableMigration(t, dir, "000002", "second")
+
+	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir, "--dry-run")
+	require.NoError(t, err, out)
+	require.Contains(t, out, "CREATE TABLE second")
+	require.NotContains(t, out, "DROP TABLE second")
+	_, err = os.Stat(dbPath)
+	require.ErrorIs(t, err, os.ErrNotExist)
+
+	out, err = runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
+	require.NoError(t, err, out)
+	writeTableMigration(t, dir, "000001", "first")
+	out, err = runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir, "--dry-run", "--allow-out-of-order")
+	require.NoError(t, err, out)
+	require.Contains(t, out, "CREATE TABLE first")
+	require.NotContains(t, out, "CREATE TABLE second")
+	require.False(t, sqliteTableExists(t, dbPath, "first"))
 }

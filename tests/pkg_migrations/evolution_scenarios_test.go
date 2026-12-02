@@ -213,10 +213,10 @@ func TestUnchangedModelsProduceNoChanges(t *testing.T) {
 	writeModels(scenarioModelsV1)
 	out, err := forgeRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
-	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.up.sql"))
+	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.sql"))
 
 	initialFiles := listMigrationFiles(t, migrationsDir)
-	require.Equal(t, []string{"000001_initial.down.sql", "000001_initial.up.sql"}, initialFiles)
+	require.Equal(t, []string{"000001_initial.sql"}, initialFiles)
 
 	for i := 0; i < 100; i++ {
 		noopOut, noopErr := forgeRun(t, "makemigrations", fmt.Sprintf("noop_%03d", i), "--auto", "--models", modelsDir, "--path", migrationsDir)
@@ -244,7 +244,7 @@ func TestProbableRenameWarnsAboutDataLoss(t *testing.T) {
 	writeModels(scenarioModelsV1)
 	out, err := forgeRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
-	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.up.sql"))
+	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.sql"))
 
 	// 2. Rename field "name" to "full_name".
 	writeModels(scenarioModelsRenameField)
@@ -256,7 +256,7 @@ func TestProbableRenameWarnsAboutDataLoss(t *testing.T) {
 	require.Contains(t, out, "contains destructive operation DropColumn customers.name")
 
 	// Generated migration contains both ADD COLUMN and DROP COLUMN.
-	upSQL, err := os.ReadFile(filepath.Join(migrationsDir, "000002_rename_field.up.sql"))
+	upSQL, err := os.ReadFile(filepath.Join(migrationsDir, "000002_rename_field.sql"))
 	require.NoError(t, err)
 	require.Contains(t, string(upSQL), "full_name")
 	require.Contains(t, string(upSQL), "DROP COLUMN")
@@ -281,7 +281,7 @@ func TestDestructiveChangeWarns(t *testing.T) {
 	writeModels(scenarioDestructiveV1)
 	out, err := forgeRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
-	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.up.sql"))
+	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.sql"))
 	out, err = forgeRun(t, "migrate", "up", "--path", migrationsDir)
 	require.NoError(t, err, out)
 
@@ -326,7 +326,7 @@ func TestDataTransformationBetweenSchemaSteps(t *testing.T) {
 	writeModels(scenarioDataTransformV1)
 	out, err := forgeRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
-	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.up.sql"))
+	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.sql"))
 
 	// Apply initial schema so we can insert rows.
 	out, err = forgeRun(t, "migrate", "up", "--path", migrationsDir)
@@ -336,19 +336,18 @@ func TestDataTransformationBetweenSchemaSteps(t *testing.T) {
 	require.NoError(t, err)
 
 	// 2. Ordered data migration: empty migration template populated with data transformation.
-	out, err = forgeRun(t, "makemigrations", "backfill_status", "--empty", "--path", migrationsDir)
+	out, err = forgeRun(t, "makemigrations", "backfill_status", "--empty", "--with-down", "--path", migrationsDir)
 	require.NoError(t, err, out)
 
-	dataUp := filepath.Join(migrationsDir, "000002_backfill_status.up.sql")
-	dataDown := filepath.Join(migrationsDir, "000002_backfill_status.down.sql")
-	require.NoError(t, os.WriteFile(dataUp, []byte("UPDATE customers SET status = 'active' WHERE status = 'pending';\n"), 0o644))
-	require.NoError(t, os.WriteFile(dataDown, []byte("UPDATE customers SET status = 'pending' WHERE status = 'active';\n"), 0o644))
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000002_backfill_status.sql"),
+		"UPDATE customers SET status = 'active' WHERE status = 'pending';",
+		"UPDATE customers SET status = 'pending' WHERE status = 'active';")
 
 	// 3. Second schema migration: add column "tier" with default 'standard'.
 	writeModels(scenarioDataTransformV2)
 	out, err = forgeRun(t, "makemigrations", "add_tier", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
-	require.Contains(t, out, filepath.Join(migrationsDir, "000003_add_tier.up.sql"))
+	require.Contains(t, out, filepath.Join(migrationsDir, "000003_add_tier.sql"))
 
 	// 4. Apply migrations (runs data migration 000002 then schema migration 000003).
 	out, err = forgeRun(t, "migrate", "up", "--path", migrationsDir)
@@ -398,7 +397,7 @@ func setupScenarioDB(t *testing.T, prefix string) *sql.DB {
 	password, _ := u.User.Password()
 	for key, value := range map[string]string{
 		"DRIVER": "postgres", "HOST": u.Hostname(), "PORT": u.Port(), "USER": u.User.Username(),
-		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": "disable",
+		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": u.Query().Get("sslmode"),
 	} {
 		t.Setenv("FORGE_DATABASE_"+key, value)
 	}

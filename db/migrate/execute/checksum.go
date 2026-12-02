@@ -1,31 +1,62 @@
 package execute
 
 import (
-	"github.com/forgego/forge/db/migrate/verify"
+	"fmt"
+	"path/filepath"
+
+	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 )
 
-// ChecksumValidator validates migration file checksums.
-//
-// Deprecated: use verify.ChecksumValidator.
-type ChecksumValidator = verify.ChecksumValidator
+// ChecksumValidator validates single-file migration up checksums.
+type ChecksumValidator struct {
+	dir string
+}
 
-// NewChecksumValidator creates a new checksum validator.
-//
-// Deprecated: use verify.NewChecksumValidator.
 func NewChecksumValidator(migrationsDir string) *ChecksumValidator {
-	return verify.NewChecksumValidator(migrationsDir)
+	return &ChecksumValidator{dir: migrationsDir}
 }
 
-// CalculateChecksum calculates SHA256 checksum of SQL content (standalone helper).
-//
-// Deprecated: use verify.CalculateChecksum.
-func CalculateChecksum(sql string) string {
-	return verify.CalculateChecksum(sql)
+func (v *ChecksumValidator) CalculateChecksum(filePath string) (string, error) {
+	file, err := readSQLFile(filePath)
+	if err != nil {
+		return "", err
+	}
+	return file.UpChecksum, nil
 }
 
-// ValidateChecksum validates that SQL content's checksum matches the expected value (standalone helper).
-//
-// Deprecated: use verify.ValidateChecksum.
+func (v *ChecksumValidator) ValidateChecksum(filePath, expected string) error {
+	actual, err := v.CalculateChecksum(filePath)
+	if err != nil {
+		return err
+	}
+	if err := compareChecksum(actual, expected); err != nil {
+		return fmt.Errorf("%s: %w", filePath, err)
+	}
+	return nil
+}
+
+func (v *ChecksumValidator) GetMigrationChecksum(migrationName string) (string, error) {
+	return v.CalculateChecksum(filepath.Join(v.dir, migrationName+".sql"))
+}
+
+func (v *ChecksumValidator) ValidateMigration(migrationName, storedChecksum string) error {
+	if storedChecksum == "" {
+		return nil
+	}
+	return v.ValidateChecksum(filepath.Join(v.dir, migrationName+".sql"), storedChecksum)
+}
+
+// CalculateChecksum hashes up SQL using the default file transaction mode.
+func CalculateChecksum(sql string) string { return sqlfile.UpChecksum(sqlfile.TxModeFile, sql) }
+
 func ValidateChecksum(sql, expectedChecksum string) error {
-	return verify.ValidateChecksum(sql, expectedChecksum)
+	return compareChecksum(CalculateChecksum(sql), expectedChecksum)
+}
+
+func compareChecksum(actual, expected string) error {
+	if actual != expected {
+		return fmt.Errorf("%w: expected %s, got %s", runner.ErrChecksumMismatch, expected, actual)
+	}
+	return nil
 }

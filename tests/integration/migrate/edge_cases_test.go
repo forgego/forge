@@ -26,7 +26,9 @@ func TestColumnRename(t *testing.T) {
 		DBName:    fmt.Sprintf("test_column_rename_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -85,7 +87,9 @@ func TestColumnTypeChange(t *testing.T) {
 		DBName:    fmt.Sprintf("test_column_type_change_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -140,7 +144,9 @@ func TestTableRename(t *testing.T) {
 		DBName:    fmt.Sprintf("test_table_rename_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -197,7 +203,9 @@ func TestAddColumnWithDefault(t *testing.T) {
 		DBName:    fmt.Sprintf("test_add_column_default_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -245,7 +253,9 @@ func TestAddNotNullColumnWithoutDefault(t *testing.T) {
 		DBName:    fmt.Sprintf("test_add_notnull_no_default_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -284,7 +294,9 @@ func TestDropColumn(t *testing.T) {
 		DBName:    fmt.Sprintf("test_drop_column_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -326,7 +338,9 @@ func TestAddForeignKey(t *testing.T) {
 		DBName:    fmt.Sprintf("test_add_fk_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -376,7 +390,9 @@ func TestDropForeignKey(t *testing.T) {
 		DBName:    fmt.Sprintf("test_drop_fk_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -438,7 +454,9 @@ func TestAddUniqueConstraint(t *testing.T) {
 		DBName:    fmt.Sprintf("test_add_unique_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -481,7 +499,9 @@ func TestCompositeUniqueConstraint(t *testing.T) {
 		DBName:    fmt.Sprintf("test_composite_unique_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -532,7 +552,9 @@ func TestAddIndex(t *testing.T) {
 		DBName:    fmt.Sprintf("test_add_index_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -571,7 +593,9 @@ func TestDropIndex(t *testing.T) {
 		DBName:    fmt.Sprintf("test_drop_index_%d", time.Now().UnixNano()),
 	}
 	postgresDB, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 

@@ -51,9 +51,9 @@ func TestGenerate_DefaultDriver(t *testing.T) {
 	err2 := GenerateForDriver("create_items", modelsDir2, migrationsDir2, defaultDriver)
 	require.NoError(t, err2)
 
-	up1, err := os.ReadFile(filepath.Join(migrationsDir1, "000001_create_items.up.sql"))
+	up1, err := os.ReadFile(filepath.Join(migrationsDir1, "000001_create_items.sql"))
 	require.NoError(t, err)
-	up2, err := os.ReadFile(filepath.Join(migrationsDir2, "000001_create_items.up.sql"))
+	up2, err := os.ReadFile(filepath.Join(migrationsDir2, "000001_create_items.sql"))
 	require.NoError(t, err)
 	require.Equal(t, string(up2), string(up1))
 }

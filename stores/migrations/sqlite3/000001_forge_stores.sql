@@ -58,3 +58,10 @@ CREATE TABLE forge_admin_log (
     change_stats TEXT NOT NULL
 );
 CREATE INDEX forge_admin_log_object_idx ON forge_admin_log (lower(model_name), object_id, id);
+
+-- forge:down
+DROP TABLE IF EXISTS forge_admin_log;
+DROP TABLE IF EXISTS forge_admin_saved_views;
+DROP TABLE IF EXISTS forge_admin_tokens;
+DROP TABLE IF EXISTS forge_rate_limits;
+DROP TABLE IF EXISTS forge_sessions;

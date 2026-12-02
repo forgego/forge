@@ -7,6 +7,7 @@ import (
 
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate/core"
+	"github.com/forgego/forge/db/migrate/generate"
 )
 
 // A basic generated SQLite migration can be applied in process.
@@ -44,7 +45,11 @@ func TestGeneratedSQLiteMigrationRoundTripInMemory(t *testing.T) {
 	models := t.TempDir()
 	migrations := t.TempDir()
 	writeTestModel(t, models)
-	if err := GenerateForDriver("create_items", models, migrations, core.DriverSQLite); err != nil {
+	gen, err := generate.NewMigrationGeneratorForDriver(models, migrations, core.DriverSQLite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := gen.GenerateMigrationsWithOptions("create_items", generate.GenerateOptions{WithDown: true}); err != nil {
 		t.Fatal(err)
 	}
 	database, err := db.NewDBWithDriver("sqlite3", ":memory:", db.WithMaxOpenConns(1))

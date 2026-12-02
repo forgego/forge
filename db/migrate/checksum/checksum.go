@@ -1,75 +1,47 @@
 package checksum
 
 import (
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
-	"strconv"
-	"strings"
+
+	"github.com/forgego/forge/db/migrate/sqlfile"
 )
 
-// ErrUpFileNotFound identifies a version without an up migration.
+// ErrUpFileNotFound identifies a version without a migration file.
 var ErrUpFileNotFound = errors.New("up migration file not found")
 
-// FilePair holds migration paths matched by numeric version.
-type FilePair struct{ Up, Down string }
+// FileIndex is a snapshot of canonical up checksums by version.
+type FileIndex map[uint64]string
 
-// FileIndex is a snapshot of migration paths, indexed once per run.
-type FileIndex map[uint]FilePair
-
-// IndexMigrationFiles matches up and down files by numeric version.
+// IndexMigrationFiles parses the single-file catalog and indexes its up checksums.
 func IndexMigrationFiles(path string) (FileIndex, error) {
-	entries, err := os.ReadDir(path)
+	root, err := os.OpenRoot(path)
 	if err != nil {
-		return nil, fmt.Errorf("read migrations: %w", err)
+		return nil, err
 	}
-	index := make(FileIndex)
-	for _, entry := range entries {
-		name := entry.Name()
-		prefix, _, ok := strings.Cut(name, "_")
-		n, err := strconv.ParseUint(prefix, 10, strconv.IntSize)
-		if entry.IsDir() || !ok || err != nil {
-			continue
-		}
-		pair := index[uint(n)]
-		switch {
-		case strings.HasSuffix(name, ".up.sql"):
-			pair.Up = filepath.Join(path, name)
-		case strings.HasSuffix(name, ".down.sql"):
-			pair.Down = filepath.Join(path, name)
-		default:
-			continue
-		}
-		index[uint(n)] = pair
+	defer root.Close()
+	files, err := sqlfile.ParseCatalog(root.FS(), ".")
+	if err != nil {
+		return nil, err
+	}
+	index := make(FileIndex, len(files))
+	for _, file := range files {
+		index[file.Version] = file.UpChecksum
 	}
 	return index, nil
 }
 
-// Checksums hashes the indexed files without rescanning the directory.
+// Checksums returns the version's up checksum. The legacy down result is always nil.
 func (index FileIndex) Checksums(version uint) (string, *string, error) {
-	pair := index[version]
-	if pair.Up == "" {
-		return "", nil, fmt.Errorf("up migration file for version %d not found: %w", version, ErrUpFileNotFound)
+	up, ok := index[uint64(version)]
+	if !ok {
+		return "", nil, fmt.Errorf("version %d: %w", version, ErrUpFileNotFound)
 	}
-	up, err := os.ReadFile(pair.Up)
-	if err != nil {
-		return "", nil, fmt.Errorf("read up migration version %d: %w", version, err)
-	}
-	upHash := fmt.Sprintf("%x", sha256.Sum256(up))
-	if pair.Down == "" {
-		return upHash, nil, nil
-	}
-	down, err := os.ReadFile(pair.Down)
-	if err != nil {
-		return "", nil, fmt.Errorf("read down migration version %d: %w", version, err)
-	}
-	downHash := fmt.Sprintf("%x", sha256.Sum256(down))
-	return upHash, &downHash, nil
+	return up, nil, nil
 }
 
-// MigrationFileChecksums computes hashes for one migration version.
+// MigrationFileChecksums computes the canonical up checksum for one version.
 func MigrationFileChecksums(path string, version uint) (string, *string, error) {
 	index, err := IndexMigrationFiles(path)
 	if err != nil {

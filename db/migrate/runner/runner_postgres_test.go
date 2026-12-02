@@ -1,0 +1,241 @@
+package runner
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/lib/pq"
+)
+
+func postgresDB(t *testing.T, dsn string) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("postgres", dsn)
+	must(t, err)
+	t.Cleanup(func() { must(t, db.Close()) })
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	must(t, db.PingContext(ctx))
+	return db
+}
+
+func testPostgres(t *testing.T) (*sql.DB, string) {
+	t.Helper()
+	dsn := os.Getenv("FORGE_TEST_DATABASE_URL")
+	if dsn == "" {
+		if os.Getenv("FORGE_REQUIRE_DB") == "1" {
+			t.Fatal("FORGE_TEST_DATABASE_URL is required for PostgreSQL migration tests")
+		}
+		t.Skip("FORGE_TEST_DATABASE_URL is unset")
+	}
+	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
+		var err error
+		dsn, err = pq.ParseURL(dsn)
+		must(t, err)
+	}
+	admin := postgresDB(t, dsn)
+	schema := fmt.Sprintf("runner_test_%d", time.Now().UnixNano())
+	execSQL(t, admin, "CREATE SCHEMA "+schema)
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_, err := admin.ExecContext(ctx, "DROP SCHEMA "+schema+" CASCADE")
+		must(t, err)
+	})
+	dsn += " search_path=" + schema
+	return postgresDB(t, dsn), dsn
+}
+
+func TestPostgresCompetingWriters(t *testing.T) {
+	db, dsn := testPostgres(t)
+	testCompetingWriters(t, db, postgresDB(t, dsn), Config{Driver: "postgresql"})
+}
+
+func TestPostgresTransactionalFailure(t *testing.T) {
+	db, _ := testPostgres(t)
+	failure := errors.New("stop after creating the table")
+	cfg := Config{Driver: DriverPostgres, LockTimeout: 250 * time.Millisecond, StatementTimeout: 500 * time.Millisecond}
+	r := newRunner(t, db, cfg, SliceSource([]Migration{{Version: 1, UpFunc: func(ctx context.Context, tx DBTX) error {
+		if _, ok := tx.(*sql.Tx); !ok {
+			return fmt.Errorf("Go migration received %T, want *sql.Tx", tx)
+		}
+		var lock, statement string
+		if err := tx.QueryRowContext(ctx, "SELECT current_setting('lock_timeout'), current_setting('statement_timeout')").
+			Scan(&lock, &statement); err != nil {
+			return err
+		}
+		if lock != "250ms" || statement != "500ms" {
+			return fmt.Errorf("unexpected local timeouts %q and %q", lock, statement)
+		}
+		if _, err := tx.ExecContext(ctx, "CREATE TABLE widgets(id INTEGER)"); err != nil {
+			return err
+		}
+		return failure
+	}}}))
+	wantError(t, r.Apply(t.Context()), failure)
+	if count(t, db, "SELECT count(*) FROM forge_migrations") != 0 ||
+		count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename = 'widgets'") != 0 {
+		t.Fatal("transactional failure left database changes")
+	}
+}
+
+func TestPostgresNonTransactionalProgressAndRecovery(t *testing.T) {
+	db, _ := testPostgres(t)
+	cfg := Config{Driver: DriverPostgres, StatementTimeout: 5 * time.Second}
+	m := Migration{
+		Version: 1, Name: "widgets", TxMode: sqlfile.TxModeNone,
+		UpSQL: `CREATE TABLE widgets(id INTEGER);
+CREATE INDEX CONCURRENTLY widgets_idx ON widgets(id);
+DO $$
+BEGIN
+	IF NOT EXISTS (
+		SELECT 1 FROM forge_migrations WHERE version=1 AND status='running'
+		AND direction='up' AND applied_statements=2 AND total_statements=4
+	) THEN
+		RAISE EXCEPTION 'running progress was not visible';
+	END IF;
+END $$;
+INSERT INTO late VALUES (1);`,
+		DownSQL: `DROP INDEX CONCURRENTLY widgets_idx; DROP TABLE absent; DROP TABLE widgets;`,
+	}
+	r := newRunner(t, db, cfg, SliceSource([]Migration{m}))
+	ctx := t.Context()
+	wantError(t, r.CheckMigrated(ctx), ErrNotMigrated)
+	if err := r.Apply(ctx); err == nil || !strings.Contains(err.Error(), "statement 4") {
+		t.Fatalf("got %v, want the fourth statement to fail", err)
+	}
+	assertIncomplete := func(direction string, applied, total int) {
+		t.Helper()
+		status, err := r.Status(ctx)
+		must(t, err)
+		if len(status.Applied) != 1 {
+			t.Fatalf("want one ledger record, got %+v", status.Applied)
+		}
+		record := status.Applied[0]
+		if !status.Dirty || record.Status != "failed" || record.Direction != direction ||
+			record.AppliedStatements != applied || record.TotalStatements != total || record.ErrorMessage == "" {
+			t.Fatalf("unexpected failed record: %+v", record)
+		}
+		_, err = r.Plan(ctx)
+		wantError(t, err, ErrDirtyState)
+		wantError(t, r.Apply(ctx), ErrDirtyState)
+		wantError(t, r.CheckMigrated(ctx), ErrNotMigrated)
+	}
+	assertIncomplete("up", 3, 4)
+	execSQL(t, db, "CREATE TABLE late(id INTEGER); INSERT INTO late VALUES (1)")
+	must(t, r.Resolve(ctx, 1, ResolveMarkApplied))
+	must(t, r.CheckMigrated(ctx))
+	if err := r.Rollback(ctx, 1); err == nil || !strings.Contains(err.Error(), "statement 2") {
+		t.Fatalf("got %v, want the second down statement to fail", err)
+	}
+	assertIncomplete("down", 1, 3)
+	execSQL(t, db, "DROP TABLE widgets")
+	must(t, r.Resolve(ctx, 1, ResolveDeleteFailed))
+	if count(t, db, "SELECT count(*) FROM forge_migrations") != 0 {
+		t.Fatal("recovered row remains in the ledger")
+	}
+}
+
+func TestPostgresNonTransactionalGoAndTimeoutReset(t *testing.T) {
+	db, _ := testPostgres(t)
+	db.SetMaxOpenConns(1)
+	execSQL(t, db, "SET statement_timeout = '2s'")
+	r := newRunner(t, db, Config{Driver: DriverPostgres, StatementTimeout: 500 * time.Millisecond}, SliceSource([]Migration{{
+		Version: 1, TxMode: sqlfile.TxModeNone,
+		UpFunc: func(ctx context.Context, q DBTX) error {
+			if _, ok := q.(*sql.Conn); !ok {
+				return fmt.Errorf("Go migration received %T, want *sql.Conn", q)
+			}
+			var timeout string
+			if err := q.QueryRowContext(ctx, "SHOW statement_timeout").Scan(&timeout); err != nil {
+				return err
+			}
+			if timeout != "500ms" {
+				return fmt.Errorf("statement timeout = %q, want 500ms", timeout)
+			}
+			_, err := q.ExecContext(ctx, "CREATE TABLE widgets(id INTEGER)")
+			return err
+		},
+		DownFunc: func(ctx context.Context, q DBTX) error {
+			_, err := q.ExecContext(ctx, "DROP TABLE widgets")
+			return err
+		},
+	}}))
+	ctx := t.Context()
+	must(t, r.Apply(ctx))
+	status, err := r.Status(ctx)
+	must(t, err)
+	if len(status.Applied) != 1 || status.Applied[0].AppliedStatements != 1 || status.Applied[0].Status != "applied" {
+		t.Fatalf("unexpected ledger: %+v", status.Applied)
+	}
+	must(t, r.Rollback(ctx, 1))
+	var timeout string
+	must(t, db.QueryRowContext(ctx, "SHOW statement_timeout").Scan(&timeout))
+	if timeout != "2s" {
+		t.Fatalf("statement timeout after migration = %q, want 2s", timeout)
+	}
+}
+
+func TestPostgresReadOnlyAndDirectDSN(t *testing.T) {
+	_, dsn := testPostgres(t)
+	readOnly := postgresDB(t, dsn+" default_transaction_read_only=on")
+	cfg := Config{Driver: DriverPostgres, Table: "Test_Migration"}
+	source := SliceSource([]Migration{{Version: 1, UpSQL: "SELECT 1"}})
+	r := newRunner(t, readOnly, cfg, source)
+	ctx := t.Context()
+	wantError(t, r.Apply(ctx), ErrReadOnlyDatabase)
+	wantError(t, r.CheckMigrated(ctx), ErrNotMigrated)
+	cfg.DirectDSN = dsn
+	must(t, newRunner(t, readOnly, cfg, source).Apply(ctx))
+	must(t, r.CheckMigrated(ctx))
+}
+
+func TestPostgresLegacyLedgers(t *testing.T) {
+	for _, legacy := range []string{"schema_migrations", "forge_identity_migrations"} {
+		t.Run(legacy, func(t *testing.T) {
+			db, _ := testPostgres(t)
+			execSQL(t, db, "CREATE TABLE "+legacy+"(version BIGINT, dirty BOOLEAN)")
+			cfg := Config{Driver: DriverPostgres}
+			if legacy != "schema_migrations" {
+				cfg.Table = legacy
+			}
+			r := newRunner(t, db, cfg, SliceSource(nil))
+			wantError(t, r.Apply(t.Context()), ErrLegacyLedger)
+			if count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname = current_schema()") != 1 {
+				t.Fatal("legacy refusal created a table")
+			}
+		})
+	}
+}
+
+func TestPostgresCancellationDiscardsSession(t *testing.T) {
+	db, _ := testPostgres(t)
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var pid int
+	r := newRunner(t, db, Config{Driver: DriverPostgres}, SliceSource([]Migration{{
+		Version: 1, TxMode: sqlfile.TxModeNone,
+		UpFunc: func(ctx context.Context, q DBTX) error {
+			if err := q.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&pid); err != nil {
+				return err
+			}
+			cancel()
+			return ctx.Err()
+		},
+	}}))
+	wantError(t, r.Apply(ctx), context.Canceled)
+	var newPID int
+	must(t, db.QueryRowContext(t.Context(), "SELECT pg_backend_pid()").Scan(&newPID))
+	if pid == 0 || pid == newPID {
+		t.Fatalf("migration session %d was reused as %d", pid, newPID)
+	}
+	wantError(t, r.Apply(t.Context()), ErrDirtyState)
+}

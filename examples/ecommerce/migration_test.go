@@ -1,11 +1,12 @@
 package main
 
 import (
-	"path/filepath"
+	"os"
 	"testing"
 
 	"github.com/forgego/forge/db/migrate/core"
 	"github.com/forgego/forge/db/migrate/generate"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 )
 
 func TestEcommerceModelsGeneratePostgresMigration(t *testing.T) {
@@ -14,14 +15,20 @@ func TestEcommerceModelsGeneratePostgresMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := generator.GenerateMigrations("initial"); err != nil {
+	if err := generator.GenerateMigrationsWithOptions("initial", generate.GenerateOptions{WithDown: true}); err != nil {
 		t.Fatal(err)
 	}
-	files, err := filepath.Glob(filepath.Join(migrations, "*.up.sql"))
+	files, err := sqlfile.ParseCatalog(os.DirFS(migrations), ".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) == 0 {
-		t.Fatal("expected a PostgreSQL migration")
+	if len(files) != 1 {
+		t.Fatalf("expected one migration file, got %d", len(files))
+	}
+	if files[0].Filename != "000001_initial.sql" {
+		t.Fatalf("expected 000001_initial.sql, got %s", files[0].Filename)
+	}
+	if files[0].UpSQL == "" || files[0].DownSQL == "" {
+		t.Fatal("expected up and down SQL in 000001_initial.sql")
 	}
 }

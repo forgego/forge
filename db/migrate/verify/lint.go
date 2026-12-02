@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/forgego/forge/db/migrate/sqlfile"
 )
 
 // Linter lints migration files for common issues
@@ -35,34 +37,60 @@ func (l *Linter) LintMigration(filePath string) ([]LintResult, error) {
 		return nil, fmt.Errorf("failed to read migration file: %w", err)
 	}
 
-	var results []LintResult
-	lines := strings.Split(string(content), "\n")
+	file, err := sqlfile.ParseFile(filepath.Base(filePath), string(content))
+	if err != nil {
+		return nil, err
+	}
+	return l.lintFile(filePath, file)
+}
 
-	for _, rule := range l.rules {
-		ruleResults := rule.Check(filePath, string(content), lines)
-		results = append(results, ruleResults...)
+func (l *Linter) lintFile(path string, file sqlfile.ParsedFile) ([]LintResult, error) {
+	var results []LintResult
+	for _, direction := range []struct{ name, sql string }{{"up", file.UpSQL}, {"down", file.DownSQL}} {
+		statements, err := sqlfile.SplitStatements(direction.sql)
+		if err != nil {
+			return nil, fmt.Errorf("%s (%s): %w", path, direction.name, err)
+		}
+		if file.TxMode != sqlfile.TxModeFile {
+			continue
+		}
+		if _, found := sqlfile.ContainsNonTxDDL(statements); found {
+			results = append(results, LintResult{File: path, Level: "error", Message: direction.name + " SQL requires -- forge:txmode none"})
+		}
+		if _, found := sqlfile.ContainsTxControl(statements); found {
+			results = append(results, LintResult{File: path, Level: "error", Message: direction.name + " SQL contains explicit transaction control in file mode"})
+		}
 	}
 
+	lines := strings.Split(file.UpSQL, "\n")
+	for _, rule := range l.rules {
+		results = append(results, rule.Check(path, file.UpSQL, lines)...)
+	}
 	return results, nil
 }
 
-// LintMigrationsDir lints all migrations in a directory
+// LintMigrationsDir lints the single-file catalog in a directory.
 func (l *Linter) LintMigrationsDir(migrationsDir string) ([]LintResult, error) {
-	pattern := filepath.Join(migrationsDir, "*_*.sql")
-	matches, err := filepath.Glob(pattern)
-	if err != nil {
-		return nil, fmt.Errorf("failed to scan migrations directory: %w", err)
+	root, err := os.OpenRoot(migrationsDir)
+	if os.IsNotExist(err) {
+		return nil, nil
 	}
-
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	files, err := sqlfile.ParseCatalog(root.FS(), ".")
+	if err != nil {
+		return nil, err
+	}
 	var allResults []LintResult
-	for _, match := range matches {
-		results, err := l.LintMigration(match)
+	for _, file := range files {
+		results, err := l.lintFile(filepath.Join(migrationsDir, file.Filename), file)
 		if err != nil {
-			continue
+			return nil, err
 		}
 		allResults = append(allResults, results...)
 	}
-
 	return allResults, nil
 }
 
@@ -75,8 +103,6 @@ type LintRule interface {
 // getDefaultRules returns default linting rules
 func getDefaultRules() []LintRule {
 	return []LintRule{
-		&NoTransactionRule{},
-		&MissingDownMigrationRule{},
 		&LargeMigrationRule{},
 		&HardcodedValuesRule{},
 		&MissingCommentsRule{},
@@ -85,49 +111,6 @@ func getDefaultRules() []LintRule {
 		&DataLossWarningRule{},
 		&PerformanceImpactRule{},
 	}
-}
-
-// NoTransactionRule checks for missing transaction wrappers
-type NoTransactionRule struct{}
-
-func (r *NoTransactionRule) Name() string {
-	return "no-transaction"
-}
-
-func (r *NoTransactionRule) Check(filePath, content string, lines []string) []LintResult {
-	var results []LintResult
-	if !strings.Contains(strings.ToUpper(content), "BEGIN") && !strings.Contains(strings.ToUpper(content), "START TRANSACTION") {
-		results = append(results, LintResult{
-			File:    filePath,
-			Level:   "warning",
-			Message: "Migration does not use explicit transaction",
-			Line:    0,
-		})
-	}
-	return results
-}
-
-// MissingDownMigrationRule checks for missing down migrations
-type MissingDownMigrationRule struct{}
-
-func (r *MissingDownMigrationRule) Name() string {
-	return "missing-down-migration"
-}
-
-func (r *MissingDownMigrationRule) Check(filePath, content string, lines []string) []LintResult {
-	var results []LintResult
-	if strings.HasSuffix(filePath, ".up.sql") {
-		downPath := strings.Replace(filePath, ".up.sql", ".down.sql", 1)
-		if _, err := os.Stat(downPath); os.IsNotExist(err) {
-			results = append(results, LintResult{
-				File:    filePath,
-				Level:   "warning",
-				Message: "Missing corresponding down migration file",
-				Line:    0,
-			})
-		}
-	}
-	return results
 }
 
 // LargeMigrationRule checks for migrations that are too large
@@ -224,47 +207,8 @@ func (r *DestructiveOperationRule) Name() string {
 
 func (r *DestructiveOperationRule) Check(filePath, content string, lines []string) []LintResult {
 	var results []LintResult
-	upperContent := strings.ToUpper(content)
-
-	// Check for DROP TABLE
-	if strings.Contains(upperContent, "DROP TABLE") && !strings.Contains(upperContent, "IF EXISTS") {
-		results = append(results, LintResult{
-			File:    filePath,
-			Level:   "error",
-			Message: "DANGER: DROP TABLE without IF EXISTS - could cause data loss if table doesn't exist",
-			Line:    0,
-		})
-	}
-
-	// Check for DROP TABLE (even with IF EXISTS, it's still destructive)
-	if strings.Contains(upperContent, "DROP TABLE") {
-		results = append(results, LintResult{
-			File:    filePath,
-			Level:   "warning",
-			Message: "WARNING: DROP TABLE operation detected - this will permanently delete data",
-			Line:    0,
-		})
-	}
-
-	// Check for TRUNCATE
-	if strings.Contains(upperContent, "TRUNCATE") {
-		results = append(results, LintResult{
-			File:    filePath,
-			Level:   "warning",
-			Message: "WARNING: TRUNCATE operation detected - this will delete all data in the table",
-			Line:    0,
-		})
-	}
-
-	// Check for DELETE without WHERE
-	deletePattern := regexp.MustCompile(`(?i)DELETE\s+FROM\s+\w+\s*(?:;|$|\n)`)
-	if deletePattern.MatchString(content) {
-		results = append(results, LintResult{
-			File:    filePath,
-			Level:   "error",
-			Message: "DANGER: DELETE without WHERE clause - will delete all rows in table",
-			Line:    0,
-		})
+	for _, finding := range destructiveFindings(content) {
+		results = append(results, LintResult{File: filePath, Level: finding.level, Message: finding.message})
 	}
 
 	return results
@@ -279,28 +223,9 @@ func (r *DataLossWarningRule) Name() string {
 
 func (r *DataLossWarningRule) Check(filePath, content string, lines []string) []LintResult {
 	var results []LintResult
-	upperContent := strings.ToUpper(content)
-
-	// Check for DROP COLUMN
-	if strings.Contains(upperContent, "DROP COLUMN") {
-		results = append(results, LintResult{
-			File:    filePath,
-			Level:   "warning",
-			Message: "WARNING: DROP COLUMN detected - ensure data is backed up or migrated first",
-			Line:    0,
-		})
+	for _, message := range columnDataLossWarnings(content) {
+		results = append(results, LintResult{File: filePath, Level: "warning", Message: message})
 	}
-
-	// Check for ALTER COLUMN with type change (could cause data loss)
-	if strings.Contains(upperContent, "ALTER COLUMN") && strings.Contains(upperContent, "TYPE") {
-		results = append(results, LintResult{
-			File:    filePath,
-			Level:   "warning",
-			Message: "WARNING: Column type change detected - verify data compatibility to prevent data loss",
-			Line:    0,
-		})
-	}
-
 	return results
 }
 

@@ -331,7 +331,7 @@ func makeFixtureMigrations(t *testing.T, driver migratecore.Driver) (string, str
 	if err := gen.GenerateMigrations("initial"); err != nil {
 		t.Fatal(err)
 	}
-	up, err := os.ReadFile(filepath.Join(dir, "000001_initial.up.sql"))
+	up, err := os.ReadFile(filepath.Join(dir, "000001_initial.sql"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,12 +436,12 @@ func TestSupportedDSLMigrationSQLMatchesSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 2 {
+	if len(entries) != 1 {
 		var names []string
 		for _, entry := range entries {
 			names = append(names, entry.Name())
 		}
-		content, _ := os.ReadFile(filepath.Join(dir, "000002_noop.up.sql"))
+		content, _ := os.ReadFile(filepath.Join(dir, "000002_noop.sql"))
 		t.Fatalf("regenerating an unchanged model wrote a migration: %v\n%s", names, content)
 	}
 }

@@ -439,6 +439,12 @@ Dirty-state recovery is built into the system.
 
 The design is to fail loudly on dirty state by default, but provide force/recovery mechanisms that are test-covered.
 
+### 11.6 Native migration execution
+
+The current engine parses one `<positive-version>_<name>.sql` file per migration. `-- forge:down` starts the optional rollback section; `-- forge:txmode none` opts out of the default file transaction (PostgreSQL only). The runner stores progress and the normalized up checksum in `forge_migrations`; rollback follows reverse application order. PostgreSQL write operations reject servers in recovery or with `transaction_read_only` enabled and serialize application migrations with an advisory lock. `forge migrate up` runs the framework, enabled identity, and application streams in that order, each with its own migration state.
+
+The CLI's `--allow-destructive` and `--allow-out-of-order` flags explicitly opt into those policies. `--direct-dsn` supplies the PostgreSQL connection used by all migration streams when the configured application DSN is not a suitable write target. The legacy `schema_migrations` and `forge_migration_checksums` ledgers are not converted: before-v1 users must back up required data, recreate the database/schema, and reapply the single-file migrations. This breaking transition is documented in the [migration guide](../docs-site/docs/migrations.md).
+
 ## 12. Admin design
 
 This section reconciles the archived admin redesign notes with the implemented admin system in `admin/*`.

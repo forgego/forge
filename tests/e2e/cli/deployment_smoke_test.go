@@ -29,7 +29,7 @@ func TestDeploymentSmoke(t *testing.T) {
 
 	app.forge("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
 	app.goCmd("mod", "tidy")
-	app.forge("makemigrations", "initial", "--auto", "--models", "./app/work")
+	app.forge("makemigrations", "initial", "--auto", "--with-down", "--models", "./app/work")
 
 	// 2. Build server binary
 	app.goCmd("build", "-o", filepath.Join("bin", serverBinaryName()), "./cmd/server")
@@ -80,7 +80,7 @@ func TestDeploymentSmoke(t *testing.T) {
 	stop()
 
 	rollbackOut := app.forge("migrate", "rollback")
-	assert.Contains(t, rollbackOut, "Migration rolled back successfully")
+	assert.Contains(t, rollbackOut, "Rollback completed")
 
 	statusAfterRollback := app.forge("migrate", "status")
 	assert.Contains(t, statusAfterRollback, "Current Version: 0")

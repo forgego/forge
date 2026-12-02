@@ -34,7 +34,7 @@ func TestApplyModifiesIndexState(t *testing.T) {
 
 func TestLoadRejectsUnreadableMigration(t *testing.T) {
 	dir := t.TempDir()
-	name := "000001_missing.up.sql"
+	name := "000001_missing.sql"
 	if err := os.Symlink(filepath.Join(dir, "gone"), filepath.Join(dir, name)); err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestLoadRejectsUnreadableMigration(t *testing.T) {
 
 func TestGetStateDoesNotHideReplayFailure(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.Symlink(filepath.Join(dir, "gone"), filepath.Join(dir, "000001_missing.up.sql")); err != nil {
+	if err := os.Symlink(filepath.Join(dir, "gone"), filepath.Join(dir, "000001_missing.sql")); err != nil {
 		t.Fatal(err)
 	}
 	loader := NewFileStateLoader(dir)
@@ -56,17 +56,17 @@ func TestGetStateDoesNotHideReplayFailure(t *testing.T) {
 }
 
 func TestLoadRejectsUnknownSchemaChange(t *testing.T) {
-	dir := writeMigrations(t, map[string]string{"000001_bad.up.sql": `CREATE MATERIALIZED VIEW report AS SELECT 1;`})
+	dir := writeMigrations(t, map[string]string{"000001_bad.sql": `CREATE MATERIALIZED VIEW report AS SELECT 1;`})
 	_, err := LoadStateFromFiles(dir)
-	if err == nil || !strings.Contains(err.Error(), "000001_bad.up.sql") {
+	if err == nil || !strings.Contains(err.Error(), "000001_bad.sql") {
 		t.Fatalf("load error = %v, want file name", err)
 	}
 }
 
 func TestLoadRejectsUnresolvedDeferredChange(t *testing.T) {
-	dir := writeMigrations(t, map[string]string{"000001_bad.up.sql": `CREATE INDEX missing_idx ON missing_table (id);`})
+	dir := writeMigrations(t, map[string]string{"000001_bad.sql": `CREATE INDEX missing_idx ON missing_table (id);`})
 	_, err := LoadStateFromFiles(dir)
-	if err == nil || !strings.Contains(err.Error(), "000001_bad.up.sql") {
+	if err == nil || !strings.Contains(err.Error(), "000001_bad.sql") {
 		t.Fatalf("load error = %v, want file name", err)
 	}
 }
@@ -87,9 +87,9 @@ func writeMigrations(t *testing.T, files map[string]string) string {
 // drop last.
 func TestLoadAppliesFilesInOrder(t *testing.T) {
 	dir := writeMigrations(t, map[string]string{
-		"000001_a.up.sql": `CREATE TABLE books ("id" BIGINT PRIMARY KEY, "old" TEXT);`,
-		"000002_b.up.sql": `DROP TABLE IF EXISTS books CASCADE;`,
-		"000003_c.up.sql": "CREATE TABLE books (\"id\" BIGINT PRIMARY KEY, \"new\" TEXT);\nDROP TABLE IF EXISTS notes;\nCREATE TABLE notes (\"id\" BIGINT PRIMARY KEY);",
+		"000001_a.sql": `CREATE TABLE books ("id" BIGINT PRIMARY KEY, "old" TEXT);`,
+		"000002_b.sql": `DROP TABLE IF EXISTS books CASCADE;`,
+		"000003_c.sql": "CREATE TABLE books (\"id\" BIGINT PRIMARY KEY, \"new\" TEXT);\nDROP TABLE IF EXISTS notes;\nCREATE TABLE notes (\"id\" BIGINT PRIMARY KEY);",
 	})
 	state, err := LoadStateFromFiles(dir)
 	if err != nil {
@@ -111,8 +111,8 @@ func TestLoadAppliesFilesInOrder(t *testing.T) {
 // out of order: an index on a table that a later file creates still loads.
 func TestLoadRetriesChangesOnLaterTables(t *testing.T) {
 	dir := writeMigrations(t, map[string]string{
-		"000001_a.up.sql": `CREATE INDEX IF NOT EXISTS notes_title_idx ON notes ("title");`,
-		"000002_b.up.sql": `CREATE TABLE notes ("id" BIGINT PRIMARY KEY, "title" TEXT);`,
+		"000001_a.sql": `CREATE INDEX IF NOT EXISTS notes_title_idx ON notes ("title");`,
+		"000002_b.sql": `CREATE TABLE notes ("id" BIGINT PRIMARY KEY, "title" TEXT);`,
 	})
 	state, err := LoadStateFromFiles(dir)
 	if err != nil {
@@ -121,5 +121,19 @@ func TestLoadRetriesChangesOnLaterTables(t *testing.T) {
 	notes := state.Tables["notes"]
 	if notes == nil || notes.Indexes["notes_title_idx"] == nil {
 		t.Fatalf("index on a later table was not retried: %+v", notes)
+	}
+}
+
+func TestLoadReplaysOnlyUpInNumericOrder(t *testing.T) {
+	dir := writeMigrations(t, map[string]string{
+		"2_init.sql":   "CREATE TABLE books (id INTEGER PRIMARY KEY);\n-- forge:down\nDROP TABLE books;",
+		"10_title.sql": "ALTER TABLE books ADD COLUMN title TEXT;\n-- forge:down\nCREATE TABLE rollback_only (id INTEGER);",
+	})
+	schema, err := LoadStateFromFiles(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(schema.Tables) != 1 || schema.Tables["books"] == nil || schema.Tables["books"].Columns["title"] == nil {
+		t.Fatalf("unexpected schema: %+v", schema.Tables)
 	}
 }

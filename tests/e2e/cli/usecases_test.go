@@ -260,7 +260,7 @@ func checkConsumerEvolution(t *testing.T, app *journeyApp, original, table strin
 	expanded := strings.Replace(original, "// ACCEPTANCE EXTRA FIELD", `schema.StringField("acceptance_note", schema.Default("migrated")),`, 1)
 	testhelpers.WriteFileString(t, filepath.Join(app.dir, "app", "work", "models.go"), expanded)
 	app.forge("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
-	app.forge("makemigrations", "evolve", "--auto", "--models", "./app/work")
+	app.forge("makemigrations", "evolve", "--auto", "--with-down", "--models", "./app/work")
 	app.forge("migrate", "up")
 	assert.Equal(t, before, app.count("SELECT count(*) FROM "+table+" WHERE acceptance_note = 'migrated'"))
 	app.forge("migrate", "recover", "--verify")

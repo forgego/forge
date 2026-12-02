@@ -15,8 +15,8 @@ import (
 	"github.com/forgego/forge/tests/testhelpers"
 )
 
-// TestForceRecovery tests recovering from a dirty migration state using Force
-func TestForceRecovery(t *testing.T) {
+// TestTransactionalMigrationRetry verifies a failed migration can be fixed and retried.
+func TestTransactionalMigrationRetry(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
@@ -26,10 +26,12 @@ func TestForceRecovery(t *testing.T) {
 		Port:      "5432",
 		User:      "postgres",
 		Password:  "123",
-		DBName:    fmt.Sprintf("test_force_recovery_%d", time.Now().UnixNano()),
+		DBName:    fmt.Sprintf("test_transactional_retry_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -41,14 +43,12 @@ func TestForceRecovery(t *testing.T) {
 	// Create two migrations, one good and one that will fail
 	upSQL1 := `CREATE TABLE test_table (id BIGSERIAL PRIMARY KEY, name VARCHAR(100));`
 	downSQL1 := `DROP TABLE IF EXISTS test_table;`
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000001_create_test.up.sql"), []byte(upSQL1), 0644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000001_create_test.down.sql"), []byte(downSQL1), 0644))
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_create_test.sql"), upSQL1, downSQL1)
 
 	// Create a migration that will fail (invalid SQL)
 	upSQL2 := `CREATE TABLE test_table2 (id BIGSERIAL PRIMARY KEY); INVALID SQL HERE;`
 	downSQL2 := `DROP TABLE IF EXISTS test_table2;`
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000002_broken_migration.up.sql"), []byte(upSQL2), 0644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000002_broken_migration.down.sql"), []byte(downSQL2), 0644))
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000002_broken_migration.sql"), upSQL2, downSQL2)
 
 	database, err := db.NewDB(dsn)
 	require.NoError(t, err)
@@ -67,39 +67,24 @@ func TestForceRecovery(t *testing.T) {
 	assert.Equal(t, uint(1), version)
 	assert.False(t, dirty)
 
-	// Try to apply second migration - it should fail and mark database as dirty
-	err = runner.Migrate(ctx)
-	require.Error(t, err, "broken migration should fail")
-
-	// Check that database is now dirty
+	// The first statement and ledger entry roll back when the next statement fails.
+	require.ErrorContains(t, runner.Migrate(ctx), "syntax error")
 	version, dirty, err = runner.Version(ctx)
 	require.NoError(t, err)
-	assert.True(t, dirty, "database should be in dirty state after failed migration")
-	assert.Equal(t, uint(2), version, "version should be at failed migration")
+	assert.Equal(t, uint(1), version)
+	assert.False(t, dirty)
 
-	// Attempting another migration should fail due to dirty state
-	err = runner.Migrate(ctx)
-	require.Error(t, err, "should not allow migration while dirty")
-	require.Contains(t, err.Error(), "dirty", "error should mention dirty state")
+	var tableExists bool
+	require.NoError(t, postgresDB.QueryRowContext(ctx, `SELECT to_regclass('test_table2') IS NOT NULL`).Scan(&tableExists))
+	require.False(t, tableExists)
+	var entries int
+	require.NoError(t, postgresDB.QueryRowContext(ctx, `SELECT count(*) FROM forge_migrations WHERE version = 2`).Scan(&entries))
+	require.Zero(t, entries)
 
-	// Use Force to mark version as clean and roll back to version 1
-	err = runner.Force(ctx, 1)
-	require.NoError(t, err, "Force should recover from dirty state")
-
-	// Verify database is no longer dirty
-	version, dirty, err = runner.Version(ctx)
-	require.NoError(t, err)
-	assert.False(t, dirty, "database should no longer be dirty")
-	assert.Equal(t, uint(1), version, "version should be forced to 1")
-
-	// Verify we can now apply migrations again (after fixing the broken migration)
-	// Replace the broken migration with a working one
 	upSQL2Fixed := `CREATE TABLE test_table2 (id BIGSERIAL PRIMARY KEY, data TEXT);`
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000002_broken_migration.up.sql"), []byte(upSQL2Fixed), 0644))
-
-	// Should now be able to migrate
-	err = runner.Migrate(ctx)
-	require.NoError(t, err, "should be able to migrate after force recovery")
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000002_broken_migration.sql"), upSQL2Fixed, downSQL2)
+	require.NoError(t, runner.Migrate(ctx))
+	testhelpers.AssertTableExists(ctx, t, postgresDB, "postgres", "test_table2")
 
 	version, dirty, err = runner.Version(ctx)
 	require.NoError(t, err)
@@ -121,7 +106,9 @@ func TestMigrationStatus(t *testing.T) {
 		DBName:    fmt.Sprintf("test_status_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -154,10 +141,7 @@ func TestMigrationStatus(t *testing.T) {
 	}
 
 	for _, mig := range migrations {
-		upPath := filepath.Join(migrationsDir, mig.version+"_migration.up.sql")
-		downPath := filepath.Join(migrationsDir, mig.version+"_migration.down.sql")
-		require.NoError(t, os.WriteFile(upPath, []byte(mig.up), 0644))
-		require.NoError(t, os.WriteFile(downPath, []byte(mig.down), 0644))
+		testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, mig.version+"_migration.sql"), mig.up, mig.down)
 	}
 
 	database, err := db.NewDB(dsn)
@@ -221,7 +205,9 @@ func TestVersionMethod(t *testing.T) {
 		DBName:    fmt.Sprintf("test_version_%d", time.Now().UnixNano()),
 	}
 	_, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 
 	tempDir, cleanupTemp := testhelpers.TempDirInTests(t, "version_")
@@ -232,8 +218,7 @@ func TestVersionMethod(t *testing.T) {
 	// Create a simple migration
 	upSQL := `CREATE TABLE version_test (id BIGSERIAL PRIMARY KEY);`
 	downSQL := `DROP TABLE IF EXISTS version_test;`
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000001_test.up.sql"), []byte(upSQL), 0644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000001_test.down.sql"), []byte(downSQL), 0644))
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_test.sql"), upSQL, downSQL)
 
 	database, err := db.NewDB(dsn)
 	require.NoError(t, err)
@@ -245,13 +230,9 @@ func TestVersionMethod(t *testing.T) {
 
 	// Check initial version (should be 0 or no version)
 	version, dirty, err := runner.Version(ctx)
-	if err != nil {
-		// No version is okay initially
-		require.Contains(t, err.Error(), "no migration")
-	} else {
-		assert.Equal(t, uint(0), version)
-		assert.False(t, dirty)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, uint(0), version)
+	assert.False(t, dirty)
 
 	// Apply migration
 	err = runner.Migrate(ctx)
@@ -269,11 +250,7 @@ func TestVersionMethod(t *testing.T) {
 
 	// Check version after rollback
 	version, dirty, err = runner.Version(ctx)
-	if err != nil {
-		// After rolling back all migrations, we might get an error
-		require.Contains(t, err.Error(), "no migration")
-	} else {
-		assert.Equal(t, uint(0), version)
-		assert.False(t, dirty)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, uint(0), version)
+	assert.False(t, dirty)
 }

@@ -2,8 +2,10 @@ package cli
 
 import (
 	"context"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,7 +25,7 @@ func TestCLIMakemigrations(t *testing.T) {
 
 	// Create a sample models directory
 	modelsDir := filepath.Join(workdir, "models")
-	os.MkdirAll(modelsDir, 0755)
+	require.NoError(t, os.MkdirAll(modelsDir, 0755))
 
 	// Write sample model file
 	sampleModel := `package models
@@ -36,10 +38,14 @@ type User struct {
 
 func (User) Fields() []schema.Field {
 	return []schema.Field{
-		schema.Int64("id").Primary().AutoIncrement().Build(),
-		schema.String("username").Required().MaxLength(150).Build(),
-		schema.String("email").Required().MaxLength(254).Unique().Build(),
+		schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
+		schema.StringField("username", schema.Required(), schema.MaxLength(150)),
+		schema.StringField("email", schema.Required(), schema.MaxLength(254), schema.Unique()),
 	}
+}
+
+func (User) Meta() schema.Meta {
+	return schema.Meta{TableName: "users"}
 }
 
 func (User) Relations() []schema.Relation {
@@ -56,33 +62,33 @@ func (User) Relations() []schema.Relation {
 		"makemigrations",
 		"init",
 		"--auto",
+		"--with-down",
 		"--models", modelsDir,
 		"--path", filepath.Join(workdir, "migrations"),
 	}
 	stdout, stderr, err := testhelpers.RunCLI(ctx, workdir, env, args, 10*time.Second)
 
-	t.Logf("stdout: %s", stdout)
-	if err != nil {
-		t.Logf("stderr: %s", stderr)
-	}
-
-	// Check if migration files were created
+	require.NoError(t, err, "stdout: %s; stderr: %s", stdout, stderr)
 	migrationsDir := filepath.Join(workdir, "migrations")
-	_, err = os.Stat(migrationsDir)
-	assert.True(t, !os.IsNotExist(err) || err == nil, "migrations directory should exist or be creatable")
+	assert.Contains(t, stdout, "000001_init.sql")
+	files, err := testhelpers.GetMigrationFiles(migrationsDir)
+	require.NoError(t, err)
+	require.Len(t, files, 1)
+	assert.Contains(t, files[0].UpSQL, "CREATE TABLE")
+	assert.Contains(t, files[0].DownSQL, "DROP TABLE")
 }
 
 // TestCLIApplyMigration tests the apply migration CLI command
 func TestCLIApplyMigration(t *testing.T) {
-	dbURL := testhelpers.RequirePostgresURL(t)
-
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// Start Postgres container
-	opts := testhelpers.DefaultPostgresOpts()
-	db, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	opts := testhelpers.LocalPostgresOpts(t.Name())
+	db, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer db.Close()
 
@@ -91,7 +97,7 @@ func TestCLIApplyMigration(t *testing.T) {
 
 	// Create migrations directory with sample migration
 	migrationsDir := filepath.Join(workdir, "migrations")
-	os.MkdirAll(migrationsDir, 0755)
+	require.NoError(t, os.MkdirAll(migrationsDir, 0755))
 
 	migrationUp := `
 	CREATE TABLE users (
@@ -101,21 +107,22 @@ func TestCLIApplyMigration(t *testing.T) {
 		created_at TIMESTAMP DEFAULT NOW()
 	);
 	`
-	testhelpers.WriteFileString(t, filepath.Join(migrationsDir, "0001_create_users.up.sql"), migrationUp)
 
 	migrationDown := `DROP TABLE users;`
-	testhelpers.WriteFileString(t, filepath.Join(migrationsDir, "0001_create_users.down.sql"), migrationDown)
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_create_users.sql"), migrationUp, migrationDown)
 
 	// Run apply
+	databaseURL, err := url.Parse(dsn)
+	require.NoError(t, err)
+	password, _ := databaseURL.User.Password()
 	env := map[string]string{
 		"FORGE_DATABASE_DRIVER":   "postgres",
-		"FORGE_DATABASE_HOST":     opts.Host,
-		"FORGE_DATABASE_PORT":     opts.Port,
-		"FORGE_DATABASE_USER":     opts.User,
-		"FORGE_DATABASE_PASSWORD": opts.Password,
-		"FORGE_DATABASE_NAME":     opts.DBName,
-		"FORGE_DATABASE_SSLMODE":  "disable",
-		"DATABASE_URL":            dbURL,
+		"FORGE_DATABASE_HOST":     databaseURL.Hostname(),
+		"FORGE_DATABASE_PORT":     databaseURL.Port(),
+		"FORGE_DATABASE_USER":     databaseURL.User.Username(),
+		"FORGE_DATABASE_PASSWORD": password,
+		"FORGE_DATABASE_NAME":     strings.TrimPrefix(databaseURL.Path, "/"),
+		"FORGE_DATABASE_SSLMODE":  databaseURL.Query().Get("sslmode"),
 	}
 	stdout, stderr, err := testhelpers.RunCLI(ctx, workdir, env, []string{"migrate", "up"}, 15*time.Second)
 
@@ -132,33 +139,34 @@ func TestCLIApplyMigration(t *testing.T) {
 
 // TestCLIStatus tests the migration status command
 func TestCLIStatus(t *testing.T) {
-	dbURL := testhelpers.RequirePostgresURL(t)
-
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	opts := testhelpers.DefaultPostgresOpts()
-	_, _, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	opts := testhelpers.LocalPostgresOpts(t.Name())
+	_, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 
 	workdir, cleanupWd := testhelpers.TempWorkdir(t, "forge-e2e-status-")
 	defer cleanupWd()
 
+	databaseURL, err := url.Parse(dsn)
+	require.NoError(t, err)
+	password, _ := databaseURL.User.Password()
 	env := map[string]string{
 		"FORGE_DATABASE_DRIVER":   "postgres",
-		"FORGE_DATABASE_HOST":     opts.Host,
-		"FORGE_DATABASE_PORT":     opts.Port,
-		"FORGE_DATABASE_USER":     opts.User,
-		"FORGE_DATABASE_PASSWORD": opts.Password,
-		"FORGE_DATABASE_NAME":     opts.DBName,
-		"FORGE_DATABASE_SSLMODE":  "disable",
-		"DATABASE_URL":            dbURL,
+		"FORGE_DATABASE_HOST":     databaseURL.Hostname(),
+		"FORGE_DATABASE_PORT":     databaseURL.Port(),
+		"FORGE_DATABASE_USER":     databaseURL.User.Username(),
+		"FORGE_DATABASE_PASSWORD": password,
+		"FORGE_DATABASE_NAME":     strings.TrimPrefix(databaseURL.Path, "/"),
+		"FORGE_DATABASE_SSLMODE":  databaseURL.Query().Get("sslmode"),
 	}
 	stdout, _, err := testhelpers.RunCLI(ctx, workdir, env, []string{"migrate", "status"}, 10*time.Second)
 
-	require.NoError(t, err)
-
 	// Status command should produce output
-	assert.NotEmpty(t, stdout, "status output should not be empty")
+	require.NoError(t, err)
+	assert.Contains(t, stdout, "Current Version: 0")
 }

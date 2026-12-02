@@ -38,8 +38,7 @@ func TestMigrateUp_AppliesFrameworkStoreTables(t *testing.T) {
 	dbPath := filepath.Join(dir, "app.db")
 	migrations := filepath.Join(dir, "migrations")
 	require.NoError(t, os.MkdirAll(migrations, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(migrations, "000001_init.up.sql"), []byte("CREATE TABLE widgets (id INTEGER PRIMARY KEY);"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrations, "000001_init.down.sql"), []byte("DROP TABLE widgets;"), 0o644))
+	writeTableMigration(t, migrations, "000001", "widgets")
 	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
 	t.Setenv("FORGE_DATABASE_NAME", dbPath)
 
