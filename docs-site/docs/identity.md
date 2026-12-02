@@ -1,5 +1,7 @@
 ---
 sidebar_position: 23
+title: Go users, sessions and permissions
+sidebar_label: Identity
 description: Built-in identity system for users, sessions, and permissions.
 image: /social-card.png
 ---

@@ -1,5 +1,7 @@
 ---
 sidebar_position: 3
+title: Go admin panel actions and batch operations
+sidebar_label: Admin Actions & Batch Operations
 description: Define typed bulk actions for Forge admin models.
 image: /social-card.png
 ---

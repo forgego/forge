@@ -1,5 +1,7 @@
 ---
 sidebar_position: 1
+title: Go REST API framework overview
+sidebar_label: REST API Framework Overview
 description: REST API framework with viewsets, serializers, pagination, filtering, and rate throttling.
 image: /social-card.png
 ---

@@ -1,5 +1,7 @@
 ---
 sidebar_position: 8
+title: Go REST API versioning
+sidebar_label: Versioning
 description: Versioning strategies for APIs.
 image: /social-card.png
 ---

@@ -1,5 +1,7 @@
 ---
 sidebar_position: 4
+title: Go admin panel list filters and saved views
+sidebar_label: Admin List Filters & Saved Views
 description: Configure typed admin list filters and saved views.
 image: /social-card.png
 ---

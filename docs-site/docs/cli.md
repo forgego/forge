@@ -1,5 +1,6 @@
 ---
-title: CLI Reference
+title: Forge CLI reference
+sidebar_label: CLI Reference
 description: Complete command and flag reference for the forge CLI.
 image: /social-card.png
 ---

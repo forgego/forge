@@ -2,7 +2,7 @@
 title: Documentation
 slug: /
 sidebar_position: 0
-description: Forge framework documentation - Django-inspired productivity for Go.
+description: Forge Go framework documentation covering setup guides, models, ORM queries, migrations, admin, REST APIs, configuration, and API reference.
 image: /social-card.png
 ---
 

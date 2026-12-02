@@ -10,7 +10,7 @@ const sidebars = {
     {
       type: 'category',
       label: 'Getting Started',
-      items: ['index', 'introduction', 'quickstart', 'installation', 'status', 'upgrading'],
+      items: ['index', 'introduction', 'compare/django', 'compare/go-frameworks', 'quickstart', 'installation', 'status', 'upgrading'],
     },
     {
       type: 'category',

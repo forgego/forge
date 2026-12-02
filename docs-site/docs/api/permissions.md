@@ -1,5 +1,7 @@
 ---
 sidebar_position: 5
+title: Go REST API permissions
+sidebar_label: Permissions
 description: Permission classes for API access control.
 image: /social-card.png
 ---

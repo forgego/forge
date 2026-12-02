@@ -1,5 +1,6 @@
 ---
-title: Code Generation
+title: Go ORM code generation
+sidebar_label: Code Generation
 description: How forge generate parses Go ASTs to emit typed models, managers, fields, and REST APIs.
 image: /social-card.png
 ---

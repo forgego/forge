@@ -1,5 +1,7 @@
 ---
 sidebar_position: 1
+title: Go admin panel overview
+sidebar_label: Admin Console Overview
 description: Register models and mount the Forge admin site.
 image: /social-card.png
 ---

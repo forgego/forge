@@ -1,6 +1,8 @@
 ---
 sidebar_position: 1
-description: Forge brings Django's productivity to Go with type safety and performance.
+title: Introduction to the Forge Go web framework
+sidebar_label: Introduction
+description: Forge's layered Go architecture, use cases, schema models, code generation, ORM queries, migrations, admin UI, and REST APIs.
 image: /social-card.png
 ---
 

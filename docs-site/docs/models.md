@@ -1,5 +1,7 @@
 ---
 sidebar_position: 10
+title: Go models and schema DSL
+sidebar_label: Models & Schema DSL
 description: Define type-safe models, fields, constraints, generated columns, relations, and lifecycle hooks.
 image: /social-card.png
 ---

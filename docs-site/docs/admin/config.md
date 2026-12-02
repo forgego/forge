@@ -1,5 +1,7 @@
 ---
 sidebar_position: 2
+title: Go admin panel model configuration
+sidebar_label: Admin Model Configuration
 description: Configure Forge admin models with typed fields, permissions, and actions.
 image: /social-card.png
 ---

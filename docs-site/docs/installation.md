@@ -1,5 +1,7 @@
 ---
 sidebar_position: 3
+title: Install Forge for Go
+sidebar_label: Installation
 description: Complete installation guide for Forge framework.
 image: /social-card.png
 ---
