@@ -98,7 +98,7 @@ func SliceSource(migrations []Migration) Source {
 // Config controls the ledger, database lock, and migration policy.
 type Config struct {
 	Table              string // Defaults to forge_migrations.
-	Schema             string // PostgreSQL schema for ledger and lock key (defaults to public).
+	Schema             string // PostgreSQL schema for ledger and lock key (defaults to current_schema(), or public if unset).
 	Driver             string
 	LockWait           time.Duration // Advisory lock / SQLite busy wait timeout (defaults to 15m).
 	DDLLockTimeout     time.Duration // PostgreSQL SET LOCAL lock_timeout per migration (0 keeps session default).
@@ -168,10 +168,7 @@ func New(db *sql.DB, cfg Config, source Source) (*Runner, error) {
 	if !tableIdentifier.MatchString(cfg.Table) {
 		return nil, fmt.Errorf("invalid migration ledger table %q: expected an ASCII identifier", cfg.Table)
 	}
-	if cfg.Driver == DriverPostgres {
-		if cfg.Schema == "" {
-			cfg.Schema = "public"
-		}
+	if cfg.Driver == DriverPostgres && cfg.Schema != "" {
 		if !tableIdentifier.MatchString(cfg.Schema) {
 			return nil, fmt.Errorf("invalid migration ledger schema %q: expected an ASCII identifier", cfg.Schema)
 		}
