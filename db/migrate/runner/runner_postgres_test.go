@@ -5,13 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/forgego/forge/db/migrate/sqlfile"
-	"github.com/lib/pq"
+	_ "github.com/lib/pq"
 )
 
 func postgresDB(t *testing.T, dsn string) *sql.DB {
@@ -34,11 +35,6 @@ func testPostgres(t *testing.T) (*sql.DB, string) {
 		}
 		t.Skip("FORGE_TEST_DATABASE_URL is unset")
 	}
-	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
-		var err error
-		dsn, err = pq.ParseURL(dsn)
-		must(t, err)
-	}
 	admin := postgresDB(t, dsn)
 	schema := fmt.Sprintf("runner_test_%d", time.Now().UnixNano())
 	execSQL(t, admin, "CREATE SCHEMA "+schema)
@@ -48,7 +44,16 @@ func testPostgres(t *testing.T) (*sql.DB, string) {
 		_, err := admin.ExecContext(ctx, "DROP SCHEMA "+schema+" CASCADE")
 		must(t, err)
 	})
-	dsn += " search_path=" + schema
+	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
+		u, err := url.Parse(dsn)
+		must(t, err)
+		q := u.Query()
+		q.Set("search_path", schema)
+		u.RawQuery = q.Encode()
+		dsn = u.String()
+	} else {
+		dsn += " search_path=" + schema
+	}
 	return postgresDB(t, dsn), dsn
 }
 
