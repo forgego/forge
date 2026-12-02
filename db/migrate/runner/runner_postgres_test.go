@@ -44,17 +44,21 @@ func testPostgres(t *testing.T) (*sql.DB, string) {
 		_, err := admin.ExecContext(ctx, "DROP SCHEMA "+schema+" CASCADE")
 		must(t, err)
 	})
+	dsn = withPostgresParam(t, dsn, "search_path", schema)
+	return postgresDB(t, dsn), dsn
+}
+
+func withPostgresParam(t *testing.T, dsn, key, value string) string {
+	t.Helper()
 	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
 		u, err := url.Parse(dsn)
 		must(t, err)
 		q := u.Query()
-		q.Set("search_path", schema)
+		q.Set(key, value)
 		u.RawQuery = q.Encode()
-		dsn = u.String()
-	} else {
-		dsn += " search_path=" + schema
+		return u.String()
 	}
-	return postgresDB(t, dsn), dsn
+	return dsn + " " + key + "=" + value
 }
 
 func TestPostgresCompetingWriters(t *testing.T) {
@@ -189,7 +193,7 @@ func TestPostgresNonTransactionalGoAndTimeoutReset(t *testing.T) {
 
 func TestPostgresReadOnlyAndDirectDSN(t *testing.T) {
 	_, dsn := testPostgres(t)
-	readOnly := postgresDB(t, dsn+" default_transaction_read_only=on")
+	readOnly := postgresDB(t, withPostgresParam(t, dsn, "default_transaction_read_only", "on"))
 	cfg := Config{Driver: DriverPostgres, Table: "Test_Migration"}
 	source := SliceSource([]Migration{{Version: 1, UpSQL: "SELECT 1"}})
 	r := newRunner(t, readOnly, cfg, source)
