@@ -46,3 +46,53 @@ func TestOpenAPIRouteServesGeneratedDocument(t *testing.T) {
 	require.Empty(t, doc["components"])
 	require.Equal(t, "Shop API", generator.Generate().Info.Title)
 }
+
+type stubMetadata struct {
+	payload map[string]interface{}
+}
+
+func (s stubMetadata) DetermineMetadata(_ *http.Request, _ interface{}) map[string]interface{} {
+	return s.payload
+}
+
+func TestOptionsHandlerEncodesDefaultMetadata(t *testing.T) {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodOptions, "/api/items", nil)
+
+	OptionsHandler(rec, req, nil, nil)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	assert.JSONEq(t, `{"name":"API","description":"REST API"}`, rec.Body.String())
+}
+
+func TestOptionsHandlerEncodesCustomMetadata(t *testing.T) {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodOptions, "/api/items", nil)
+	meta := stubMetadata{
+		payload: map[string]interface{}{
+			"name":    "Items",
+			"actions": map[string]interface{}{"POST": map[string]string{"title": "string"}},
+		},
+	}
+
+	OptionsHandler(rec, req, nil, meta)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	assert.JSONEq(t, `{"name":"Items","actions":{"POST":{"title":"string"}}}`, rec.Body.String())
+}
+
+func TestOptionsHandlerReturns500OnMarshalError(t *testing.T) {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodOptions, "/api/items", nil)
+	meta := stubMetadata{
+		payload: map[string]interface{}{
+			"bad": func() {},
+		},
+	}
+
+	OptionsHandler(rec, req, nil, meta)
+
+	require.Equal(t, http.StatusInternalServerError, rec.Code)
+}

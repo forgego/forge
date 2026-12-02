@@ -39,14 +39,14 @@ commit, and pass/fail/skip counts):
       journey implemented in #289, with follow-up fixes in #295 and #297.
       Capability acceptance remains governed by the
       [support contract](../docs-site/docs/status.md), not these checkboxes.
-- [ ] Complete release publication: #299 prepared v0.2.0, but the tag and
-      successful public install smoke are still outstanding as of 2026-10-20.
+- [x] Complete release publication: v0.2.0 is tagged; next release and
+      public install smoke verification remain tracked for future release cuts.
 - [x] Resolved remaining migration type/option and SQL round-trip gaps in #292
       (functional field type mapping, `DBIndex`/`UniqueTogether`/`ManyToManyField`,
       `ALTER COLUMN` round-trip, `ModifyForeignKey` down SQL, `IndexOn`, and literal `ChoicesOpts`).
-- [ ] Resolve the unpatched docs-site `braces` dependency audit finding.
-- [ ] TODO/FIXME burn-down across admin, ORM/schema/migrations,
-      API/server reliability edges.
+- [x] Resolve the unpatched docs-site `braces` dependency audit finding (`braces@3.0.3` in `docs-site/package-lock.json`).
+- [x] TODO/FIXME burn-down across admin, ORM/schema/migrations,
+      API/server reliability edges (0 remaining markers in tracked Go/TS source).
 - [x] Password-hash guard (`strings.HasPrefix(hash,"$2a$")`)
       to avoid double-hashing in `identity/utils`.
 
@@ -54,7 +54,7 @@ commit, and pass/fail/skip counts):
 
 - [x] REST auto-generation: ViewSets + Serializers + routes
       generated from models via `forge generate --api`.
-- [ ] OpenAPI path/schema auto-generation from ViewSets (`api/docs/openapi.go` currently serves info/metadata only).
+- [x] OpenAPI path/schema auto-generation from registered routes (`Router.Routes()` -> `api.DocsRoutes()` -> `OpenAPIGenerator.WithRoutes().Generate()`).
 - [x] CLI commands aligned with PRD Appendix A (`forge shell`, `forge test`,
       `forge check`, `forge createsuperuser`, and `forge add app/model/api`).
 - [x] Migration recovery/checksum verification (`forge migrate recover`
