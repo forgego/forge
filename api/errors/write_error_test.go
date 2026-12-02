@@ -1,7 +1,9 @@
 package errors
 
 import (
+	"encoding/json"
 	stderrors "errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -9,6 +11,7 @@ import (
 
 	"github.com/forgego/forge/api/exceptions"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestWriteErrorWritesProblems(t *testing.T) {
@@ -51,4 +54,49 @@ func TestWriteErrorHidesUnknownErrorMessage(t *testing.T) {
 
 	assert.Equal(t, http.StatusInternalServerError, response.Code)
 	assert.NotContains(t, response.Body.String(), "database password exposed")
+}
+
+func TestHandlerIncludeInternalDetailsPreservesExplicitProblemAndCustomMapperDetail(t *testing.T) {
+	t.Run("explicit Problem keeps its Detail", func(t *testing.T) {
+		cfg := DefaultHandlerConfig()
+		cfg.IncludeInternalDetails = true
+		handler := NewHandler(cfg)
+
+		explicit := NewProblem(ErrorTypeInternal, CodeInternalError, http.StatusInternalServerError, "Upstream Unavailable", "payment gateway timed out")
+		rec := httptest.NewRecorder()
+		handler.HandleError(rec, httptest.NewRequest(http.MethodGet, "/checkout", nil), explicit)
+
+		var got Problem
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
+		assert.Equal(t, "payment gateway timed out", got.Detail)
+	})
+
+	t.Run("CustomMapper internal Problem keeps its Detail", func(t *testing.T) {
+		cfg := DefaultHandlerConfig()
+		cfg.IncludeInternalDetails = true
+		cfg.CustomMapper = func(err error, r *http.Request) *Problem {
+			return NewProblem(ErrorTypeInternal, CodeInternalError, http.StatusInternalServerError, "Mapped Internal", "custom mapped detail")
+		}
+		handler := NewHandler(cfg)
+
+		rec := httptest.NewRecorder()
+		handler.HandleError(rec, httptest.NewRequest(http.MethodGet, "/checkout", nil), fmt.Errorf("raw internal error"))
+
+		var got Problem
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
+		assert.Equal(t, "custom mapped detail", got.Detail)
+	})
+
+	t.Run("plain error still gets sanitized internal detail", func(t *testing.T) {
+		cfg := DefaultHandlerConfig()
+		cfg.IncludeInternalDetails = true
+		handler := NewHandler(cfg)
+
+		rec := httptest.NewRecorder()
+		handler.HandleError(rec, httptest.NewRequest(http.MethodGet, "/checkout", nil), stderrors.New("worker stopped"))
+
+		var got Problem
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
+		assert.Equal(t, "worker stopped", got.Detail)
+	})
 }

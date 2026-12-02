@@ -128,3 +128,90 @@ func TestIdempotencyMaxNestingDepth(t *testing.T) {
 		require.Equal(t, want, rec.Code)
 	}
 }
+
+func TestIdempotencyMaxNestingDepthWithContentTypeParams(t *testing.T) {
+	h := IdempotencyMiddleware(nil, "", time.Minute, 2)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(201) }))
+	contentTypes := []string{
+		"application/json ; charset=utf-8",
+		"APPLICATION/JSON ; charset=utf-8",
+		"application/problem+json ; charset=utf-8",
+	}
+	for _, ct := range contentTypes {
+		t.Run(ct, func(t *testing.T) {
+			req := httptest.NewRequest("POST", "/", strings.NewReader(`{"a":[{}]}`))
+			req.Header.Set("Idempotency-Key", "key")
+			req.Header.Set("Content-Type", ct)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			require.Equal(t, http.StatusBadRequest, rec.Code)
+		})
+	}
+}
+
+type onWriteHeaderRecorder struct {
+	*httptest.ResponseRecorder
+	onWriteHeader func()
+}
+
+func (r *onWriteHeaderRecorder) WriteHeader(code int) {
+	if r.onWriteHeader != nil {
+		r.onWriteHeader()
+	}
+	r.ResponseRecorder.WriteHeader(code)
+}
+
+func TestIdempotencyRetryAfterFailedFlightStartsFreshAttempt(t *testing.T) {
+	for i := range 50 {
+		key := fmt.Sprintf("retry-key-%d", i)
+		var calls atomic.Int32
+		started := make(chan struct{})
+		release := make(chan struct{})
+		h := IdempotencyMiddleware(nil, "", time.Minute, 0)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if calls.Add(1) == 1 {
+				close(started)
+				<-release
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			w.WriteHeader(http.StatusCreated)
+		}))
+
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			req := httptest.NewRequest("POST", "/orders", nil)
+			req.Header.Set("Idempotency-Key", key)
+			h.ServeHTTP(httptest.NewRecorder(), req)
+		}()
+
+		<-started
+		var retryCode atomic.Int32
+		waiterDone := make(chan struct{})
+		go func() {
+			defer close(waiterDone)
+			req := httptest.NewRequest("POST", "/orders", nil)
+			req.Header.Set("Idempotency-Key", key)
+			rec := &onWriteHeaderRecorder{
+				ResponseRecorder: httptest.NewRecorder(),
+				onWriteHeader: func() {
+					retryReq := httptest.NewRequest("POST", "/orders", nil)
+					retryReq.Header.Set("Idempotency-Key", key)
+					retryRec := httptest.NewRecorder()
+					h.ServeHTTP(retryRec, retryReq)
+					retryCode.Store(int32(retryRec.Code))
+				},
+			}
+			h.ServeHTTP(rec, req)
+		}()
+
+		// Give the waiter goroutine a moment to attach to the in-flight request.
+		time.Sleep(time.Millisecond)
+		close(release)
+		<-waiterDone
+		wg.Wait()
+
+		require.Equal(t, int32(http.StatusCreated), retryCode.Load(), "iteration %d: retry after completed 500 flight should execute a fresh attempt", i)
+		require.EqualValues(t, 2, calls.Load(), "iteration %d", i)
+	}
+}

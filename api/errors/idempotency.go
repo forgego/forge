@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"mime"
 	"net/http"
 	"strings"
 	"sync"
@@ -105,7 +106,12 @@ func validateJSONDepth(body []byte, contentType string, limit int) error {
 	if limit <= 0 {
 		return nil
 	}
-	mediaType, _, _ := strings.Cut(strings.ToLower(contentType), ";")
+	mediaType, _, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		mediaType = strings.ToLower(strings.TrimSpace(contentType))
+	} else {
+		mediaType = strings.ToLower(mediaType)
+	}
 	trimmed := bytes.TrimSpace(body)
 	if len(trimmed) == 0 {
 		return nil
@@ -236,8 +242,9 @@ func IdempotencyMiddleware(store IdempotencyStore, headerName string, ttl time.D
 				}
 			}
 			defer func() {
-				close(flight.done)
+				// Delete first so retries awakened by close can own a fresh flight.
 				flights.Delete(key)
+				close(flight.done)
 			}()
 
 			cached, err := store.Get(key)

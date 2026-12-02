@@ -1,6 +1,9 @@
 package server
 
 import (
+	"fmt"
+	"net/http"
+	"reflect"
 	"strings"
 	"time"
 
@@ -65,20 +68,10 @@ func RequestIDMiddlewareFromSettings(settings config.RequestIDSettings) Middlewa
 	return errors.RequestIDMiddlewareWithOptions(settings.HeaderName, settings.GenerateIfMissing, settings.IncludeInResponse)
 }
 
-func hasExplicitErrorSettings(s config.ErrorSettings) bool {
-	return s.ProblemDetails.TypeBaseURL != "" ||
-		s.ProblemDetails.IncludeStackTrace ||
-		s.ProblemDetails.IncludeInternalDetails ||
-		s.Sanitization.HideDatabaseErrors ||
-		s.Sanitization.HideStackTraces ||
-		s.Sanitization.RedactPII ||
-		len(s.Sanitization.PIIPatterns) > 0 ||
-		s.HTTP.IncludeLinkHeader ||
-		s.HTTP.IncludeRetryAfter ||
-		s.HTTP.ProblemJSONContentType
-}
-
 // ErrorHandlerOptionsFromSettings builds ErrorHandlerOptions from config.ErrorSettings.
+// A completely zero config.ErrorSettings uses DefaultErrorHandlerOptions(); otherwise
+// every field is applied literally. Callers constructing partial Go structs should
+// start from config.DefaultErrorSettings().
 func ErrorHandlerOptionsFromSettings(settings config.ErrorSettings, logger *log.Logger) *ErrorHandlerOptions {
 	opts := DefaultErrorHandlerOptions()
 	if logger != nil {
@@ -87,46 +80,53 @@ func ErrorHandlerOptionsFromSettings(settings config.ErrorSettings, logger *log.
 	if !hasExplicitErrorSettings(settings) {
 		return opts
 	}
-	if settings.ProblemDetails.TypeBaseURL != "" {
-		opts.HandlerConfig.TypeBaseURL = settings.ProblemDetails.TypeBaseURL
-	}
+	opts.HandlerConfig.TypeBaseURL = settings.ProblemDetails.TypeBaseURL
 	opts.HandlerConfig.IncludeLinkHeader = settings.HTTP.IncludeLinkHeader
 	opts.HandlerConfig.IncludeRetryAfter = settings.HTTP.IncludeRetryAfter
 	opts.HandlerConfig.ProblemJSONContentType = settings.HTTP.ProblemJSONContentType
 	opts.HandlerConfig.IncludeStackTrace = settings.ProblemDetails.IncludeStackTrace
 	opts.HandlerConfig.IncludeInternalDetails = settings.ProblemDetails.IncludeInternalDetails
-	san := settings.Sanitization
-	if san.HideStackTraces || san.HideDatabaseErrors || san.RedactPII || len(san.PIIPatterns) != 0 {
-		opts.HandlerConfig.Sanitizer = errors.NewSanitizer(errors.SanitizerConfig{
-			HideStackTraces:  san.HideStackTraces,
-			HideDatabaseErrs: san.HideDatabaseErrors,
-			RedactPII:        san.RedactPII,
-			PIIPatterns:      san.PIIPatterns,
-		})
-	}
+	opts.HandlerConfig.Sanitizer = errors.NewSanitizer(errors.SanitizerConfig{
+		HideStackTraces:  settings.Sanitization.HideStackTraces,
+		HideDatabaseErrs: settings.Sanitization.HideDatabaseErrors,
+		RedactPII:        settings.Sanitization.RedactPII,
+		PIIPatterns:      settings.Sanitization.PIIPatterns,
+	})
 	return opts
+}
+
+func hasExplicitErrorSettings(settings config.ErrorSettings) bool {
+	return !reflect.ValueOf(settings).IsZero()
 }
 
 // IdempotencyMiddlewareFromSettings builds idempotency middleware from config settings.
 // Install it on individual routes or groups after authentication and authorization.
 // Concurrent retries are coalesced within this middleware instance. For cookie-based
-// authentication, isolate the store per principal. Returns nil when disabled.
-func IdempotencyMiddlewareFromSettings(settings config.IdempotencySettings, database *db.DB) Middleware {
+// authentication, isolate the store per principal. Returns a pass-through middleware
+// when disabled.
+func IdempotencyMiddlewareFromSettings(settings config.IdempotencySettings, database *db.DB) (Middleware, error) {
 	if !settings.Enabled {
-		return nil
+		return func(next http.Handler) http.Handler { return next }, nil
 	}
 	var store errors.IdempotencyStore
-	if strings.EqualFold(settings.StoreType, "database") && database != nil {
-		if dbStore, err := errors.NewDatabaseStore(database, ""); err == nil {
-			store = dbStore
-		}
-	}
-	if store == nil {
+	switch strings.ToLower(strings.TrimSpace(settings.StoreType)) {
+	case "", "memory":
 		store = errors.NewInMemoryStore()
+	case "database":
+		if database == nil {
+			return nil, fmt.Errorf("idempotency store_type %q requires a non-nil database", settings.StoreType)
+		}
+		dbStore, err := errors.NewDatabaseStore(database, "")
+		if err != nil {
+			return nil, fmt.Errorf("create database idempotency store: %w", err)
+		}
+		store = dbStore
+	default:
+		return nil, fmt.Errorf("unsupported idempotency store_type %q (valid values: \"\", \"memory\", \"database\")", settings.StoreType)
 	}
 	ttl := time.Duration(settings.CacheTTL) * time.Second
 	if ttl <= 0 {
 		ttl = time.Hour
 	}
-	return errors.IdempotencyMiddleware(store, settings.HeaderName, ttl, settings.MaxNestingDepth)
+	return errors.IdempotencyMiddleware(store, settings.HeaderName, ttl, settings.MaxNestingDepth), nil
 }

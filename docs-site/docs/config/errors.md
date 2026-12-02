@@ -34,12 +34,20 @@ image: /social-card.png
 
 ## Idempotency (`errors.idempotency`) — Experimental
 
-Mount `server.IdempotencyMiddlewareFromSettings` on a route or group after authentication and authorization. The middleware coalesces concurrent retries within one middleware instance. With cookie-based authentication, isolate the store per principal.
+Mount `server.IdempotencyMiddlewareFromSettings` on a route or group after authentication and authorization. The middleware coalesces concurrent retries within one middleware instance. With cookie-based authentication, isolate the store per principal. When `errors.idempotency.enabled` is `false`, it returns a pass-through middleware.
+
+```go
+idempotencyMiddleware, err := server.IdempotencyMiddlewareFromSettings(settings.Errors.Idempotency, db)
+if err != nil {
+	return err
+}
+r.With(idempotencyMiddleware).Post("/orders", createOrder)
+```
 
 | Key | Default | Description |
 |---|---|---|
 | `errors.idempotency.enabled` | `true` | Enable idempotency configuration |
 | `errors.idempotency.header_name` | `"Idempotency-Key"` | Idempotency header name |
 | `errors.idempotency.cache_ttl` | `3600` | TTL in seconds |
-| `errors.idempotency.store_type` | `"memory"` | Use `"memory"` or `"database"` with a migrated database |
+| `errors.idempotency.store_type` | `"memory"` | Use `"memory"` or `"database"` with a migrated database; unknown values or a `nil` database return an error |
 | `errors.idempotency.max_nesting_depth` | `10` | Max JSON nesting depth |
