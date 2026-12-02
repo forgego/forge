@@ -32,11 +32,10 @@ func (c *ToCommand) Definition() *cobra.Command {
 }
 
 func (c *ToCommand) Execute(ctx *core.Context, args []string) error {
-	version, err := strconv.ParseUint(args[0], 10, strconv.IntSize-1)
-	if err != nil || version == 0 {
+	target, err := parseUintVersion(args[0])
+	if err != nil || target == 0 {
 		return fmt.Errorf("invalid version %q: expected a positive integer", args[0])
 	}
-	target := uint(version)
 	path, err := ctx.Cmd.Flags().GetString("path")
 	if err != nil {
 		return err
@@ -101,10 +100,18 @@ func validateTargetVersion(migrationsPath string, target uint) error {
 	for _, match := range matches {
 		basename := filepath.Base(match)
 		versionStr := strings.Split(basename, "_")[0]
-		version, err := strconv.ParseUint(versionStr, 10, strconv.IntSize-1)
-		if err == nil && uint(version) == target {
+		version, err := parseUintVersion(versionStr)
+		if err == nil && version == target {
 			return nil
 		}
 	}
 	return fmt.Errorf("target version %d does not exist in migration files", target)
+}
+
+func parseUintVersion(s string) (uint, error) {
+	val, err := strconv.ParseUint(s, 10, strconv.IntSize)
+	if err != nil || val > uint64(^uint(0)) {
+		return 0, fmt.Errorf("invalid version %q", s)
+	}
+	return uint(val), nil
 }

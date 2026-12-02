@@ -255,8 +255,8 @@ func checkPendingDestructive(dir string, currentVersion, targetVersion uint) err
 	var found []string
 	for _, file := range files {
 		versionText := strings.SplitN(filepath.Base(file), "_", 2)[0]
-		version, err := strconv.ParseUint(versionText, 10, strconv.IntSize-1)
-		if err != nil || uint(version) <= currentVersion || uint(version) > targetVersion {
+		version, err := parseUintVersion(versionText)
+		if err != nil || version <= currentVersion || version > targetVersion {
 			continue
 		}
 		content, err := safepath.ReadFile(dir, file)
