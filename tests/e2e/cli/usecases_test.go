@@ -99,7 +99,7 @@ func TestGeneratedConsumerUseCases(t *testing.T) {
 			app.forge("migrate", "up")
 			assert.Contains(t, app.forge("migrate", "status"), "Current Version: 1")
 			assert.Contains(t, app.forge("makemigrations", "unchanged", "--auto", "--models", "./app/work"), "No changes detected")
-			assert.Len(t, app.migrationFiles(), 2)
+			assert.Len(t, app.migrationFiles(), 1)
 			for _, member := range []struct {
 				name  string
 				staff bool

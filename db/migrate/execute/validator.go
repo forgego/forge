@@ -46,7 +46,8 @@ func (v *MigrationValidator) ValidateBeforeExecution(ctx context.Context, migrat
 }
 
 func readSQLFile(migrationPath string) (sqlfile.ParsedFile, error) {
-	content, err := os.ReadFile(migrationPath)
+	// #nosec G304 -- migrationPath points to a migration SQL file selected by the caller.
+	content, err := os.ReadFile(filepath.Clean(migrationPath))
 	if err != nil {
 		return sqlfile.ParsedFile{}, fmt.Errorf("read migration %q: %w", migrationPath, err)
 	}

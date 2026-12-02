@@ -96,11 +96,12 @@ func createMigrationFile(dir, name, upSQL, downSQL string, files []sqlfile.Parse
 	if name == "" || strings.ContainsAny(name, "/\\<>:\"|?*\x00") || strings.HasSuffix(name, ".up") || strings.HasSuffix(name, ".down") {
 		return "", fmt.Errorf("invalid migration name %q", name)
 	}
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := os.MkdirAll(dir, 0750); err != nil {
 		return "", err
 	}
 	path := filepath.Join(dir, fmt.Sprintf("%06d_%s.sql", last+1, name))
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+	// #nosec G304 -- name is validated above to contain no path separators or wildcards.
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return "", err
 	}

@@ -81,13 +81,13 @@ func TestSplitStatements(t *testing.T) {
 
 func TestSplitStatementsLexicalErrors(t *testing.T) {
 	for sql, want := range map[string]string{
-		"SELECT 'unclosed":     "unclosed quote",
-		"SELECT \"unclosed":    "unclosed quote",
-		`SELECT E'ending\`:     "unclosed quote",
-		"SELECT $tag$unclosed": "unclosed dollar-quoted string",
-		"SELECT /* /* */":      "unclosed block comment",
+		"SELECT 'unclosed":       "unclosed quote",
+		"SELECT \"unclosed":      "unclosed quote",
+		`SELECT E'ending\`:       "unclosed quote",
+		"SELECT $tag$unclosed":   "unclosed dollar-quoted string",
+		"SELECT /* /* */":        "unclosed block comment",
 		"BEGIN ATOMIC SELECT 1;": "unclosed BEGIN",
-		"SELECT CASE WHEN 1":   "unclosed CASE",
+		"SELECT CASE WHEN 1":     "unclosed CASE",
 	} {
 		t.Run(sql, func(t *testing.T) {
 			if _, err := SplitStatements(sql); err == nil || !strings.Contains(err.Error(), want) {
