@@ -6,23 +6,17 @@ image: /social-card.png
 
 # Introduction
 
-Forge is a Go framework that brings Django-style rapid development to the Go ecosystem. Build database-backed applications with type-safe queries, auto-generated admin interfaces, and REST APIs—all without sacrificing Go's performance or type safety. The [status](./status.md) page is the source of truth for capability tiers and verification status.
+Forge is a Go framework for database-backed web applications. It includes a schema package, code generation, an ORM, migrations, a REST API framework, an identity package, an HTTP server, and a React admin. The [support contract](./status.md) records the test tier and limits of each capability.
 
-## What is Forge?
+## What Forge includes
 
-Forge provides the building blocks for web applications:
+Models use functional schema builders such as `schema.StringField`. `forge generate` then writes model managers and typed field expressions. The generated expressions let the Go compiler check value types, but Forge also has run-time string APIs such as `orm.Where`, `orm.F`, and `SelectRelated`.
 
-- **Type-Safe ORM** - Query your database with full compile-time safety. No string-based queries or runtime surprises.
-- **Built-in Admin** ([partially tested](./status.md)) - Register a model to manage it in the bundled React admin.
-- **REST API Framework** ([partially tested](./status.md)) - Build APIs with serializers, authentication, and pagination built-in.
-- **Schema Migrations** - Track and apply database changes automatically, like Django or Rails.
-- **Code Generation** ([partially tested](./status.md)) - Define schemas once, generate type-safe queries and managers automatically.
+The ORM supports PostgreSQL and a partially tested SQLite path. The generated REST API and the admin UI are partially tested. See the [support contract](./status.md) for the exact database, primary-key, and verification limits.
 
-## Why Forge?
+## Schema and generated queries
 
-### Familiar Patterns, Go Performance
-
-If you've used Django, Rails, or Laravel, Forge will feel natural. Same patterns, same productivity, but with Go's speed and type safety.
+Define the model schema in Go:
 
 ```go
 // Define your schema
@@ -40,9 +34,7 @@ func (Article) Fields() []schema.Field {
 }
 ```
 
-### Type Safety Without the Boilerplate
-
-Get IDE autocomplete, compile-time validation, and refactoring support for all your queries:
+Run `forge generate` to create `ArticleObjects` and `ArticleFieldsInstance`. A generated field expression checks the value type at compile time:
 
 ```go
 // ArticleObjects and ArticleFieldsInstance are written by `forge generate`
@@ -55,33 +47,9 @@ if err != nil {
 articles, err := qs.OrderBy(a.PublishedAt.Desc()).Limit(10).All(ctx)
 ```
 
-### Batteries Included
+## Model definitions
 
-Everything you need is already there:
-- Authentication and authorization
-- Input validation
-- Security middleware (CSRF and sessions by default; CORS and rate limiting to add)
-- Logging and error handling
-- Health checks and metrics
-
-## When to Use Forge
-
-**Forge is great for:**
-- CRUD applications and admin panels
-- REST APIs with database backends
-- Prototypes that need to scale
-- Teams who want Django's DX in Go
-
-**Consider alternatives if:**
-- You need GraphQL (Forge focuses on REST)
-- You're building a microservice without database needs
-- You prefer minimal frameworks or manual control
-
-## Core Concepts
-
-### Models Define Everything
-
-In Forge, you start by defining models. A model describes your data structure:
+A model embeds its generated struct and returns its fields from `Fields()`:
 
 ```go
 type User struct {
@@ -98,24 +66,22 @@ func (User) Fields() []schema.Field {
 }
 ```
 
-### Generate Type-Safe Code
+## Generated code
 
-Run `forge generate` and get:
-- Manager with CRUD methods
-- Type-safe field expressions for queries
-- With `--api`, REST serializers, viewsets and routes ([partially tested](./status.md))
+`forge generate` writes a manager with CRUD methods and typed field expressions. With `--api`, it also writes serializers, viewsets, and route registration. Generated REST APIs are [partially tested](./status.md).
 
-### Migrations Handle Schema Changes
+## Schema migrations
 
-When you change models, run:
+`forge makemigrations` requires a migration name. Pass `--auto` to generate SQL from the current models and `--models` when the models are outside the default `./models` directory:
+
 ```bash
-forge makemigrations
+forge makemigrations add_users --auto --models ./models
 forge migrate up
 ```
 
-Forge detects changes and generates SQL migrations automatically.
+The first command compares the models with the migration SQL history and writes a numbered SQL migration. The second applies pending migrations.
 
-### Build APIs Fast
+## Generated APIs
 
 `forge generate --api` writes a serializer, a viewset and route registration
 for each model. Mount them on the server's router:
@@ -126,28 +92,23 @@ srv.RegisterRoutes(func(router *server.Router) {
 })
 ```
 
-## Architecture
+## Package structure
 
-Forge follows a layered architecture:
+Forge separates its main responsibilities into packages:
 
-1. **Schema Layer** - Define your data structure
-2. **ORM Layer** - Query and manipulate data
-3. **Admin Layer** - Auto-generated UI for data management
-4. **API Layer** - REST endpoints with serializers
-5. **Server Layer** - HTTP server with middleware
+1. `schema` defines fields, relations, metadata, and hooks.
+2. `codegen` reads model definitions and writes managers, fields, and optional API code.
+3. `orm` builds and executes database queries.
+4. `api` and `admin` use model metadata and ORM managers to expose HTTP interfaces.
+5. `server` provides routing, middleware, health endpoints, static files, and shutdown handling.
 
-Each layer can be used independently or together.
+The packages depend on shared schema and database types, so this structure does not imply that every layer is independent.
 
-## Next Steps
+## Related guides
 
-Ready to start? Follow the quickstart guide:
-
-- [Quick Start](/docs/quickstart) - Get running in 5 minutes
-- [Installation](/docs/installation) - Detailed setup guide
-- [Models Guide](/docs/models) - Learn about schemas and fields
-
-Or explore specific features:
-
-- [ORM & Queries](/docs/orm)
-- [Admin Interface](/docs/admin/overview)
+- [Quick Start](/docs/quickstart)
+- [Installation](/docs/installation)
+- [Models Guide](/docs/models)
+- [ORM and queries](/docs/orm)
+- [Admin interface](/docs/admin/overview)
 - [REST APIs](/docs/api/overview)

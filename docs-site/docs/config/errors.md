@@ -4,11 +4,11 @@ description: Problem details, request ID, error sanitization, and idempotency se
 image: /social-card.png
 ---
 
-# Error Settings
+# Error settings
 
 `ErrorSettings` (`config/logging_settings.go`, `config/settings.go`) configures RFC 7807 Problem Details, request ID propagation, and error sanitization.
 
-## Problem Details (`errors.problem_details`)
+## Problem details (`errors.problem_details`)
 
 | Key | Default | Description |
 |---|---|---|
@@ -16,7 +16,7 @@ image: /social-card.png
 | `errors.problem_details.include_stack_trace` | `false` | Include stack trace in internal/debug payloads |
 | `errors.problem_details.include_internal_details` | `false` | Include internal error details |
 
-## Request ID (`errors.request_id`)
+## Request IDs (`errors.request_id`)
 
 | Key | Default | Description |
 |---|---|---|
@@ -24,7 +24,7 @@ image: /social-card.png
 | `errors.request_id.generate_if_missing` | `true` | Generate a UUID when the header is absent |
 | `errors.request_id.include_in_response` | `true` | Echo the request ID on HTTP responses |
 
-## Sanitization (`errors.sanitization`)
+## Error sanitization (`errors.sanitization`)
 
 | Key | Default | Description |
 |---|---|---|
@@ -32,7 +32,7 @@ image: /social-card.png
 | `errors.sanitization.hide_stack_traces` | `true` | Loaded for compatibility; sanitized error messages always strip recognized stack traces |
 | `errors.sanitization.redact_pii` | `true` | Redact common PII patterns in error messages |
 
-## Idempotency (`errors.idempotency`) — Experimental
+## Experimental idempotency settings (`errors.idempotency`)
 
 Mount `server.IdempotencyMiddlewareFromSettings` on a route or group after authentication and authorization. The middleware coalesces concurrent retries within one middleware instance. With cookie-based authentication, isolate the store per principal. When `errors.idempotency.enabled` is `false`, it returns a pass-through middleware.
 
