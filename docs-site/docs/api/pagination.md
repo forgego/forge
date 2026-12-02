@@ -1,5 +1,7 @@
 ---
 sidebar_position: 7
+title: Go REST API pagination
+sidebar_label: API Pagination
 description: "Page-number pagination for viewset list responses."
 image: /social-card.png
 ---

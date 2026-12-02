@@ -1,5 +1,7 @@
 ---
 sidebar_position: 12
+title: Go database migrations and disaster recovery
+sidebar_label: Migrations & Disaster Recovery
 description: Generate, apply, inspect, and recover Forge SQL migrations.
 image: /social-card.png
 ---

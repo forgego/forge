@@ -1,5 +1,7 @@
 ---
 sidebar_position: 11
+title: Go OpenAPI document generation
+sidebar_label: OpenAPI
 description: Generating and serving an OpenAPI 3.0 document with api/docs and api.DocsRoutes.
 image: /social-card.png
 ---

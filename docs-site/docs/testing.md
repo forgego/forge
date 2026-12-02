@@ -1,5 +1,6 @@
 ---
-title: Testing Forge Apps
+title: Testing Forge Go applications
+sidebar_label: Testing Forge Apps
 description: Unit testing, API test client, shared stores test helpers, and PostgreSQL integration testing.
 image: /social-card.png
 ---

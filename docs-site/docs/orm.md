@@ -1,6 +1,8 @@
 ---
 sidebar_position: 11
-description: High-performance type-safe querying, QuerySets, Q-expressions, relations, and aggregations.
+title: Type-safe Go ORM and QuerySets
+sidebar_label: Type-Safe ORM & QuerySets
+description: Query Forge models with typed field lookups, boolean expressions, relation loading, scalar aggregates, bulk writes, and transactions.
 image: /social-card.png
 ---
 

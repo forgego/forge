@@ -1,5 +1,7 @@
 ---
 sidebar_position: 3
+title: Go REST API viewsets and endpoint handlers
+sidebar_label: ViewSets & Endpoint Handlers
 description: CRUD endpoints with BaseViewSet, custom action routes, and scoping the records a viewset serves.
 image: /social-card.png
 ---

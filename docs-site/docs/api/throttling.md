@@ -1,5 +1,7 @@
 ---
 sidebar_position: 6
+title: Go REST API throttling and rate limiting
+sidebar_label: API Throttling & Rate Limiting
 description: Rate limiting API requests with fixed-window throttles, shared database counters and HTTP 429 responses.
 image: /social-card.png
 ---

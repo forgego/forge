@@ -1,5 +1,7 @@
 ---
 sidebar_position: 4
+title: Go server health checks and metrics
+sidebar_label: Health & Metrics
 description: Health checks, readiness, metrics, and profiling.
 image: /social-card.png
 ---

@@ -1,5 +1,7 @@
 ---
 sidebar_position: 10
+title: Go REST API errors
+sidebar_label: API Errors
 description: API exceptions and error responses.
 image: /social-card.png
 ---

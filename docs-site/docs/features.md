@@ -1,6 +1,8 @@
 ---
 sidebar_position: 40
-description: Complete feature overview for Forge framework.
+title: Forge Go framework features
+sidebar_label: Features
+description: Forge features by category, covering the schema DSL, code generation, ORM, migrations, FilterSets, admin UI, REST API, auth, server, and CLI.
 image: /social-card.png
 ---
 

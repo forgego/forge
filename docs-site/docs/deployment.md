@@ -1,6 +1,7 @@
 ---
 sidebar_position: 22
-title: Deployment
+title: Deploy a Forge Go application
+sidebar_label: Deployment
 description: The minimum production deployment contract for Forge on PostgreSQL, with one or more instances.
 image: /social-card.png
 ---

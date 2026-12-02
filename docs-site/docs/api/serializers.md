@@ -1,5 +1,7 @@
 ---
 sidebar_position: 2
+title: Go REST API serializers and validation
+sidebar_label: ModelSerializers & Validation
 description: ModelSerializers, field whitelisting, input validation, and nested relational serialization.
 image: /social-card.png
 ---

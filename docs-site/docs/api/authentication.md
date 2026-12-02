@@ -1,5 +1,7 @@
 ---
 sidebar_position: 4
+title: Go REST API authentication
+sidebar_label: Authentication
 description: Authentication classes and defaults.
 image: /social-card.png
 ---

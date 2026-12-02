@@ -1,5 +1,7 @@
 ---
 sidebar_position: 22
+title: Go API filters and FilterSets
+sidebar_label: Filters & FilterSets
 description: HTTP query parsing and FilterSet configuration.
 image: /social-card.png
 ---

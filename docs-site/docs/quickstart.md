@@ -1,5 +1,7 @@
 ---
 sidebar_position: 2
+title: Go web framework quick start
+sidebar_label: Quick Start
 description: Create a Forge project, define models, generate an API, and open the admin.
 image: /social-card.png
 ---

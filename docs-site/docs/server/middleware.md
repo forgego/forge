@@ -1,5 +1,7 @@
 ---
 sidebar_position: 2
+title: Go server middleware
+sidebar_label: Middleware
 description: Default middleware stack and utilities.
 image: /social-card.png
 ---
