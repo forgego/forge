@@ -36,7 +36,7 @@ func TestMigrateIdentity_AppliesTablesAndReportsStatus(t *testing.T) {
 	for _, table := range expectedTables {
 		assert.True(t, sqliteTableExists(t, dbPath, table), table)
 	}
-	assert.False(t, sqliteTableExists(t, dbPath, "schema_migrations"))
+	assert.False(t, sqliteTableExists(t, dbPath, "forge_migrations"))
 	assert.False(t, sqliteTableExists(t, dbPath, "forge_framework_migrations"))
 
 	// Second run is a no-op.
@@ -69,8 +69,7 @@ func TestMigrateUp_DoesNotApplyIdentityMigrations(t *testing.T) {
 	dbPath := filepath.Join(dir, "app.db")
 	migrationsDir := filepath.Join(dir, "migrations")
 	require.NoError(t, os.MkdirAll(migrationsDir, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000001_init.up.sql"), []byte("CREATE TABLE widgets (id INTEGER PRIMARY KEY);"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000001_init.down.sql"), []byte("DROP TABLE widgets;"), 0o644))
+	writeTableMigration(t, migrationsDir, "000001", "widgets")
 	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
 	t.Setenv("FORGE_DATABASE_NAME", dbPath)
 
@@ -92,4 +91,34 @@ func TestMigrateGroup_RegistersIdentitySubcommand(t *testing.T) {
 		}
 	}
 	assert.True(t, found, "migrate group should register the identity subcommand")
+}
+
+func TestMigrateUpPreflightsAppBeforeBuiltInStreams(t *testing.T) {
+	root := t.TempDir()
+	t.Chdir(root)
+	dir := "migrations"
+	require.NoError(t, os.Mkdir(dir, 0755))
+	dbPath := filepath.Join(root, "app.db")
+	configureMigrationDB(t, dbPath)
+	t.Setenv("FORGE_IDENTITY_ENABLED", "true")
+
+	writeSQLMigration(t, dir, "000001_init", `
+CREATE TABLE widgets (id INTEGER PRIMARY KEY);
+INSERT INTO widgets SELECT users.id FROM users CROSS JOIN forge_sessions;
+DROP TABLE IF EXISTS old_widgets;
+`, "DROP TABLE widgets;")
+
+	_, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
+	require.ErrorContains(t, err, "--allow-destructive")
+	require.ErrorContains(t, err, "000001_init.sql")
+	for _, table := range []string{"forge_framework_migrations", identity.MigrationsTable, "forge_migrations", "widgets"} {
+		require.False(t, sqliteTableExists(t, dbPath, table), table)
+	}
+	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir, "--allow-destructive")
+	require.NoError(t, err, out)
+	framework := strings.Index(out, "Framework store tables migrated")
+	identity := strings.Index(out, "Identity tables migrated")
+	app := strings.Index(out, "Migrations applied successfully")
+	require.True(t, framework >= 0 && framework < identity && identity < app, out)
+	require.True(t, sqliteTableExists(t, dbPath, "widgets"))
 }

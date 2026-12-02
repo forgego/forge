@@ -41,8 +41,9 @@ commit, and pass/fail/skip counts):
       [support contract](../docs-site/docs/status.md), not these checkboxes.
 - [ ] Complete release publication: #299 prepared v0.2.0, but the tag and
       successful public install smoke are still outstanding as of 2026-10-20.
-- [ ] Resolve remaining migration type/option and SQL round-trip gaps in #292
-      with explicit compatibility and upgrade decisions.
+- [x] Resolved remaining migration type/option and SQL round-trip gaps in #292
+      (functional field type mapping, `DBIndex`/`UniqueTogether`/`ManyToManyField`,
+      `ALTER COLUMN` round-trip, `ModifyForeignKey` down SQL, `IndexOn`, and literal `ChoicesOpts`).
 - [ ] Resolve the unpatched docs-site `braces` dependency audit finding.
 - [ ] TODO/FIXME burn-down across admin, ORM/schema/migrations,
       API/server reliability edges.

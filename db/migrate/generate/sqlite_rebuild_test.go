@@ -88,13 +88,9 @@ func TestSQLiteHandWrittenRebuildIsReadBack(t *testing.T) {
 	down := sqliteRebuild("books", sqliteBookColumns+`
     CONSTRAINT books_isbn_key UNIQUE ("isbn")`, sqliteBookColumnList, index) +
 		sqliteRebuild("authors", sqliteAuthorColumns, sqliteAuthorColumnList, "")
-	for name, content := range map[string]string{"000002_rebuild.up.sql": up, "000002_rebuild.down.sql": down} {
-		if err := os.WriteFile(filepath.Join(migrationsDir, name), []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
+	writeMigration(t, migrationsDir, "000002_rebuild.sql", up, down)
 	generateMigration(t, modelsDir, migrationsDir, core.DriverSQLite, "again")
-	if got := migrationFiles(t, migrationsDir); len(got) != 4 {
+	if got := migrationFiles(t, migrationsDir); len(got) != 2 {
 		extra, _ := os.ReadFile(filepath.Join(migrationsDir, got[len(got)-1]))
 		t.Fatalf("regenerating after the rebuild wrote %v:\n%s", got, extra)
 	}
@@ -109,11 +105,12 @@ func TestSQLiteHandWrittenRebuildIsReadBack(t *testing.T) {
 	}
 	defer db.Close()
 	db.SetMaxOpenConns(1)
-	run := func(name string) {
+	run := func(name string, rollback bool) {
 		t.Helper()
-		content, err := os.ReadFile(filepath.Join(migrationsDir, name))
-		if err != nil {
-			t.Fatal(err)
+		file := readMigration(t, migrationsDir, name)
+		content := file.UpSQL
+		if rollback {
+			content = file.DownSQL
 		}
 		tx, err := db.BeginTx(ctx, nil)
 		if err != nil {
@@ -157,12 +154,12 @@ func TestSQLiteHandWrittenRebuildIsReadBack(t *testing.T) {
 		}
 	}
 
-	run("000001_initial.up.sql")
+	run("000001_initial.sql", false)
 	if _, err := db.ExecContext(ctx, `INSERT INTO authors (id, name, visits) VALUES (1, 'ann', 1), (2, 'bob', 2);
 INSERT INTO books (id, author_id, editor_id, reviewer_id, pages, isbn) VALUES (1, 1, 2, 2, 10, 'a'), (2, 2, NULL, 1, 20, 'b'), (3, 2, 1, NULL, 30, 'c');`); err != nil {
 		t.Fatal(err)
 	}
-	run("000002_rebuild.up.sql")
+	run("000002_rebuild.sql", false)
 	checkRows("after the rebuild")
 	for _, violation := range []string{
 		`INSERT INTO books (author_id, pages, isbn) VALUES (1, 0, 'd')`,
@@ -181,8 +178,8 @@ INSERT INTO books (id, author_id, editor_id, reviewer_id, pages, isbn) VALUES (1
 	if got := query(`SELECT seq FROM sqlite_sequence WHERE name = 'books'`); got != "3" {
 		t.Errorf("rebuilt books AUTOINCREMENT sequence %q, want 3", got)
 	}
-	run("000002_rebuild.down.sql")
+	run("000002_rebuild.sql", true)
 	checkRows("after rolling back the rebuild")
-	run("000002_rebuild.up.sql")
+	run("000002_rebuild.sql", false)
 	checkRows("after the rebuild again")
 }

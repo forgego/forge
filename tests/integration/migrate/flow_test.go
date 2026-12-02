@@ -13,13 +13,12 @@ import (
 
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate"
-	"github.com/forgego/forge/tests/infra/docker"
-	"github.com/forgego/forge/tests/infra/filesystem"
+	"github.com/forgego/forge/tests/testhelpers"
 )
 
 // TestMigrationFlow_MigrateToVersion tests migrating to a specific version
 func TestMigrationFlow_MigrateToVersion(t *testing.T) {
-	opts := docker.PostgresOpts{
+	opts := testhelpers.PostgresOpts{
 		UseDirect: true,
 		Host:      "127.0.0.1",
 		Port:      "5432",
@@ -31,12 +30,14 @@ func TestMigrationFlow_MigrateToVersion(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
-	postgresDB, dsn, cleanup, err := docker.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
-	tempDir, cleanupTemp := filesystem.TempDirInTests(t, "migration_migrate_to_")
+	tempDir, cleanupTemp := testhelpers.TempDirInTests(t, "migration_migrate_to_")
 	defer cleanupTemp()
 	modelsDir := filepath.Join(tempDir, "models")
 	migrationsDir := filepath.Join(tempDir, "migrations")
@@ -86,7 +87,7 @@ func (Item%d) Relations() []schema.Relation {
 	}
 
 	// Migrate to version 3
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -143,7 +144,7 @@ func (Item%d) Relations() []schema.Relation {
 
 // TestMigrationFlow_NoChangesDetected tests that no migration is generated when there are no changes
 func TestMigrationFlow_NoChangesDetected(t *testing.T) {
-	opts := docker.PostgresOpts{
+	opts := testhelpers.PostgresOpts{
 		UseDirect: true,
 		Host:      "127.0.0.1",
 		Port:      "5432",
@@ -155,12 +156,14 @@ func TestMigrationFlow_NoChangesDetected(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
-	postgresDB, dsn, cleanup, err := docker.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
-	tempDir, cleanupTemp := filesystem.TempDirInTests(t, "migration_no_changes_")
+	tempDir, cleanupTemp := testhelpers.TempDirInTests(t, "migration_no_changes_")
 	defer cleanupTemp()
 	modelsDir := filepath.Join(tempDir, "models")
 	migrationsDir := filepath.Join(tempDir, "migrations")
@@ -207,26 +210,20 @@ func (Author) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
 	err = runner.Migrate(ctx)
 	require.NoError(t, err)
 
-	// Count migration files before
-	entries, err := os.ReadDir(migrationsDir)
+	files, err := testhelpers.GetMigrationFiles(migrationsDir)
 	require.NoError(t, err)
-	initialFileCount := len(entries)
+	require.Len(t, files, 1)
+	require.Equal(t, "create_authors", files[0].Name)
 
-	// Try to generate migration again with same model (should detect no changes)
-	err = gen.GenerateMigrations("create_authors_again")
-	// This should either return nil (no changes) or not create new files
-	// The generator returns nil when no changes are detected
-	if err == nil {
-		// Check that no new files were created
-		entries, err = os.ReadDir(migrationsDir)
-		require.NoError(t, err)
-		assert.Equal(t, initialFileCount, len(entries), "no new migration files should be created when there are no changes")
-	}
+	require.NoError(t, gen.GenerateMigrations("create_authors_again"))
+	after, err := testhelpers.GetMigrationFiles(migrationsDir)
+	require.NoError(t, err)
+	assert.Equal(t, files, after, "unchanged models should preserve the migration catalog")
 }

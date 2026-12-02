@@ -2,13 +2,14 @@ package migrations
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/codegen"
+	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate"
+	"github.com/forgego/forge/db/migrate/runner"
 	dbstate "github.com/forgego/forge/db/migrate/state"
 	"github.com/spf13/cobra"
 )
@@ -26,6 +27,7 @@ func (c *ShowCommand) Definition() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "show [version]",
 		Short: "Show migration plan or specific migration",
+		Args:  cobra.MaximumNArgs(1),
 		Long:  "Display the migration plan that would be generated, or show a specific migration file",
 	}
 	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
@@ -37,15 +39,8 @@ func (c *ShowCommand) Definition() *cobra.Command {
 
 // Execute runs the command logic
 func (c *ShowCommand) Execute(ctx *core.Context, args []string) error {
-	// Get migrations path
-	migrationsPath, err := ctx.Cmd.Flags().GetString("path")
-	if err != nil {
-		return fmt.Errorf("failed to get migrations path flag: %w", err)
-	}
-	if migrationsPath == "" {
-		migrationsPath = "./migrations"
-	}
-
+	out := ctx.Cmd.OutOrStdout()
+	migrationsPath := migrationPath(ctx.Cmd)
 	// Get models directory
 	modelsDir, err := ctx.Cmd.Flags().GetString("models")
 	if err != nil {
@@ -61,44 +56,8 @@ func (c *ShowCommand) Execute(ctx *core.Context, args []string) error {
 		return fmt.Errorf("failed to get sql flag: %w", err)
 	}
 
-	// If version specified, show that migration
 	if len(args) > 0 {
-		version := args[0]
-		pattern := filepath.Join(migrationsPath, version+"_*.up.sql")
-		matches, err := filepath.Glob(pattern)
-		if err != nil {
-			return fmt.Errorf("failed to find migration: %w", err)
-		}
-
-		if len(matches) == 0 {
-			return fmt.Errorf("migration %s not found", version)
-		}
-
-		upFile := matches[0]
-		upContent, err := os.ReadFile(upFile)
-		if err != nil {
-			return fmt.Errorf("failed to read migration: %w", err)
-		}
-
-		if showSQL {
-			// Show both up and down SQL
-			fmt.Printf("=== Up Migration: %s ===\n\n", filepath.Base(upFile))
-			fmt.Println(string(upContent))
-
-			// Try to find corresponding down migration
-			downFile := strings.Replace(upFile, ".up.sql", ".down.sql", 1)
-			if downContent, err := os.ReadFile(downFile); err == nil {
-				fmt.Printf("\n=== Down Migration: %s ===\n\n", filepath.Base(downFile))
-				fmt.Println(string(downContent))
-			} else {
-				fmt.Printf("\n(No down migration found)\n")
-			}
-		} else {
-			// Show file content as-is
-			fmt.Printf("Migration: %s\n\n", filepath.Base(upFile))
-			fmt.Println(string(upContent))
-		}
-		return nil
+		return showVersion(ctx, migrationsPath, args[0], showSQL)
 	}
 
 	// Otherwise, show what migration would be generated
@@ -110,34 +69,18 @@ func (c *ShowCommand) Execute(ctx *core.Context, args []string) error {
 	}
 
 	if len(currentDefs) == 0 {
-		fmt.Println("No model definitions found")
+		fmt.Fprintln(out, "No model definitions found")
 		return nil
 	}
 
 	// Get verbose flag
 	verbose, _ := ctx.Cmd.Flags().GetBool("verbose")
 
-	// Load previous state. In verbose mode, retain parser diagnostics even if
-	// the state loader returns an error.
+	loader := dbstate.NewFileStateLoaderWithOptions(migrationsPath, dbstate.LoaderOptions{Verbose: verbose})
+	state, err := loader.Load()
 	if verbose {
-		loader := dbstate.NewFileStateLoaderWithOptions(migrationsPath, dbstate.LoaderOptions{Verbose: true})
-		_, _ = loader.Load()
-		if fileLoader, ok := loader.(*dbstate.FileStateLoader); ok {
-			parseErrors := fileLoader.GetParseErrors()
-			if len(parseErrors) > 0 {
-				fmt.Println("Parse warnings:")
-				for _, perr := range parseErrors {
-					fmt.Printf("  %s", perr.File)
-					if perr.Line > 0 {
-						fmt.Printf(":%d", perr.Line)
-					}
-					fmt.Printf(": %s\n", perr.Message)
-				}
-				fmt.Println()
-			}
-		}
+		printParseDiagnostics(ctx.Cmd, loader)
 	}
-	state, err := migrate.LoadState(migrationsPath)
 	if err != nil {
 		return fmt.Errorf("failed to load state: %w", err)
 	}
@@ -152,7 +95,7 @@ func (c *ShowCommand) Execute(ctx *core.Context, args []string) error {
 	}
 
 	if len(changes) == 0 {
-		fmt.Println("No changes detected - no migration would be generated")
+		fmt.Fprintln(out, "No changes detected - no migration would be generated")
 		return nil
 	}
 
@@ -168,23 +111,80 @@ func (c *ShowCommand) Execute(ctx *core.Context, args []string) error {
 		return fmt.Errorf("failed to generate SQL: %w", err)
 	}
 
-	downSQL, err := sqlGen.GenerateDownSQL(changes)
-	if err != nil {
-		return fmt.Errorf("failed to generate down SQL: %w", err)
-	}
-
 	if showSQL {
-		fmt.Println("=== Up Migration SQL ===")
-		fmt.Println(upSQL)
-		fmt.Println("\n=== Down Migration SQL ===")
-		fmt.Println(downSQL)
+		downSQL, err := sqlGen.GenerateDownSQL(changes)
+		if err != nil {
+			return fmt.Errorf("failed to generate down SQL: %w", err)
+		}
+		fmt.Fprintln(out, "=== Up Migration SQL ===")
+		fmt.Fprintln(out, upSQL)
+		fmt.Fprintln(out, "\n=== Down Migration SQL ===")
+		fmt.Fprintln(out, downSQL)
 	} else {
-		fmt.Println("Migration Plan Preview:")
-		fmt.Printf("  Changes detected: %d\n", len(changes))
-		fmt.Println("\n  Up Migration SQL:")
-		fmt.Println("  " + strings.ReplaceAll(upSQL, "\n", "\n  "))
-		fmt.Println("\n  (Use --sql flag to see full SQL including down migration)")
+		fmt.Fprintln(out, "Migration Plan Preview:")
+		fmt.Fprintf(out, "  Changes detected: %d\n", len(changes))
+		fmt.Fprintln(out, "\n  Up Migration SQL:")
+		fmt.Fprintln(out, "  "+strings.ReplaceAll(upSQL, "\n", "\n  "))
+		fmt.Fprintln(out, "\n  (Use --sql flag to see full SQL including down migration)")
 	}
 
+	return nil
+}
+
+func showVersion(ctx *core.Context, dir, value string, showSQL bool) error {
+	version, err := strconv.ParseUint(value, 10, 64)
+	if err != nil || version == 0 {
+		return fmt.Errorf("invalid migration version %q", value)
+	}
+	files, err := loadCatalog(dir)
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		if file.Version != version {
+			continue
+		}
+		out := ctx.Cmd.OutOrStdout()
+		fmt.Fprintf(out, "Migration: %s (txmode=%s)\nUp checksum: %s\n", file.Filename, file.TxMode, file.UpChecksum)
+		if err := showLedgerVersion(ctx, version); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "\n=== Up Migration ===\n%s\n", file.UpSQL)
+		if showSQL && file.HasDown {
+			fmt.Fprintf(out, "\n=== Down Migration ===\n%s\n", file.DownSQL)
+		} else if !file.HasDown {
+			fmt.Fprintln(out, "Forward-only migration")
+		}
+		return nil
+	}
+	return fmt.Errorf("migration %s not found", value)
+}
+
+func showLedgerVersion(ctx *core.Context, version uint64) error {
+	if ctx.Config == nil {
+		return nil
+	}
+	out := ctx.Cmd.OutOrStdout()
+	database, err := db.NewDBFromConfig(ctx.Config)
+	if err != nil {
+		fmt.Fprintln(out, "Ledger status unavailable (database connection failed).")
+		return nil
+	}
+	defer database.Close()
+	app, err := runner.New(database.DB, runner.Config{Driver: database.Driver}, runner.SliceSource(nil))
+	if err != nil {
+		return err
+	}
+	status, err := app.Status(commandContext(ctx.Cmd))
+	if err != nil {
+		return err
+	}
+	for _, record := range status.Applied {
+		if record.Version == version {
+			printLedgerRecord(out, record)
+			return nil
+		}
+	}
+	fmt.Fprintln(out, "Ledger status: pending")
 	return nil
 }

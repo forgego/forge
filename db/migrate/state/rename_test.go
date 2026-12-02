@@ -10,13 +10,13 @@ import (
 // indexes and constraints that follow a renamed table or column.
 func TestLoadReadsBackHandWrittenRenames(t *testing.T) {
 	dir := writeMigrations(t, map[string]string{
-		"000001_a.up.sql": `CREATE TABLE authors ("id" BIGINT PRIMARY KEY, "name" TEXT);
+		"000001_a.sql": `CREATE TABLE authors ("id" BIGINT PRIMARY KEY, "name" TEXT);
 CREATE TABLE books ("id" BIGINT PRIMARY KEY, "author_id" BIGINT, "pages" INTEGER, "isbn" TEXT);
 ALTER TABLE books ADD CONSTRAINT fk_books_author_id FOREIGN KEY ("author_id") REFERENCES authors (id) ON DELETE CASCADE;
 ALTER TABLE books ADD CONSTRAINT books_pages_positive CHECK (pages > 0 AND "pages" < 'pages' AND pages_x IS NULL);
 ALTER TABLE books ADD CONSTRAINT books_isbn_key UNIQUE ("isbn");
 CREATE INDEX IF NOT EXISTS books_isbn_idx ON books ("isbn", "pages");`,
-		"000002_b.up.sql": `ALTER TABLE authors RENAME TO writers;
+		"000002_b.sql": `ALTER TABLE authors RENAME TO writers;
 ALTER TABLE books RENAME COLUMN pages TO page_count;
 ALTER TABLE books RENAME isbn TO code;
 ALTER TABLE books RENAME COLUMN author_id TO writer_id;
@@ -63,8 +63,8 @@ ALTER TABLE volumes RENAME CONSTRAINT fk_books_author_id TO fk_volumes_writer_id
 
 func TestLoadRenamesExplicitConstraint(t *testing.T) {
 	dir := writeMigrations(t, map[string]string{
-		"000001_a.up.sql": `CREATE TABLE items ("id" BIGINT PRIMARY KEY, "price" INTEGER); ALTER TABLE items ADD CONSTRAINT old_price CHECK (price > 0);`,
-		"000002_b.up.sql": `ALTER TABLE items RENAME CONSTRAINT old_price TO new_price;`,
+		"000001_a.sql": `CREATE TABLE items ("id" BIGINT PRIMARY KEY, "price" INTEGER); ALTER TABLE items ADD CONSTRAINT old_price CHECK (price > 0);`,
+		"000002_b.sql": `ALTER TABLE items RENAME CONSTRAINT old_price TO new_price;`,
 	})
 	state, err := LoadStateFromFiles(dir)
 	if err != nil {
@@ -79,8 +79,8 @@ func TestLoadRenamesExplicitConstraint(t *testing.T) {
 // as it does in the database.
 func TestRenameColumnRewritesGeneratedExpressions(t *testing.T) {
 	dir := writeMigrations(t, map[string]string{
-		"000001_a.up.sql": `CREATE TABLE items ("id" BIGINT PRIMARY KEY, "price" INTEGER, "double_price" INTEGER GENERATED ALWAYS AS (price * 2) STORED);`,
-		"000002_b.up.sql": `ALTER TABLE items RENAME COLUMN price TO unit_price;`,
+		"000001_a.sql": `CREATE TABLE items ("id" BIGINT PRIMARY KEY, "price" INTEGER, "double_price" INTEGER GENERATED ALWAYS AS (price * 2) STORED);`,
+		"000002_b.sql": `ALTER TABLE items RENAME COLUMN price TO unit_price;`,
 	})
 	state, err := LoadStateFromFiles(dir)
 	if err != nil {

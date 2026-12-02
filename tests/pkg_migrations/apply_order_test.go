@@ -1,7 +1,6 @@
 package migrations
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"net/url"
@@ -13,37 +12,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	migrationcmds "github.com/forgego/forge/cli/commands/migrations"
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/config"
+	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/forgego/forge/tests/testhelpers"
 )
-
-// forgeRunStatus executes `forge migrate status` using the same in-process runner pattern as forgeRun.
-func forgeRunStatus(t *testing.T, args ...string) (string, error) {
-	t.Helper()
-	cmd := migrationcmds.NewStatusCommand()
-	definition := cmd.Definition()
-	var out bytes.Buffer
-	definition.SetOut(&out)
-	definition.SetErr(&out)
-	if len(args) > 0 && args[0] == "migrate" {
-		args = args[1:]
-	}
-	if len(args) > 0 && args[0] == "status" {
-		args = args[1:]
-	}
-	require.NoError(t, definition.ParseFlags(args))
-	positional := definition.Flags().Args()
-	if definition.Args != nil {
-		require.NoError(t, definition.Args(definition, positional))
-	}
-	definition.SetContext(context.Background())
-	ctx := core.NewContextWithConfig(config.NewConfig())
-	ctx.Cmd = definition
-	err := cmd.Execute(ctx, positional)
-	return out.String(), err
-}
 
 func TestOutOfOrderMigrationIsReported(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
@@ -62,7 +33,7 @@ func TestOutOfOrderMigrationIsReported(t *testing.T) {
 	password, _ := u.User.Password()
 	for key, value := range map[string]string{
 		"DRIVER": "postgres", "HOST": u.Hostname(), "PORT": u.Port(), "USER": u.User.Username(),
-		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": "disable",
+		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": u.Query().Get("sslmode"),
 	} {
 		t.Setenv("FORGE_DATABASE_"+key, value)
 	}
@@ -72,10 +43,10 @@ func TestOutOfOrderMigrationIsReported(t *testing.T) {
 	require.NoError(t, os.MkdirAll(migrationsDir, 0o755))
 
 	// 1. Create and apply migrations 1 and 3 with forge migrate up.
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000001_initial.up.sql"), []byte("CREATE TABLE t1 (id SERIAL PRIMARY KEY, val TEXT);"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000001_initial.down.sql"), []byte("DROP TABLE t1;"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000003_evolve.up.sql"), []byte("CREATE TABLE t2 (id SERIAL PRIMARY KEY, ref INT REFERENCES t1(id));"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000003_evolve.down.sql"), []byte("DROP TABLE t2;"), 0o644))
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_initial.sql"),
+		"CREATE TABLE t1 (id SERIAL PRIMARY KEY, val TEXT);", "DROP TABLE t1;")
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000003_evolve.sql"),
+		"CREATE TABLE t2 (id SERIAL PRIMARY KEY, ref INT REFERENCES t1(id));", "DROP TABLE t2;")
 
 	out, err := forgeRun(t, "migrate", "up", "--path", migrationsDir)
 	require.NoError(t, err, out)
@@ -83,20 +54,22 @@ func TestOutOfOrderMigrationIsReported(t *testing.T) {
 	require.Equal(t, migrationState{version: 3, dirty: false}, readMigrationState(t, conn))
 
 	// 2. Add an unapplied migration file between applied versions 1 and 3.
-	patchFile := "000002_patch.up.sql"
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, patchFile), []byte("CREATE TABLE t0 (id SERIAL PRIMARY KEY);"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(migrationsDir, "000002_patch.down.sql"), []byte("DROP TABLE t0;"), 0o644))
+	patchFile := "000002_patch.sql"
+	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, patchFile),
+		"CREATE TABLE t0 (id SERIAL PRIMARY KEY);", "DROP TABLE t0;")
 
-	// 3. Run forge migrate status: verify the CLI reports the unapplied out-of-order file.
-	statusOut, _ := forgeRunStatus(t, "migrate", "status", "--path", migrationsDir)
+	// Status reports the pending out-of-order file.
+	statusOut, err := forgeRun(t, "migrate", "status", "--path", migrationsDir)
+	require.NoError(t, err)
 	require.Contains(t, statusOut, "000002", "status must report the unapplied out-of-order migration")
 	require.Contains(t, statusOut, "Out-of-Order Migrations", "status must report out-of-order section")
 
 	// 4. Run forge migrate up: assert that CLI reports non-zero exit naming the file and does not report success.
 	upOut, upErr := forgeRun(t, "migrate", "up", "--path", migrationsDir)
-	require.Error(t, upErr, "forge migrate up must fail on out-of-order migration")
+	require.ErrorIs(t, upErr, runner.ErrOutOfOrder)
+	require.ErrorContains(t, upErr, "--allow-out-of-order")
 	require.NotContains(t, upOut, "Migrations applied successfully", "must not report success while silently skipping")
-	require.Contains(t, upErr.Error(), patchFile, "error must name the unapplied out-of-order file")
+	require.ErrorContains(t, upErr, "[2]", "error must identify the unapplied out-of-order version")
 
 	// 5. Verify the DB remains intact at version 3 and t0 was not created.
 	require.Equal(t, migrationState{version: 3, dirty: false}, readMigrationState(t, conn))
@@ -104,4 +77,19 @@ func TestOutOfOrderMigrationIsReported(t *testing.T) {
 	err = conn.QueryRow(`SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 't0')`).Scan(&t0Exists)
 	require.NoError(t, err)
 	require.False(t, t0Exists, "out-of-order migration must not have been executed")
+
+	out, err = forgeRun(t, "migrate", "up", "--allow-out-of-order", "--path", migrationsDir)
+	require.NoError(t, err, out)
+	require.Equal(t, migrationState{version: 3}, readMigrationState(t, conn))
+	assertChecksumsMatchFiles(t, conn, migrationsDir, 1, 2, 3)
+	testhelpers.AssertTableExists(ctx, t, conn, "postgres", "t0")
+
+	// One rollback removes version 2 because it was applied last.
+	out, err = forgeRun(t, "migrate", "rollback", "--path", migrationsDir)
+	require.NoError(t, err, out)
+	require.Equal(t, migrationState{version: 3}, readMigrationState(t, conn))
+	assertChecksumsMatchFiles(t, conn, migrationsDir, 1, 3)
+	require.NoError(t, conn.QueryRow(`SELECT to_regclass('t0') IS NOT NULL`).Scan(&t0Exists))
+	require.False(t, t0Exists)
+	testhelpers.AssertTableExists(ctx, t, conn, "postgres", "t2")
 }

@@ -103,13 +103,15 @@ func (Note) Meta() schema.Meta {
 
 	var foundUpSQL bool
 	for _, entry := range entries {
-		if strings.HasSuffix(entry.Name(), ".up.sql") {
+		if strings.HasSuffix(entry.Name(), ".sql") {
 			foundUpSQL = true
 			content, readErr := os.ReadFile(filepath.Join(migrationsDir, entry.Name()))
 			require.NoError(t, readErr)
+			assert.NotContains(t, string(content), "-- forge:down")
 			assert.Contains(t, string(content), "CREATE TABLE")
+			assert.NotContains(t, string(content), "-- forge:down")
 			assert.Contains(t, string(content), "notes")
 		}
 	}
-	assert.True(t, foundUpSQL, "expected .up.sql migration file generated from model AST diff")
+	assert.True(t, foundUpSQL, "expected .sql migration file generated from model AST diff")
 }

@@ -23,6 +23,13 @@ func TestSQLSinkWritesWithCallerTransaction(t *testing.T) {
 	if err := sink.EnsureSchema(ctx); err != nil {
 		t.Fatal(err)
 	}
+	if err := sink.EnsureSchema(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var ledgerRows int
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM forge_audit_migrations WHERE version=1 AND status='applied'").Scan(&ledgerRows); err != nil || ledgerRows != 1 {
+		t.Fatalf("audit migration ledger rows=%d, error=%v", ledgerRows, err)
+	}
 	event := Event{ActorID: "user-1", ActorKind: "user", Operation: "update", Outcome: OutcomeSuccess, CorrelationID: "req-1", Source: "admin"}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {

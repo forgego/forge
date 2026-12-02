@@ -1,17 +1,18 @@
 package generate
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	codegen "github.com/forgego/forge/codegen"
 	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/db/migrate/core"
 	"github.com/forgego/forge/db/migrate/sql"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 	"github.com/forgego/forge/db/migrate/state"
 )
 
@@ -77,8 +78,21 @@ func NewMigrationGeneratorForDriver(modelsDir, migrationsDir string, driver core
 	return NewMigrationGeneratorWithDriver(modelsDir, migrationsDir, driver, detector, sqlBuilder, stateManager)
 }
 
-// GenerateMigrations generates migration files from model definitions
+// GenerateOptions configures the generated migration.
+type GenerateOptions struct {
+	WithDown bool
+}
+
+// GenerateMigrations generates a forward-only migration from model definitions.
 func (g *MigrationGenerator) GenerateMigrations(name string) error {
+	return g.GenerateMigrationsWithOptions(name, GenerateOptions{})
+}
+
+// GenerateMigrationsWithOptions generates a migration from model definitions.
+func (g *MigrationGenerator) GenerateMigrationsWithOptions(name string, opts GenerateOptions) error {
+	if name == "" || strings.ContainsAny(name, "/\\<>:\"|?*\x00") || strings.HasSuffix(name, ".up") || strings.HasSuffix(name, ".down") {
+		return fmt.Errorf("invalid migration name %q", name)
+	}
 	// Parse current models
 	parser := codegen.NewASTParser()
 	currentDefs, err := parser.ParseDirectory(g.modelsDir)
@@ -161,21 +175,24 @@ func (g *MigrationGenerator) GenerateMigrations(name string) error {
 		)
 	}
 
-	downSQL, err := g.sqlBuilder.BuildDownSQL(changes)
-	if err != nil {
-		return core.NewMigrationError(
-			core.ErrInvalidChange,
-			"failed to generate down SQL",
-			err,
-		)
+	if strings.TrimSpace(upSQL) == "" {
+		return nil
 	}
 
-	// A change set that renders no SQL at all is no change to the database,
-	// so no migration pair is written and the CLI reports "No changes
-	// detected". Builders fail on a change they cannot express instead of
-	// rendering nothing, so this does not hide a real change.
-	if strings.TrimSpace(upSQL) == "" && strings.TrimSpace(downSQL) == "" {
-		return nil
+	var downSQL string
+	if opts.WithDown {
+		downSQL, err = g.sqlBuilder.BuildDownSQL(changes)
+		if err != nil {
+			return core.NewMigrationError(core.ErrInvalidChange, "failed to generate down SQL", err)
+		}
+		if strings.TrimSpace(downSQL) == "" {
+			downSQL = "-- Add rollback SQL here to make this migration reversible."
+		}
+	}
+
+	txMode, err := migrationTxMode(upSQL, downSQL)
+	if err != nil {
+		return core.NewMigrationError(core.ErrInvalidChange, "failed to inspect generated SQL", err)
 	}
 
 	// Get next version
@@ -188,61 +205,13 @@ func (g *MigrationGenerator) GenerateMigrations(name string) error {
 		)
 	}
 
-	// Checksum will be calculated and validated when migration is applied
-	// See execute/checksum.go for checksum validation
-
-	// Auto-detect dependencies from foreign keys and SQL references
-	dependencyDetector := NewDependencyDetector(g.migrationsDir, g.stateManager)
-	dependencies, err := dependencyDetector.DetectDependencies(changes, upSQL)
-	if err != nil {
-		return core.NewMigrationError(core.ErrInvalidChange,
-			"failed to detect migration dependencies", err)
-	}
-
-	// Validate dependencies exist
-	if err := dependencyDetector.ValidateDependencies(dependencies); err != nil {
-		return core.NewMigrationError(
-			core.ErrInvalidChange,
-			"dependency validation failed",
-			err,
-		)
-	}
-
-	// Add dependency comments to SQL if dependencies were detected
-	if len(dependencies) > 0 {
-		var depComments []string
-		depComments = append(depComments, "-- Auto-detected dependencies:")
-		for _, dep := range dependencies {
-			if dep.App != "" {
-				depComments = append(depComments, fmt.Sprintf("-- DEPENDS: %s:%s", dep.App, dep.Version))
-			} else {
-				depComments = append(depComments, fmt.Sprintf("-- DEPENDS: %s", dep.Version))
-			}
-		}
-		upSQL = strings.Join(depComments, "\n") + "\n\n" + upSQL
-	}
-
-	// Create migration files
-	migrationName := fmt.Sprintf("%s_%s", version, name)
-	upPath := filepath.Join(g.migrationsDir, fmt.Sprintf("%s.up.sql", migrationName))
-	downPath := filepath.Join(g.migrationsDir, fmt.Sprintf("%s.down.sql", migrationName))
-
-	// Ensure directory exists
+	path := filepath.Join(g.migrationsDir, fmt.Sprintf("%s_%s.sql", version, name))
 	if err := os.MkdirAll(g.migrationsDir, 0755); err != nil {
-		return core.NewMigrationError(
-			core.ErrInvalidChange,
-			"failed to create migrations directory",
-			err,
-		)
+		return core.NewMigrationError(core.ErrInvalidChange, "failed to create migrations directory", err)
 	}
-
-	// Write migration files atomically
-	if err := writeMigrationPair(upPath, []byte(upSQL+"\n"), downPath, []byte(downSQL+"\n")); err != nil {
-		return core.NewMigrationError(
-			core.ErrInvalidChange,
-			"failed to write migration files",
-			err,
-		)
+	content := sqlfile.RenderFile(upSQL+"\n", downSQL, txMode)
+	if err := writeMigrationFile(path, []byte(content)); err != nil {
+		return core.NewMigrationError(core.ErrInvalidChange, "failed to write migration file", err)
 	}
 
 	// Update state
@@ -253,9 +222,6 @@ func (g *MigrationGenerator) GenerateMigrations(name string) error {
 			err,
 		)
 	}
-
-	// Checksum is calculated and can be stored in schema_migrations table when migration is applied
-	// The checksum calculation is available via calculateChecksum function
 
 	return nil
 }
@@ -297,60 +263,42 @@ func validateChanges(changes []core.Change, defs []*codegen.ModelDefinition) err
 	return nil
 }
 
-// getNextVersion gets the next migration version number
-func getNextVersion(migrationsDir string) (string, error) {
-	const seqDigits = 6
-
-	// Find all migration files
-	pattern := filepath.Join(migrationsDir, "*_*.sql")
-	matches, err := filepath.Glob(pattern)
+func migrationTxMode(upSQL, _ string) (sqlfile.TxMode, error) {
+	statements, err := sqlfile.SplitStatements(upSQL)
 	if err != nil {
-		return "", fmt.Errorf("failed to scan migrations directory: %w", err)
+		return "", err
 	}
-
-	nextSeq := uint64(1)
-
-	if len(matches) > 0 {
-		versions := make([]uint64, 0, len(matches))
-		for _, filename := range matches {
-			basename := filepath.Base(filename)
-			idx := -1
-			for i, r := range basename {
-				if r == '_' {
-					idx = i
-					break
-				}
-			}
-			if idx < 1 {
-				continue
-			}
-
-			versionStr := basename[0:idx]
-			version, err := strconv.ParseUint(versionStr, 10, 64)
-			if err != nil {
-				continue
-			}
-			versions = append(versions, version)
-		}
-
-		if len(versions) > 0 {
-			// Find maximum
-			maxVersion := versions[0]
-			for _, v := range versions[1:] {
-				if v > maxVersion {
-					maxVersion = v
-				}
-			}
-			if maxVersion == math.MaxUint64 {
-				return "", fmt.Errorf("migration version overflow")
-			}
-			nextSeq = maxVersion + 1
-		}
+	if _, found := sqlfile.ContainsNonTxDDL(statements); found {
+		return sqlfile.TxModeNone, nil
 	}
+	return sqlfile.TxModeFile, nil
+}
 
-	// Format with zero-padding
-	version := fmt.Sprintf("%0*d", seqDigits, nextSeq)
-	return version, nil
+func readCatalog(dir string) ([]sqlfile.ParsedFile, error) {
+	root, err := os.OpenRoot(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	return sqlfile.ParseCatalog(root.FS(), ".")
+}
+
+func getNextVersion(migrationsDir string) (string, error) {
+	files, err := readCatalog(migrationsDir)
+	if err != nil {
+		return "", err
+	}
+	var last uint64
+	if len(files) > 0 {
+		last = files[len(files)-1].Version
+	}
+	if last >= math.MaxInt64 {
+		return "", fmt.Errorf("migration version overflow")
+	}
+	return fmt.Sprintf("%06d", last+1), nil
 }
 
 // getTableNameFromDef gets the table name from a model definition (helper)

@@ -29,7 +29,9 @@ func TestGeneratedColumns(t *testing.T) {
 		DBName:    fmt.Sprintf("test_generated_cols_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -85,7 +87,7 @@ func (Product) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -125,7 +127,9 @@ func TestFieldWithCustomDBOptions(t *testing.T) {
 		DBName:    fmt.Sprintf("test_db_options_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -188,7 +192,7 @@ func (Article) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -239,7 +243,9 @@ func TestConstraintOptions(t *testing.T) {
 		DBName:    fmt.Sprintf("test_constraints_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -294,7 +300,7 @@ func (Employee) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -344,7 +350,9 @@ func TestDBDefaultValues(t *testing.T) {
 		DBName:    fmt.Sprintf("test_db_defaults_%d", time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -397,7 +405,7 @@ func (Task) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 

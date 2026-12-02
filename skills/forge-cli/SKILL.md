@@ -25,17 +25,15 @@ metadata:
 | `forge add service <name>` | Add a service | `--app <name>` |
 | `forge auth` | Scaffold `app/auth` and wire auth routes in root `main.go` (silently skipped if root `main.go` is absent) | — |
 | `forge generate` | AST-parse models and emit `gen.go` (and `api_gen.go` with `--api`) | `--models`, `--output`, `--api`, `--strict` |
-| `forge makemigrations <name>` | Diff models vs migration SQL history and write `.up.sql`/`.down.sql` | `--auto`, `--models`, `--migrations` |
-| `forge migrate up` | Apply all pending migrations and framework store tables | `--migrations` |
-| `forge migrate to <version>` | Apply application migrations through a target version | `--path`, `--allow-destructive` |
-| `forge migrate rollback` | Roll back the last applied migration | `--migrations` |
-| `forge migrate status` | Show applied, pending, and dirty migrations | `--migrations` |
+| `forge makemigrations <name>` | Diff models vs migration history and write a single `<version>_<name>.sql` file | `--auto`, `--models`, `--path`, `--with-down`, `--empty` |
+| `forge migrate up` | Apply framework, enabled identity, audit, then app migrations | `--path`, `--schema`, `--dry-run`, `--allow-destructive`, `--allow-out-of-order`, `--direct-dsn`, `--lock-wait`, `--ddl-lock-timeout`, `--statement-timeout` |
+| `forge migrate to <version>` | Apply migrations through a target version | Same flags as `migrate up` |
+| `forge migrate rollback` | Roll back application migrations | `--path`, `--steps`, `--to` |
+| `forge migrate status` | Show migration files and framework, identity, and app state | `--path` |
 | `forge migrate show` | Preview planned migration SQL from current models | `--sql`, `--verbose` |
 | `forge migrate lint` | Lint migration files | `--verbose` |
-| `forge migrate fake [ver]` | Mark pending or `--fake-initial` migrations as applied | `--fake-initial` |
-| `forge migrate force <ver>` | Force migration version in DB | — |
-| `forge migrate recover` | Inspect/clean dirty migration state and verify checksums | `--clean`, `--verify` |
-| `forge migrate baseline` | Record a baseline migration version | — |
+| `forge migrate fake` / `force` / `baseline` | Legacy commands unavailable with the native migration ledger | — |
+| `forge migrate recover` | Inspect or resolve incomplete app migrations; verify up checksums | `--version`, `--mark-applied`, `--delete-failed`, `--verify` |
 | `forge createsuperuser` | Create an admin/superuser account | — |
 | `forge runserver` | Run `cmd/server/main.go` | — |
 | `forge check` | Run Go static analysis (`go vet`, optional linters) | `--vet`, `--staticcheck`, `--golangci-lint`, `--all`, `--path` |
@@ -57,10 +55,11 @@ go run ./cmd/server
 
 - **Version command**: Use `forge version` (there is no `--version` flag).
 - **`makemigrations` requires `<name>`**: Always pass a migration name (e.g., `forge makemigrations initial --auto`).
-- **`migrate up` requires `up`**: Always run `forge migrate up` (not bare `forge migrate`). Use `forge migrate to <version>` to apply migrations through a target version; `forge migrate squash` returns `NotImplemented`.
+- **`migrate up` requires `up`**: Always run `forge migrate up` (not bare `forge migrate`). Application rollback is `forge migrate rollback`; `forge migrate squash` is not implemented.
+- **Native migration files and ledger**: use one `000001_name.sql` file with optional `-- forge:down`. `-- forge:txmode none` disables the per-file transaction for PostgreSQL. Pre-v1 `schema_migrations` and `forge_migration_checksums` ledgers are incompatible: back up required data, recreate the database/schema, and reapply migrations.
 - **Pass `--models` and `--output` together**: `forge generate` defaults `--models` to `./app` if it exists (else `./models`) and `--output` to `./models`. When targeting an app directory, pass both: `forge generate --models ./app/blog --output ./app/blog`.
 - **`--api` PK rule**: `forge generate --api` rejects any model whose primary key is not a single auto-increment `int64` named `id`.
-- **`forge shell`**: Interactive shell with `help`, `history`, `clear`, `models` (lists project models from AST), `dbinfo` (shows database config); not a Go REPL.
+- **`forge shell`**: Currently a minimal 5-command loop (`help`, `history`, `clear`, `models`, `dbinfo` where `models`/`dbinfo` print `"pending"`); do not rely on it as a Go REPL.
 
 ## References
 

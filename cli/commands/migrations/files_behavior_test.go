@@ -44,21 +44,31 @@ func createMigrationCommand(t *testing.T, path string, flags []string, name stri
 	return direct.String() + stdout, err
 }
 
-// makemigrations writes an empty pair to the chosen directory.
-func TestMakeMigrationsWritesEmptyPairToChosenDirectory(t *testing.T) {
+// makemigrations writes an empty file to the chosen directory.
+func TestMakeMigrationsWritesEmptyFileToChosenDirectory(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "chosen")
 	_, err := createMigrationCommand(t, dir, []string{"--empty"}, "blank")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, suffix := range []string{"up", "down"} {
-		data, err := os.ReadFile(filepath.Join(dir, "000001_blank."+suffix+".sql"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(data) != 0 {
-			t.Fatalf("%s has content: %q", suffix, data)
-		}
+	assertEmptyMigration(t, dir)
+}
+
+func assertEmptyMigration(t *testing.T, dir string) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "000001_blank.sql" {
+		t.Fatalf("unexpected migration files: %v", entries)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, entries[0].Name()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(data) != 0 {
+		t.Fatalf("migration has content: %q", data)
 	}
 }
 
@@ -83,7 +93,7 @@ func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile(filepath.Join(migrations, "000001_initial.up.sql"))
+	data, err := os.ReadFile(filepath.Join(migrations, "000001_initial.sql"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,28 +102,10 @@ func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
 	}
 }
 
-// --merge writes a template for a detected version gap.
-func TestMakeMigrationsMergeCreatesTemplateForVersionGap(t *testing.T) {
-	dir := t.TempDir()
-	writeMigrationPair(t, dir, "000001", "first")
-	writeMigrationPair(t, dir, "000003", "third")
-	_, err := createMigrationCommand(t, dir, []string{"--merge"}, "resolve")
-	if err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(filepath.Join(dir, "000004_merge_000001_000003.up.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(data), "000001") || !strings.Contains(string(data), "000003") {
-		t.Fatalf("merge file: %q", data)
-	}
-}
-
 // lint reports issues from the selected migration directory.
 func TestLintChecksFilesInChosenMigrationDirectory(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "000001_bad.up.sql"), []byte("CREATE TABLE widgets (id INT);"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "000001_bad.sql"), []byte("CREATE TABLE widgets (id INT);"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	c := NewLintCommand()
@@ -125,7 +117,7 @@ func TestLintChecksFilesInChosenMigrationDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(output, "000001_bad.up.sql") || !strings.Contains(output, "Summary:") {
+	if !strings.Contains(output, "000001_bad.sql") || !strings.Contains(output, "Summary:") {
 		t.Fatalf("lint output: %s", output)
 	}
 }
@@ -133,7 +125,7 @@ func TestLintChecksFilesInChosenMigrationDirectory(t *testing.T) {
 // verbose lint includes SQL parse errors from the selected files.
 func TestLintVerboseIncludesParseErrors(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "000001_bad.up.sql"), []byte("CREATE TABLE widgets ("), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "000001_bad.sql"), []byte("CREATE TABLE widgets ("), 0600); err != nil {
 		t.Fatal(err)
 	}
 	c := NewLintCommand()
@@ -142,7 +134,7 @@ func TestLintVerboseIncludesParseErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	output, _ := captureMigrationOutput(t, func() error { return c.Execute(&core.Context{Cmd: def}, nil) })
-	if !strings.Contains(output, "Parse errors") {
+	if !strings.Contains(output, "Parse warnings") {
 		t.Fatalf("verbose parse output: %s", output)
 	}
 }

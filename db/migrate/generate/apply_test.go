@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +13,7 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 
 	"github.com/forgego/forge/db/migrate/core"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 )
 
 // applyMigrations applies every migration in dir up, then down, then up
@@ -64,27 +64,26 @@ func applyMigrations(t *testing.T, driver core.Driver, dir string) {
 		return
 	}
 
-	var ups, downs []string
-	for _, name := range migrationFiles(t, dir) {
-		switch {
-		case strings.HasSuffix(name, ".up.sql"):
-			ups = append(ups, name)
-		case strings.HasSuffix(name, ".down.sql"):
-			downs = append([]string{name}, downs...)
+	files, err := sqlfile.ParseCatalog(os.DirFS(dir), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := func(file sqlfile.ParsedFile, body string) {
+		t.Helper()
+		if _, err := conn.ExecContext(ctx, body); err != nil {
+			t.Fatalf("%s rejects %s: %v\n%s", driver, file.Filename, err, body)
 		}
 	}
-	exec := func(names []string) {
-		for _, name := range names {
-			content, err := os.ReadFile(filepath.Join(dir, name))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := conn.ExecContext(ctx, string(content)); err != nil {
-				t.Fatalf("%s rejects %s: %v\n%s", driver, name, err, content)
-			}
-		}
+	for _, file := range files {
+		exec(file, file.UpSQL)
 	}
-	exec(ups)
-	exec(downs)
-	exec(ups)
+	for i := len(files) - 1; i >= 0; i-- {
+		if !files[i].HasDown {
+			t.Fatalf("expected rollback SQL in %s", files[i].Filename)
+		}
+		exec(files[i], files[i].DownSQL)
+	}
+	for _, file := range files {
+		exec(file, file.UpSQL)
+	}
 }

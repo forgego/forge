@@ -32,49 +32,20 @@ func (c *LintCommand) Definition() *cobra.Command {
 
 // Execute runs the command logic
 func (c *LintCommand) Execute(ctx *core.Context, args []string) error {
-	// Get migrations path
-	migrationsPath, err := ctx.Cmd.Flags().GetString("path")
-	if err != nil {
-		return fmt.Errorf("failed to get migrations path flag: %w", err)
-	}
-	if migrationsPath == "" {
-		migrationsPath = "./migrations"
-	}
-
-	// Get verbose flag
+	dir := migrationPath(ctx.Cmd)
 	verbose, _ := ctx.Cmd.Flags().GetBool("verbose")
 
-	// Create linter
-	linter := verify.NewLinter()
-
-	// Lint all migrations
-	results, err := linter.LintMigrationsDir(migrationsPath)
+	results, err := verify.NewLinter().LintMigrationsDir(dir)
+	if verbose {
+		loader := state.NewFileStateLoaderWithOptions(dir, state.LoaderOptions{Verbose: true})
+		_, _ = loader.Load()
+		printParseDiagnostics(ctx.Cmd, loader)
+	}
 	if err != nil {
 		return fmt.Errorf("failed to lint migrations: %w", err)
 	}
 
-	// If verbose, also show parse errors from state loader
-	if verbose {
-		// Load state with verbose mode to get parse errors
-		loader := state.NewFileStateLoaderWithOptions(migrationsPath, state.LoaderOptions{Verbose: true})
-		_, _ = loader.Load()
-		// A parse failure is precisely when diagnostics are most useful.
-		if fileLoader, ok := loader.(*state.FileStateLoader); ok {
-			parseErrors := fileLoader.GetParseErrors()
-			if len(parseErrors) > 0 {
-				fmt.Println("\nParse errors (from state loader):")
-				for _, perr := range parseErrors {
-					fmt.Printf("  %s", perr.File)
-					if perr.Line > 0 {
-						fmt.Printf(":%d", perr.Line)
-					}
-					fmt.Printf(": %s\n", perr.Message)
-				}
-				fmt.Println()
-			}
-		}
-	}
-
+	out := ctx.Cmd.OutOrStdout()
 	// Group results by level
 	errors := []verify.LintResult{}
 	warnings := []verify.LintResult{}
@@ -93,33 +64,33 @@ func (c *LintCommand) Execute(ctx *core.Context, args []string) error {
 
 	// Print results
 	if len(errors) > 0 {
-		fmt.Println("Errors:")
+		fmt.Fprintln(out, "Errors:")
 		for _, result := range errors {
-			fmt.Printf("  %s: %s\n", filepath.Base(result.File), result.Message)
+			fmt.Fprintf(out, "  %s: %s\n", filepath.Base(result.File), result.Message)
 		}
-		fmt.Println()
+		fmt.Fprintln(out)
 	}
 
 	if len(warnings) > 0 {
-		fmt.Println("Warnings:")
+		fmt.Fprintln(out, "Warnings:")
 		for _, result := range warnings {
-			fmt.Printf("  %s: %s\n", filepath.Base(result.File), result.Message)
+			fmt.Fprintf(out, "  %s: %s\n", filepath.Base(result.File), result.Message)
 		}
-		fmt.Println()
+		fmt.Fprintln(out)
 	}
 
 	if len(infos) > 0 {
-		fmt.Println("Info:")
+		fmt.Fprintln(out, "Info:")
 		for _, result := range infos {
-			fmt.Printf("  %s: %s\n", filepath.Base(result.File), result.Message)
+			fmt.Fprintf(out, "  %s: %s\n", filepath.Base(result.File), result.Message)
 		}
-		fmt.Println()
+		fmt.Fprintln(out)
 	}
 
 	if len(results) == 0 {
-		fmt.Println("✓ No issues found")
+		fmt.Fprintln(out, "✓ No issues found")
 	} else {
-		fmt.Printf("Summary: %d errors, %d warnings, %d info messages\n",
+		fmt.Fprintf(out, "Summary: %d errors, %d warnings, %d info messages\n",
 			len(errors), len(warnings), len(infos))
 
 		if len(errors) > 0 {
@@ -128,4 +99,20 @@ func (c *LintCommand) Execute(ctx *core.Context, args []string) error {
 	}
 
 	return nil
+}
+
+func printParseDiagnostics(cmd *cobra.Command, loader state.StateManager) {
+	fileLoader, ok := loader.(*state.FileStateLoader)
+	if !ok || len(fileLoader.GetParseErrors()) == 0 {
+		return
+	}
+	out := cmd.OutOrStdout()
+	fmt.Fprintln(out, "Parse warnings:")
+	for _, diagnostic := range fileLoader.GetParseErrors() {
+		fmt.Fprintf(out, "  %s", diagnostic.File)
+		if diagnostic.Line > 0 {
+			fmt.Fprintf(out, ":%d", diagnostic.Line)
+		}
+		fmt.Fprintf(out, ": %s\n", diagnostic.Message)
+	}
 }

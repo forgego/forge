@@ -7,6 +7,9 @@ import (
 
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate/core"
+	"github.com/forgego/forge/db/migrate/generate"
+	"github.com/forgego/forge/db/migrate/runner"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 // A basic generated SQLite migration can be applied in process.
@@ -22,12 +25,11 @@ func TestGeneratedSQLiteMigrationAppliesBasicTable(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	runner, err := db.NewMigrationRunner(database, migrations)
+	r, err := runner.New(database.DB, runner.Config{Driver: database.Driver}, runner.DirSource(migrations))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer runner.Close()
-	if err := runner.Migrate(context.Background()); err != nil {
+	if err := r.Apply(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	var count int
@@ -44,7 +46,11 @@ func TestGeneratedSQLiteMigrationRoundTripInMemory(t *testing.T) {
 	models := t.TempDir()
 	migrations := t.TempDir()
 	writeTestModel(t, models)
-	if err := GenerateForDriver("create_items", models, migrations, core.DriverSQLite); err != nil {
+	gen, err := generate.NewMigrationGeneratorForDriver(models, migrations, core.DriverSQLite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := gen.GenerateMigrationsWithOptions("create_items", generate.GenerateOptions{WithDown: true}); err != nil {
 		t.Fatal(err)
 	}
 	database, err := db.NewDBWithDriver("sqlite3", ":memory:", db.WithMaxOpenConns(1))
@@ -52,13 +58,12 @@ func TestGeneratedSQLiteMigrationRoundTripInMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	runner, err := db.NewMigrationRunner(database, migrations)
+	r, err := runner.New(database.DB, runner.Config{Driver: database.Driver}, runner.DirSource(migrations))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer runner.Close()
 	ctx := context.Background()
-	if err := runner.Migrate(ctx); err != nil {
+	if err := r.Apply(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := database.ExecContext(ctx, "INSERT INTO items (name) VALUES (?)", "sample"); err != nil {
@@ -68,7 +73,7 @@ func TestGeneratedSQLiteMigrationRoundTripInMemory(t *testing.T) {
 	if err := database.QueryRowContext(ctx, "SELECT name FROM items").Scan(&name); err != nil || name != "sample" {
 		t.Fatalf("read inserted item: name=%q err=%v", name, err)
 	}
-	if err := runner.Rollback(ctx); err != nil {
+	if err := r.Rollback(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
 	var count int

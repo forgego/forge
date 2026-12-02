@@ -24,7 +24,7 @@
 ## Migrations
 
 - [x] Migration recovery and checksum verification: implemented `forge migrate recover`
-      CLI command with `--clean` and `--verify` flags, leveraging `execute.Recovery`.
+      CLI command with `--verify`, `--mark-applied`, and `--delete-failed` flags, backed by `db/migrate/runner`.
 
 ## Tooling / repo hygiene
 

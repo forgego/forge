@@ -455,6 +455,17 @@ func (p *ASTParser) isSupportedOptionCall(methodName string, call *ast.CallExpr)
 			}
 		}
 	}
+	if name == "ChoicesOpts" {
+		for _, arg := range call.Args {
+			if _, ok := p.extractChoiceExprValue(arg); !ok {
+				return false
+			}
+		}
+	}
+	if name == "NewChoice" {
+		_, ok := p.extractChoiceExprValue(call)
+		return ok
+	}
 	if p.isFieldBuilder(name) {
 		return true
 	}

@@ -77,7 +77,7 @@ authenticated user.
 
 Forge embeds PostgreSQL and SQLite migrations for these tables and tracks them
 in `forge_identity_migrations`, separately from both your application's
-`schema_migrations` and `forge_framework_migrations`.
+`forge_migrations` and `forge_framework_migrations`.
 
 Apply them with the CLI:
 

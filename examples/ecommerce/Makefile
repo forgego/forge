@@ -43,7 +43,7 @@ generate:
 
 makemigrations:
 	@echo "Generating migrations..."
-	forge migrate makemigrations initial --auto --models ./app
+	forge migrate makemigrations initial --auto --with-down --models ./app
 
 # Run migrations
 migrate:

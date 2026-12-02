@@ -108,7 +108,7 @@ func (Post) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -139,11 +139,11 @@ func TestMigrationApplyPostgres(t *testing.T) {
 		DBName:    fmt.Sprintf("test_%s_%d", t.Name(), time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
-
-	t.Logf("Connected to Postgres: %s", dsn)
 
 	// Create temporary directories
 	tempDir, cleanupTemp := testhelpers.TempDirInTests(t, "postgres_migration_")
@@ -225,7 +225,7 @@ func (Post) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 

@@ -340,6 +340,7 @@ var fieldOptionParsers = map[string]func(p *ASTParser, call *ast.CallExpr, optio
 	"WriteOnly":            trueOption("write_only"),
 	"Editable":             boolOption("editable"),
 	"Choices":              parseChoicesOption,
+	"ChoicesOpts":          parseChoicesOptsOption,
 	"ChoicesFromPairsOpts": parseChoicePairsOption,
 	"MaxDigits":            intOption("max_digits"),
 	"DecimalPlaces":        intOption("decimal_places"),
@@ -455,6 +456,106 @@ func parseChoicePairsOption(_ *ASTParser, call *ast.CallExpr, options map[string
 		}
 	} else {
 		choices = pairs
+	}
+	options["has_choices"] = true
+	options["choices"] = choices
+}
+
+func unquoteStringLit(expr ast.Expr) (string, bool) {
+	lit, ok := expr.(*ast.BasicLit)
+	if !ok || lit.Kind != token.STRING {
+		return "", false
+	}
+	val, err := strconv.Unquote(lit.Value)
+	if err != nil {
+		return "", false
+	}
+	return val, true
+}
+
+func (p *ASTParser) isSchemaSym(expr ast.Expr, name string) bool {
+	sel, ok := expr.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != name {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return ok && p.isSchemaQualifier(pkg.Name)
+}
+
+func (p *ASTParser) extractNewChoiceCall(call *ast.CallExpr) (string, bool) {
+	if !p.isSchemaSym(call.Fun, "NewChoice") || len(call.Args) != 2 {
+		return "", false
+	}
+	val, ok1 := unquoteStringLit(call.Args[0])
+	_, ok2 := unquoteStringLit(call.Args[1])
+	return val, ok1 && ok2
+}
+
+func (p *ASTParser) extractChoiceCompositeLit(comp *ast.CompositeLit) (string, bool) {
+	if !p.isSchemaSym(comp.Type, "Choice") || len(comp.Elts) == 0 || len(comp.Elts) > 2 {
+		return "", false
+	}
+	if _, isKeyed := comp.Elts[0].(*ast.KeyValueExpr); isKeyed {
+		var val string
+		var hasVal bool
+		for _, elt := range comp.Elts {
+			kv, ok := elt.(*ast.KeyValueExpr)
+			if !ok {
+				return "", false
+			}
+			key, ok := kv.Key.(*ast.Ident)
+			if !ok {
+				return "", false
+			}
+			unquoted, ok := unquoteStringLit(kv.Value)
+			if !ok {
+				return "", false
+			}
+			switch key.Name {
+			case "Value":
+				val = unquoted
+				hasVal = true
+			case "Label":
+			default:
+				return "", false
+			}
+		}
+		return val, hasVal
+	}
+	val, ok := unquoteStringLit(comp.Elts[0])
+	if !ok {
+		return "", false
+	}
+	if len(comp.Elts) == 2 {
+		if _, ok := unquoteStringLit(comp.Elts[1]); !ok {
+			return "", false
+		}
+	}
+	return val, true
+}
+
+func (p *ASTParser) extractChoiceExprValue(expr ast.Expr) (string, bool) {
+	switch node := expr.(type) {
+	case *ast.CallExpr:
+		return p.extractNewChoiceCall(node)
+	case *ast.CompositeLit:
+		return p.extractChoiceCompositeLit(node)
+	default:
+		return "", false
+	}
+}
+
+func parseChoicesOptsOption(p *ASTParser, call *ast.CallExpr, options map[string]interface{}) {
+	if len(call.Args) == 0 {
+		return
+	}
+	choices := make([]string, 0, len(call.Args))
+	for _, arg := range call.Args {
+		val, ok := p.extractChoiceExprValue(arg)
+		if !ok {
+			return
+		}
+		choices = append(choices, val)
 	}
 	options["has_choices"] = true
 	options["choices"] = choices

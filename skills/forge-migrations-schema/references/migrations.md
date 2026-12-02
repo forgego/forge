@@ -1,47 +1,46 @@
 # Migrations Guide
 
-Forge's migration engine (`db/migrate/` and `db/migrations.go`) compares your Go models against schema state reconstructed from `migrations/` and runs migrations via `golang-migrate`.
+Forge reconstructs schema state from `migrations/` and generates one `<version>_<name>.sql` file per change. `makemigrations` does not need a database connection.
 
-## Generating Migrations
+## Generate
 
 ```bash
-forge makemigrations <name> --auto --models ./app/blog
+forge makemigrations initial --auto --models ./app/blog --with-down
+forge makemigrations add_index --empty
 ```
 
-1. Scans `--models` (defaults to `./models` if `--models` is omitted; pass `./app/<name>` for single-app `forge new` projects, or `./app` only when models live directly in that package — `codegen.ASTParser.ParseDirectory` reads one directory non-recursively, so pass a package directory).
-2. Reconstructs prior schema state from `migrations/*_*.up.sql` (`db/migrate/state/loader.go`).
-3. Derives effective indexes from `Meta.Indexes`, field `schema.DBIndex()` (honoring `schema.DBColumn`), and `Meta.UniqueTogether`, plus join tables for `schema.ManyToManyField` (using `schema.Through(...)` or `<source>_<rel>`, unless an explicit `Through` model already exists).
-4. Emits driver-specific SQL (`db/migrate/sql/postgres.go` or `sqlite.go`) into `migrations/<version>_<name>.up.sql` and `.down.sql` (including reversible `DropIndex` down SQL when index metadata is present).
+Use `--models` for the package containing the complete model set; AST parsing is non-recursive. `--auto` generates SQL from model diffs, `--empty` creates a manual migration, and `--with-down` adds an optional rollback section. `--verbose` is reserved for future generation diagnostics.
 
-Note: `--verbose` on `makemigrations` is reserved for future output; use `forge migrate show --verbose` or `forge migrate lint --verbose` to inspect state-loader diagnostics.
+An SQL file contains up statements first, then an optional down section:
 
-## Applying, Inspecting & Recovering
+```sql
+CREATE INDEX widgets_name_idx ON widgets (name);
+
+-- forge:down
+DROP INDEX widgets_name_idx;
+```
+
+Add `-- forge:txmode none` in the header to execute without a per-file transaction. This is for PostgreSQL commands that cannot execute in a transaction, such as `CREATE INDEX CONCURRENTLY`; SQLite rejects this mode. The checksum covers transaction mode and up SQL. Treat files as immutable after application.
+
+## Apply, inspect, recover
 
 ```bash
+forge migrate up --dry-run
 forge migrate up
 forge migrate status
-forge migrate rollback
-forge migrate lint --verbose
+forge migrate rollback --steps 1
+forge migrate recover
 forge migrate recover --verify
-forge migrate recover --clean
 ```
 
-- **Dirty state**: If a migration fails mid-apply, `forge migrate status` marks it `DIRTY` and excludes it from applied versions. Inspect the database, then use `forge migrate force <ver>` or `forge migrate recover --clean`.
-- **Fake migrations**: Use `forge migrate fake --fake-initial` when tables already exist, or `forge migrate fake <ver>`.
-- **SQLite**: Applying generated migrations on SQLite is experimental; use PostgreSQL 15+ for production and CI.
+`migrate up` (and `migrate to <version>`) executes four streams in order: embedded framework migrations, identity migrations when `identity.enabled` is true, audit migrations, then application migrations. They maintain separate migration state (pinned to `--schema` / `public` on PostgreSQL). `--direct-dsn`, `--lock-wait`, `--ddl-lock-timeout`, and `--statement-timeout` apply across all streams; PostgreSQL write checks reject recovery/read-only targets and each stream uses a database/schema/table-keyed advisory lock.
 
-## Programmatic Execution (`db.NewMigrationRunner`)
+The app ledger records progress, status, execution order, and up checksums in `forge_migrations`. On failure, inspect the database and incomplete ledger entry. Use `recover --version N --mark-applied` only after verifying all up changes are present; use `--delete-failed` only when they are absent. Non-transactional migrations may have partial effects. Rollback requires down SQL and runs in reverse application order.
 
-```go
-runner, err := db.NewMigrationRunner(database, "./migrations")
-if err != nil {
-	return err
-}
-defer runner.Close()
+`migrate up` blocks detected destructive operations unless `--allow-destructive` is set. It blocks pending versions lower than an applied version unless `--allow-out-of-order` is set. Review both cases before opting in.
 
-if err := runner.Migrate(ctx); err != nil {
-	return err
-}
-```
+## Pre-v1 ledger transition
 
-Note: PostgreSQL migrations require at least 2 open connections in the DB pool (`db/migrations.go:320`).
+The native engine does not convert or adopt legacy `schema_migrations` or `forge_migration_checksums` tables. Before running it against a database used by the old engine, back up required data, recreate the database/schema, and reapply the single-file migrations. The engine stops when it detects the old tables. See the [public migration guide](../../../docs-site/docs/migrations.md).
+
+SQLite migration apply is experimental. Many schema changes require a hand-written table rebuild; inspect the SQL and run one migration process at a time.

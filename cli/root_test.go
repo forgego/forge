@@ -76,9 +76,9 @@ func TestRootMigrateToAppliesOnlyThroughTarget(t *testing.T) {
 	migrations := filepath.Join(dir, "sql")
 	require.NoError(t, os.Mkdir(migrations, 0o755))
 	for name, query := range map[string]string{
-		"000001_stock.up.sql":  "CREATE TABLE stock (id INTEGER PRIMARY KEY);",
-		"000002_orders.up.sql": "CREATE TABLE orders (id INTEGER PRIMARY KEY);",
-		"000003_remove.up.sql": "DROP TABLE stock;",
+		"000001_stock.sql":  "CREATE TABLE stock (id INTEGER PRIMARY KEY);",
+		"000002_orders.sql": "CREATE TABLE orders (id INTEGER PRIMARY KEY);",
+		"000003_remove.sql": "DROP TABLE stock;",
 	} {
 		require.NoError(t, os.WriteFile(filepath.Join(migrations, name), []byte(query), 0o644))
 	}
@@ -110,7 +110,7 @@ func TestRootMigrateToAppliesOnlyThroughTarget(t *testing.T) {
 	require.False(t, hasTable("orders"), "preflight must reject before applying any pending migrations")
 	require.NoError(t, run("2"))
 	require.True(t, hasTable("orders"))
-	require.ErrorContains(t, run("1"), "less than current version")
+	require.ErrorContains(t, run("1"), "below current version")
 	require.NoError(t, run("3", "--allow-destructive"))
 	require.False(t, hasTable("stock"))
 }

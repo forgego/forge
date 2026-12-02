@@ -32,7 +32,9 @@ func TestSchemaBuilders_MigrationIntegration(t *testing.T) {
 	}
 
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -94,18 +96,14 @@ func (Product) Relations() []schema.Relation {
 	err = gen.GenerateMigrations("create_products")
 	require.NoError(t, err)
 
-	// Verify migration files exist
-	upFile := filepath.Join(migrationsDir, "000001_create_products.up.sql")
-	downFile := filepath.Join(migrationsDir, "000001_create_products.down.sql")
-	require.FileExists(t, upFile)
-	require.FileExists(t, downFile)
+	require.FileExists(t, filepath.Join(migrationsDir, "000001_create_products.sql"))
 
 	// Apply migrations
 	database, err := db.NewDB(dsn)
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -189,7 +187,9 @@ func TestSchemaBuilders_ComplexModel(t *testing.T) {
 	}
 
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -266,7 +266,7 @@ func (ComplexModel) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -313,7 +313,9 @@ func TestSchemaBuilders_FieldOptionsIntegration(t *testing.T) {
 	}
 
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -378,7 +380,7 @@ func (OptionsModel) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 

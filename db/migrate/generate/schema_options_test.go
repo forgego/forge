@@ -82,7 +82,7 @@ func TestSchemaOptionsDBIndexUniqueTogetherAndManyToManyRoundTrip(t *testing.T) 
 	}
 	var upSQL string
 	for _, entry := range entries {
-		if strings.HasSuffix(entry.Name(), ".up.sql") {
+		if strings.HasSuffix(entry.Name(), ".sql") {
 			data, err := os.ReadFile(filepath.Join(migDir, entry.Name()))
 			if err != nil {
 				t.Fatal(err)
@@ -92,7 +92,7 @@ func TestSchemaOptionsDBIndexUniqueTogetherAndManyToManyRoundTrip(t *testing.T) 
 		}
 	}
 	if upSQL == "" {
-		t.Fatal("expected initial .up.sql migration to be generated")
+		t.Fatal("expected initial .sql migration to be generated")
 	}
 
 	expected := []string{
@@ -317,5 +317,42 @@ func TestDBIndexUsesDBColumn(t *testing.T) {
 	want := `CREATE INDEX IF NOT EXISTS idx_options_models_custom_column_name ON options_models ("custom_column_name");`
 	if !strings.Contains(upSQL, want) {
 		t.Fatalf("expected index on db_column %q, got:\n%s", want, upSQL)
+	}
+}
+
+func TestGenerateMigrationsAcceptsLiteralChoicesOpts(t *testing.T) {
+	tmpDir := t.TempDir()
+	modelsDir := filepath.Join(tmpDir, "models")
+	migDir := filepath.Join(tmpDir, "migrations")
+	if err := os.MkdirAll(modelsDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(migDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	src := `package models
+
+import "github.com/forgego/forge/schema"
+
+type Order struct {
+	schema.BaseSchema
+}
+
+func (Order) Fields() []schema.Field {
+	return []schema.Field{
+		schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
+		schema.StringField("status", schema.Required(), schema.ChoicesOpts(schema.NewChoice("draft", "Draft"))),
+	}
+}
+`
+	if err := os.WriteFile(filepath.Join(modelsDir, "models.go"), []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	gen, err := generate.NewMigrationGeneratorForDriver(modelsDir, migDir, core.DriverPostgreSQL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := gen.GenerateMigrations("initial"); err != nil {
+		t.Fatalf("GenerateMigrations failed on literal ChoicesOpts: %v", err)
 	}
 }

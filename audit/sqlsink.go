@@ -6,6 +6,7 @@ import (
 	"time"
 
 	apierrors "github.com/forgego/forge/api/errors"
+	"github.com/forgego/forge/audit/migrations"
 	"github.com/forgego/forge/db"
 )
 
@@ -15,29 +16,15 @@ type SQLSink struct{ database *db.DB }
 
 func NewSQLSink(database *db.DB) *SQLSink { return &SQLSink{database: database} }
 
-// EnsureSchema creates the audit table and target lookup index for SQLite or PostgreSQL.
+// EnsureSchema verifies or applies the audit table migration for SQLite or PostgreSQL.
 func (s *SQLSink) EnsureSchema(ctx context.Context) error {
 	if s == nil || s.database == nil || s.database.DB == nil {
 		return fmt.Errorf("audit database is nil")
 	}
-	id := "INTEGER PRIMARY KEY AUTOINCREMENT"
-	if s.database.Driver == "postgres" {
-		id = "BIGSERIAL PRIMARY KEY"
+	if err := migrations.CheckMigrated(ctx, s.database); err == nil {
+		return nil
 	}
-	queries := []string{
-		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS forge_audit_events (
-		id %s, occurred_at TIMESTAMP NOT NULL, actor_id TEXT NOT NULL, actor_kind TEXT NOT NULL,
-		operation TEXT NOT NULL, model TEXT NULL, object_id TEXT NULL, object_repr TEXT NULL,
-		outcome TEXT NOT NULL, changes TEXT NULL, correlation_id TEXT NOT NULL, source TEXT NOT NULL
-	)`, id),
-		`CREATE INDEX IF NOT EXISTS forge_audit_events_target_idx ON forge_audit_events (model, object_id, occurred_at)`,
-	}
-	for _, query := range queries {
-		if _, err := s.database.ExecContext(ctx, query); err != nil {
-			return fmt.Errorf("ensure audit schema: %w", err)
-		}
-	}
-	return nil
+	return migrations.Migrate(ctx, s.database)
 }
 
 func (s *SQLSink) Record(ctx context.Context, tx DBTX, event Event) error {

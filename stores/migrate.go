@@ -11,7 +11,7 @@ import (
 )
 
 // MigrationsTable records which framework store migrations are applied. It
-// is separate from the application's schema_migrations table, so framework
+// is separate from the application's forge_migrations table, so framework
 // and application migration versions never collide.
 const MigrationsTable = "forge_framework_migrations"
 
@@ -48,15 +48,18 @@ func LatestVersion(driver string) (uint64, error) {
 	return embeddedmigrate.LatestVersion(driver, migrationSet)
 }
 
-// Migrate applies the pending framework store migrations to database. It
-// is what `forge migrate up` runs, and it is safe to run again: applied
-// migrations are skipped.
+// Migrate applies the pending framework store migrations to database.
 func Migrate(ctx context.Context, database *db.DB) error {
 	return embeddedmigrate.Migrate(ctx, database, migrationSet)
 }
 
+// MigrateWithOptions applies pending framework store migrations using opts.
+func MigrateWithOptions(ctx context.Context, database *db.DB, opts embeddedmigrate.Options) error {
+	return embeddedmigrate.MigrateWithOptions(ctx, database, migrationSet, opts)
+}
+
 // Version reports the applied framework store migration version (0 when
-// none is applied) and whether the last migration failed half-way.
+// none is applied) and whether the ledger contains an incomplete migration.
 func Version(ctx context.Context, database *db.DB) (version uint64, dirty bool, err error) {
 	return embeddedmigrate.Version(ctx, database, migrationSet)
 }

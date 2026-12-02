@@ -31,7 +31,7 @@ func tableName()string{return "prefix_items"}
 			require.NoError(t, generator.GenerateMigrations("initial"))
 			files, err := filepath.Glob(filepath.Join(migrations, "*.sql"))
 			require.NoError(t, err)
-			require.Len(t, files, 2)
+			require.Len(t, files, 1)
 			before := make(map[string][]byte)
 			for _, file := range files {
 				data, err := os.ReadFile(file)
@@ -42,7 +42,7 @@ func tableName()string{return "prefix_items"}
 			require.Error(t, generator.GenerateMigrations("must_not_drop_table"))
 			after, err := filepath.Glob(filepath.Join(migrations, "*.sql"))
 			require.NoError(t, err)
-			require.Len(t, after, 2)
+			require.Len(t, after, 1)
 			for file, original := range before {
 				data, err := os.ReadFile(file)
 				require.NoError(t, err)

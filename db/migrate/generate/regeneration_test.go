@@ -10,6 +10,7 @@ import (
 
 	"github.com/forgego/forge/db/migrate/core"
 	"github.com/forgego/forge/db/migrate/generate"
+	"github.com/forgego/forge/db/migrate/sqlfile"
 )
 
 // Regression models for regeneration stability. Each exercises a column type,
@@ -145,7 +146,7 @@ func generateMigration(t *testing.T, modelsDir, migrationsDir string, driver cor
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := gen.GenerateMigrations(name); err != nil {
+	if err := gen.GenerateMigrationsWithOptions(name, generate.GenerateOptions{WithDown: true}); err != nil {
 		t.Fatalf("generate %s: %v", name, err)
 	}
 }
@@ -164,12 +165,12 @@ func TestRegenerationOfUnchangedModelsWritesNothing(t *testing.T) {
 				}
 				generateMigration(t, modelsDir, migrationsDir, driver, "initial")
 				initial := migrationFiles(t, migrationsDir)
-				if len(initial) != 2 {
+				if len(initial) != 1 {
 					t.Fatalf("initial generation wrote %v", initial)
 				}
 				for i := 0; i < 2; i++ {
 					generateMigration(t, modelsDir, migrationsDir, driver, "again")
-					if got := migrationFiles(t, migrationsDir); len(got) != 2 {
+					if got := migrationFiles(t, migrationsDir); len(got) != 1 {
 						extra, _ := os.ReadFile(filepath.Join(migrationsDir, got[len(got)-1]))
 						t.Fatalf("regenerating unchanged models wrote %v:\n%s", got, extra)
 					}
@@ -187,10 +188,7 @@ func TestInitialMigrationCreatesDeclaredConstraintsAndForeignKeys(t *testing.T) 
 		t.Fatal(err)
 	}
 	generateMigration(t, modelsDir, migrationsDir, core.DriverPostgreSQL, "initial")
-	up, err := os.ReadFile(filepath.Join(migrationsDir, "000001_initial.up.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	up := readMigration(t, migrationsDir, "000001_initial.sql").UpSQL
 	for _, want := range []string{
 		`ADD CONSTRAINT fk_books_author_id FOREIGN KEY ("author_id") REFERENCES authors (id) ON DELETE CASCADE ON UPDATE NO ACTION;`,
 		`ADD CONSTRAINT fk_books_editor_id FOREIGN KEY ("editor_id") REFERENCES authors (id) ON DELETE SET NULL ON UPDATE NO ACTION;`,
@@ -221,7 +219,7 @@ func TestChangedForeignKeyActionIsDetected(t *testing.T) {
 		t.Fatal(err)
 	}
 	generateMigration(t, modelsDir, migrationsDir, core.DriverPostgreSQL, "change")
-	up, err := os.ReadFile(filepath.Join(migrationsDir, "000002_change.up.sql"))
+	up, err := os.ReadFile(filepath.Join(migrationsDir, "000002_change.sql"))
 	if err != nil {
 		t.Fatalf("changed model produced no migration: %v", err)
 	}
@@ -265,21 +263,14 @@ func regenerateFrom(t *testing.T, driver core.Driver, initial, source, name stri
 		t.Fatal(err)
 	}
 	generateMigration(t, modelsDir, migrationsDir, driver, name)
-	up, err := os.ReadFile(filepath.Join(migrationsDir, "000002_"+name+".up.sql"))
-	if err != nil {
-		t.Fatalf("changed model produced no migration: %v", err)
-	}
-	down, err := os.ReadFile(filepath.Join(migrationsDir, "000002_"+name+".down.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	migration := readMigration(t, migrationsDir, "000002_"+name+".sql")
 	generateMigration(t, modelsDir, migrationsDir, driver, "again")
-	if got := migrationFiles(t, migrationsDir); len(got) != 4 {
+	if got := migrationFiles(t, migrationsDir); len(got) != 2 {
 		extra, _ := os.ReadFile(filepath.Join(migrationsDir, got[len(got)-1]))
 		t.Fatalf("regenerating after %s wrote %v:\n%s", name, got, extra)
 	}
 	applyMigrations(t, driver, migrationsDir)
-	return string(up), string(down)
+	return migration.UpSQL, migration.DownSQL
 }
 
 func mustReplace(t *testing.T, source, old, replacement string) string {
@@ -420,10 +411,7 @@ func TestSQLiteDeclaresNewTableConstraintsInCreateTable(t *testing.T) {
 		t.Fatal(err)
 	}
 	generateMigration(t, modelsDir, migrationsDir, core.DriverSQLite, "initial")
-	up, err := os.ReadFile(filepath.Join(migrationsDir, "000001_initial.up.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	up := readMigration(t, migrationsDir, "000001_initial.sql").UpSQL
 	assertContainsAll(t, "up", string(up),
 		`CONSTRAINT books_pages_positive CHECK (pages > 0)`,
 		`CONSTRAINT books_isbn_key UNIQUE ("isbn")`)
@@ -431,7 +419,7 @@ func TestSQLiteDeclaresNewTableConstraintsInCreateTable(t *testing.T) {
 		t.Errorf("SQLite migration uses ALTER TABLE .. ADD CONSTRAINT:\n%s", up)
 	}
 	generateMigration(t, modelsDir, migrationsDir, core.DriverSQLite, "again")
-	if got := migrationFiles(t, migrationsDir); len(got) != 2 {
+	if got := migrationFiles(t, migrationsDir); len(got) != 1 {
 		extra, _ := os.ReadFile(filepath.Join(migrationsDir, got[len(got)-1]))
 		t.Fatalf("regenerating unchanged models wrote %v:\n%s", got, extra)
 	}
@@ -465,10 +453,7 @@ func TestSQLiteFunctionalModelsApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	generateMigration(t, modelsDir, migrationsDir, core.DriverSQLite, "initial")
-	up, err := os.ReadFile(filepath.Join(migrationsDir, "000001_initial.up.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	up := readMigration(t, migrationsDir, "000001_initial.sql").UpSQL
 	assertContainsAll(t, "up", string(up),
 		`"created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL`,
 		`"updated_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP`)
@@ -477,7 +462,7 @@ func TestSQLiteFunctionalModelsApply(t *testing.T) {
 	}
 	applyMigrations(t, core.DriverSQLite, migrationsDir)
 	generateMigration(t, modelsDir, migrationsDir, core.DriverSQLite, "again")
-	if got := migrationFiles(t, migrationsDir); len(got) != 2 {
+	if got := migrationFiles(t, migrationsDir); len(got) != 1 {
 		extra, _ := os.ReadFile(filepath.Join(migrationsDir, got[len(got)-1]))
 		t.Fatalf("regenerating unchanged models wrote %v:\n%s", got, extra)
 	}
@@ -577,12 +562,12 @@ func TestDroppedAndRecreatedTableIsReadBack(t *testing.T) {
 					t.Fatal(err)
 				}
 				generateMigration(t, modelsDir, migrationsDir, driver, fmt.Sprintf("step%d", i+1))
-				if got := migrationFiles(t, migrationsDir); len(got) != 2*(i+1) {
+				if got := migrationFiles(t, migrationsDir); len(got) != i+1 {
 					t.Fatalf("step %d wrote %v", i+1, got)
 				}
 			}
 			generateMigration(t, modelsDir, migrationsDir, driver, "again")
-			if got := migrationFiles(t, migrationsDir); len(got) != 6 {
+			if got := migrationFiles(t, migrationsDir); len(got) != 3 {
 				extra, _ := os.ReadFile(filepath.Join(migrationsDir, got[len(got)-1]))
 				t.Fatalf("regenerating after re-creating books wrote %v:\n%s", got, extra)
 			}
@@ -615,16 +600,12 @@ func TestHandWrittenRenamesAreReadBack(t *testing.T) {
 				t.Fatal(err)
 			}
 			generateMigration(t, modelsDir, migrationsDir, driver, "initial")
-			for name, content := range map[string]string{"000002_renames.up.sql": up, "000002_renames.down.sql": down} {
-				if err := os.WriteFile(filepath.Join(migrationsDir, name), []byte(content), 0o600); err != nil {
-					t.Fatal(err)
-				}
-			}
+			writeMigration(t, migrationsDir, "000002_renames.sql", up, down)
 			if err := os.WriteFile(file, []byte(renamed), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			generateMigration(t, modelsDir, migrationsDir, driver, "again")
-			if got := migrationFiles(t, migrationsDir); len(got) != 4 {
+			if got := migrationFiles(t, migrationsDir); len(got) != 2 {
 				extra, _ := os.ReadFile(filepath.Join(migrationsDir, got[len(got)-1]))
 				t.Fatalf("regenerating after hand-written renames wrote %v:\n%s", got, extra)
 			}
@@ -638,10 +619,7 @@ func TestHandWrittenRenamesAreReadBack(t *testing.T) {
 				t.Fatal(err)
 			}
 			generateMigration(t, modelsDir, migrationsDir, driver, "add_columns")
-			added, err := os.ReadFile(filepath.Join(migrationsDir, "000003_add_columns.up.sql"))
-			if err != nil {
-				t.Fatal(err)
-			}
+			added := readMigration(t, migrationsDir, "000003_add_columns.sql").UpSQL
 			assertContainsAll(t, "up", string(added), `ALTER TABLE books ADD COLUMN "title" TEXT;`, `ALTER TABLE writers ADD COLUMN "bio" TEXT;`)
 			if statements := strings.Count(string(added), ";"); statements != 2 {
 				t.Errorf("up has %d statements, want 2:\n%s", statements, added)
@@ -675,7 +653,7 @@ func TestSQLiteColumnChangeFails(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "modify column authors.visits is not supported on SQLite") {
 		t.Fatalf("SQLite column change: got error %v", err)
 	}
-	if got := migrationFiles(t, migrationsDir); len(got) != 2 {
+	if got := migrationFiles(t, migrationsDir); len(got) != 1 {
 		t.Fatalf("a failed generation wrote %v", got)
 	}
 }
@@ -703,5 +681,26 @@ func TestChangedDBDefaultIsModified(t *testing.T) {
 		`ALTER TABLE authors ALTER COLUMN "born_on" DROP DEFAULT;`)
 	if strings.Contains(up, "DROP DEFAULT") {
 		t.Errorf("up drops a default:\n%s", up)
+	}
+}
+
+func readMigration(t *testing.T, dir, name string) sqlfile.ParsedFile {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := sqlfile.ParseFile(name, string(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+func writeMigration(t *testing.T, dir, name, up, down string) {
+	t.Helper()
+	content := sqlfile.RenderFile(up, down, sqlfile.TxModeFile)
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0600); err != nil {
+		t.Fatal(err)
 	}
 }

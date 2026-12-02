@@ -147,7 +147,7 @@ schema.StringField("title",
 
 ### Choices & Enums
 
-`ChoicesOpts` attaches human-friendly values at runtime. Source generation currently reports it as an unsupported helper, so omit it from models used by `forge generate`:
+`ChoicesOpts` attaches human-friendly values at runtime. `forge generate` and `makemigrations` accept literal `schema.NewChoice("value", "Label")` and `schema.Choice{Value: "...", Label: "..."}` arguments, while computed expressions still emit a diagnostic:
 
 ```go
 schema.StringField("status",
@@ -326,9 +326,8 @@ Supported forms:
 `makemigrations` automatically creates indexes for `DBIndex()`, unique indexes for
 `UniqueTogether`, and join tables for `ManyToManyField` (unless an explicit
 `Through` model is already defined). `MaxLength` controls
-`VARCHAR(n)` for `StringField`, `EmailField`, and `URLField` columns. `schema.ChoicesOpts(...)` is still an
-unsupported helper call and produces a diagnostic. Arbitrary metadata expressions
-also produce diagnostics; automatic migration generation refuses any reported
+`VARCHAR(n)` for `StringField`, `EmailField`, and `URLField` columns. Literal `schema.ChoicesOpts(schema.NewChoice(...))` / `schema.Choice{...}` is supported; computed expressions inside `ChoicesOpts` and arbitrary metadata expressions
+still produce diagnostics. Automatic migration generation refuses any reported
 unsupported expression rather than diffing a partial schema.
 
 Functional constructors map to their declared schema type. Existing databases created

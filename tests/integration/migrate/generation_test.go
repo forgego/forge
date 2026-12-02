@@ -30,7 +30,9 @@ func TestGeneration_CreateTable(t *testing.T) {
 		DBName:    fmt.Sprintf("test_%s_%d", t.Name(), time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -71,36 +73,23 @@ func (User) Relations() []schema.Relation {
 	modelFile := filepath.Join(modelsDir, "user.go")
 	require.NoError(t, os.WriteFile(modelFile, []byte(modelContent), 0644))
 
-	// Generate migration
-	gen, err := migrate.NewGenerator(modelsDir, migrationsDir)
-	require.NoError(t, err)
+	require.NoError(t, testhelpers.CreateMigrationFromModels(t, modelsDir, migrationsDir, "create_users"))
 
-	err = gen.GenerateMigrations("create_users")
+	// Verify the single file contains both directions.
+	require.FileExists(t, filepath.Join(migrationsDir, "000001_create_users.sql"))
+	files, err := testhelpers.GetMigrationFiles(migrationsDir)
 	require.NoError(t, err)
-
-	// Verify migration files were created
-	upFile := filepath.Join(migrationsDir, "000001_create_users.up.sql")
-	downFile := filepath.Join(migrationsDir, "000001_create_users.down.sql")
-	require.FileExists(t, upFile)
-	require.FileExists(t, downFile)
-
-	// Read and verify up migration contains CREATE TABLE
-	upContent, err := os.ReadFile(upFile)
-	require.NoError(t, err)
-	assert.Contains(t, string(upContent), "CREATE TABLE")
-	assert.Contains(t, string(upContent), "users")
-
-	// Read and verify down migration contains DROP TABLE
-	downContent, err := os.ReadFile(downFile)
-	require.NoError(t, err)
-	assert.Contains(t, string(downContent), "DROP TABLE")
+	require.Len(t, files, 1)
+	assert.Contains(t, files[0].UpSQL, "CREATE TABLE")
+	assert.Contains(t, files[0].UpSQL, "users")
+	assert.Contains(t, files[0].DownSQL, "DROP TABLE")
 
 	// Apply migration and verify table exists
 	database, err := db.NewDB(dsn)
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -128,7 +117,9 @@ func TestGeneration_AddColumn(t *testing.T) {
 		DBName:    fmt.Sprintf("test_%s_%d", t.Name(), time.Now().UnixNano()),
 	}
 	postgresDB, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
-	require.NoError(t, err)
+	if err != nil {
+		testhelpers.SkipOrFailNoDB(t, "Postgres unavailable: %v", err)
+	}
 	defer cleanup()
 	defer postgresDB.Close()
 
@@ -178,7 +169,7 @@ func (User) Relations() []schema.Relation {
 	err = gen.GenerateMigrations("create_users")
 	require.NoError(t, err)
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -227,7 +218,7 @@ func (User) Relations() []schema.Relation {
 	require.GreaterOrEqual(t, len(migrationFiles), 2, "should have at least 2 migration files")
 
 	// Apply second migration
-	runner2, err := db.NewMigrationRunner(database, migrationsDir)
+	runner2, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner2.Close()
 
