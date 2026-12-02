@@ -65,8 +65,7 @@ func TestIncrementalEcommerceMigrations(t *testing.T) {
 		require.NoError(t, err)
 
 		// Create runner after migrations are generated
-		var runner *db.MigrationRunner
-		runner, err = testhelpers.NewMigrationRunner(database, migrationsDir)
+		runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 		require.NoError(t, err)
 		defer runner.Close()
 

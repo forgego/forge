@@ -52,6 +52,39 @@ func (mr *MigrationRunner) Version(ctx context.Context) (uint, bool, error) {
 	}
 	return uint(status.MaxAppliedVersion), status.Dirty, nil
 }
+
+type MigrationStatusSummary struct {
+	Version uint
+	Dirty   bool
+}
+
+type DetailedMigrationStatus struct {
+	Current string
+	Dirty   bool
+	Applied []runner.AppliedRecord
+	Pending []runner.Migration
+}
+
+func (mr *MigrationRunner) Status(ctx context.Context) (MigrationStatusSummary, error) {
+	st, err := mr.native.Status(ctx)
+	if err != nil {
+		return MigrationStatusSummary{}, err
+	}
+	return MigrationStatusSummary{Version: uint(st.MaxAppliedVersion), Dirty: st.Dirty}, nil
+}
+
+func (mr *MigrationRunner) GetDetailedStatus(ctx context.Context) (DetailedMigrationStatus, error) {
+	st, err := mr.native.Status(ctx)
+	if err != nil {
+		return DetailedMigrationStatus{}, err
+	}
+	return DetailedMigrationStatus{
+		Current: fmt.Sprintf("%d", st.MaxAppliedVersion),
+		Dirty:   st.Dirty,
+		Applied: st.Applied,
+		Pending: st.Pending,
+	}, nil
+}
 func (mr *MigrationRunner) Close() error { return nil }
 
 // MigrationInfo represents information about a migration

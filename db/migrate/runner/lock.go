@@ -60,15 +60,20 @@ func (r *Runner) ledgerFor(ctx context.Context, q DBTX) (ledger, string, error) 
 		return l, "", nil
 	}
 	l.schema = r.cfg.Schema
-	if l.schema == "" {
-		l.schema = "public"
-	}
 	var database string
+	var currentSchema sql.NullString
 	var maxIdentLen int
-	err := q.QueryRowContext(ctx, `SELECT current_database(), current_setting('max_identifier_length')::int`).
-		Scan(&database, &maxIdentLen)
+	err := q.QueryRowContext(ctx, `SELECT current_database(), current_schema(), current_setting('max_identifier_length')::int`).
+		Scan(&database, &currentSchema, &maxIdentLen)
 	if err != nil {
 		return l, "", fmt.Errorf("locate migration ledger database: %w", err)
+	}
+	if l.schema == "" {
+		if currentSchema.Valid && currentSchema.String != "" {
+			l.schema = currentSchema.String
+		} else {
+			l.schema = "public"
+		}
 	}
 	if len(l.schema) > maxIdentLen {
 		return l, "", fmt.Errorf("migration ledger schema %q exceeds PostgreSQL's %d-byte identifier limit", l.schema, maxIdentLen)
