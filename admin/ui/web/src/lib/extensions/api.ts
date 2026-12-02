@@ -1,5 +1,6 @@
 import React from "react";
-import { widgetRegistry } from "../widgets";
+import { widgetRegistry, type WidgetProps } from "../widgets";
+import type { BulkActionRequest } from "../../api/types";
 import { withExtensionBoundary } from "./ExtensionBoundary";
 
 // UI design-system primitives exposed to extensions
@@ -94,9 +95,16 @@ export interface FieldEditorTarget {
   field: string;
 }
 
+export interface ActionFormProps {
+  model: string;
+  ids: Readonly<BulkActionRequest["ids"]>;
+  pending: boolean;
+  onSubmit: (params: NonNullable<BulkActionRequest["params"]>) => void;
+}
+
 export interface ForgeAdminAPI {
   version: number;
-  registerWidget: (type: string, Component: React.ComponentType<any>) => void;
+  registerWidget: (type: string, Component: React.ComponentType<WidgetProps>) => void;
   registerPage: (
     options: RegisterPageOptions,
     Component: React.ComponentType<any>
@@ -107,7 +115,7 @@ export interface ForgeAdminAPI {
   ) => void;
   registerActionForm: (
     actionName: string,
-    Component: React.ComponentType<any>
+    Component: React.ComponentType<ActionFormProps>
   ) => void;
   react: typeof React;
   ui: Record<string, any>;
@@ -122,7 +130,7 @@ declare global {
 // Internal registries
 const pageRegistry = new Map<string, RegisteredPage>();
 const fieldEditorRegistry = new Map<string, React.ComponentType<any>>();
-const actionFormRegistry = new Map<string, React.ComponentType<any>>();
+const actionFormRegistry = new Map<string, React.ComponentType<ActionFormProps>>();
 
 let activeExtensionName: string | null = null;
 
@@ -236,7 +244,7 @@ export function clearRegisteredFieldEditors(): void {
 
 export function registerActionForm(
   actionName: string,
-  Component: React.ComponentType<any>
+  Component: React.ComponentType<ActionFormProps>
 ): void {
   const WrappedComponent = withExtensionBoundary(Component, {
     extensionName: activeExtensionName || undefined,
@@ -247,13 +255,13 @@ export function registerActionForm(
 
 export function getActionForm(
   actionName: string
-): React.ComponentType<any> | undefined {
+): React.ComponentType<ActionFormProps> | undefined {
   return actionFormRegistry.get(actionName);
 }
 
 export function getRegisteredActionForms(): Map<
   string,
-  React.ComponentType<any>
+  React.ComponentType<ActionFormProps>
 > {
   return new Map(actionFormRegistry);
 }
@@ -264,7 +272,7 @@ export function clearRegisteredActionForms(): void {
 
 export function registerWidget(
   type: string,
-  Component: React.ComponentType<any>
+  Component: React.ComponentType<WidgetProps>
 ): void {
   const WrappedComponent = withExtensionBoundary(Component, {
     extensionName: activeExtensionName || undefined,

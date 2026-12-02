@@ -9,13 +9,14 @@ import {
 } from "../../api/hooks/adminHooks";
 import { adminAPI } from "../../api/client";
 import { parseApiError } from "../../api/errors";
-import type { ActionMetadata, Metadata } from "../../api/types";
+import type { ActionMetadata, BulkActionRequest, Metadata } from "../../api/types";
 import {
   bulkErrorsFromRejection,
   bulkFailures,
   type BulkResult,
 } from "../../components/list/bulk-result";
 import { useToast } from "../../hooks/use-toast";
+import { getActionForm } from "../../lib/extensions/api";
 import { isSafeKey } from "../../lib/safeRecord";
 
 export interface UseListActionsOptions {
@@ -92,8 +93,8 @@ export function useListActions({
   // `mutate` (not mutateAsync): failures are reported by onError, and callers
   // do not await, so a rejected promise would go unhandled.
   const { mutate: runAction, isPending: actionLoading } = useMutation({
-    mutationFn: ({ action, ids }: { action: string; ids: (string | number)[] }) =>
-      adminAPI.executeAction(modelName, action, { ids }),
+    mutationFn: ({ action, ...request }: BulkActionRequest & { action: string }) =>
+      adminAPI.executeAction(modelName, action, request),
     onSuccess: (data, { action, ids }) => {
       const failures = bulkFailures(data?.errors, ids);
       const label = actionLabel(action);
@@ -202,7 +203,7 @@ export function useListActions({
   };
 
   const handleActionClick = (action: ActionMetadata) => {
-    if (action.confirmation || action.dangerous) {
+    if (getActionForm(action.name) || action.confirmation || action.dangerous) {
       setBulkAction(action);
     } else {
       runAction({ action: action.name, ids: selectedIds });
