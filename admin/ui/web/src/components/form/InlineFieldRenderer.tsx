@@ -6,6 +6,16 @@ import { X } from "lucide-react";
 import { fromDateTimeLocal, toDateTimeLocal } from "./datetime";
 import { resolveFieldKind, isIntegerField } from "./resolve-field-kind";
 import type { InlineFieldRendererProps } from "./types";
+import { cn } from "../../lib/utils";
+
+const INPUT_CLS =
+  "rounded border-border-strong bg-surface-2 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:border-primary transition-colors";
+const TEXTAREA_CLS =
+  "flex min-h-[100px] w-full rounded border border-border-strong bg-surface-2 px-3 py-2 text-body ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
+const SELECT_CLS =
+  "flex h-9 w-full rounded border border-border-strong bg-surface-2 px-3 py-1.5 text-body ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
+const BOOL_BOX_CLS =
+  "flex items-center gap-3 rounded border border-border bg-surface-2 px-3 py-2";
 
 export function InlineFieldRenderer({
   field,
@@ -21,20 +31,24 @@ export function InlineFieldRenderer({
     case "boolean":
       if (isSwitchWidget) {
         return (
-          <div className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20">
+          <div className={BOOL_BOX_CLS}>
             <Switch
+              id={field.name}
               checked={!!value}
               onCheckedChange={(checked) => onChange(checked)}
               disabled={isReadOnly}
             />
-            <label className="text-sm font-semibold leading-none cursor-pointer select-none">
+            <label
+              htmlFor={field.name}
+              className="text-body font-medium leading-none cursor-pointer select-none"
+            >
               {field.label}
             </label>
           </div>
         );
       }
       return (
-        <div className="flex items-center space-x-3 p-3 rounded-lg border border-border/50 bg-muted/20">
+        <div className={BOOL_BOX_CLS}>
           <Checkbox
             id={field.name}
             checked={!!value}
@@ -43,7 +57,7 @@ export function InlineFieldRenderer({
           />
           <label
             htmlFor={field.name}
-            className="text-sm font-semibold leading-none cursor-pointer select-none"
+            className="text-body font-medium leading-none cursor-pointer select-none"
           >
             {field.label}
           </label>
@@ -55,7 +69,7 @@ export function InlineFieldRenderer({
           id={field.name}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="flex min-h-[120px] w-full rounded-lg border border-border/50 bg-background/50 px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+          className={TEXTAREA_CLS}
           required={field.required}
           disabled={isReadOnly}
         />
@@ -71,7 +85,7 @@ export function InlineFieldRenderer({
           id={field.name}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="rounded-lg border-border/50 bg-background/50 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+          className={INPUT_CLS}
           required={field.required}
           maxLength={field.max_length}
           minLength={field.min_length}
@@ -89,7 +103,7 @@ export function InlineFieldRenderer({
               e.target.value === "" ? "" : Number(e.target.value)
             )
           }
-          className="rounded-lg border-border/50 bg-background/50 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+          className={cn(INPUT_CLS, "font-mono tabular-nums")}
           required={field.required}
           min={field.min_value}
           max={field.max_value}
@@ -104,7 +118,7 @@ export function InlineFieldRenderer({
           id={field.name}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="rounded-lg border-border/50 bg-background/50 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+          className={cn(INPUT_CLS, "font-mono tabular-nums")}
           required={field.required}
           disabled={isReadOnly}
         />
@@ -116,7 +130,7 @@ export function InlineFieldRenderer({
           id={field.name}
           value={toDateTimeLocal(value)}
           onChange={(e) => onChange(fromDateTimeLocal(e.target.value))}
-          className="rounded-lg border-border/50 bg-background/50 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+          className={cn(INPUT_CLS, "font-mono tabular-nums")}
           required={field.required}
           disabled={isReadOnly}
         />
@@ -128,7 +142,7 @@ export function InlineFieldRenderer({
           id={field.name}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="rounded-lg border-border/50 bg-background/50 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+          className={cn(INPUT_CLS, "font-mono tabular-nums")}
           required={field.required}
           disabled={isReadOnly}
         />
@@ -140,7 +154,7 @@ export function InlineFieldRenderer({
             id={field.name}
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
-            className="rounded-lg border-border/50 bg-background/50 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+            className={INPUT_CLS}
             required={field.required}
             disabled={isReadOnly}
           />
@@ -151,7 +165,7 @@ export function InlineFieldRenderer({
           id={field.name}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="flex h-10 w-full rounded-lg border border-border/50 bg-background/50 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 transition-all appearance-none"
+          className={SELECT_CLS}
           required={field.required}
           disabled={isReadOnly}
         >
@@ -170,7 +184,7 @@ export function InlineFieldRenderer({
           id={field.name}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="rounded-lg border-border/50 bg-background/50 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+          className={INPUT_CLS}
           required={field.required}
           disabled={isReadOnly}
           autoComplete="new-password"
@@ -184,7 +198,7 @@ export function InlineFieldRenderer({
             typeof value === "object" ? JSON.stringify(value, null, 2) : value
           }
           onChange={(e) => onChange(e.target.value)}
-          className="flex min-h-[150px] w-full rounded-lg border border-border/50 bg-background/50 px-3 py-2 text-xs font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 transition-all shadow-inner"
+          className={cn(TEXTAREA_CLS, "min-h-[120px] bg-surface-sunken font-mono text-meta")}
           placeholder="{}"
           required={field.required}
           disabled={isReadOnly}
@@ -204,52 +218,57 @@ export function InlineFieldRenderer({
     case "m2m": {
       const m2mValue = Array.isArray(value) ? value : [];
       return (
-        <div className="space-y-4">
-          <div className="flex flex-wrap gap-2 mb-2">
-            {m2mValue.map((item: any, idx: number) => (
-              <div
-                key={item.id || idx}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-medium animate-in fade-in zoom-in-95"
-              >
-                <span>
-                  {item.name ||
-                    item.title ||
-                    item.label ||
-                    `ID: ${item.id || item}`}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Remove ${field.label} item ${idx + 1}`}
-                  onClick={() => {
-                    const newValue = m2mValue.filter(
-                      (_: any, i: number) => i !== idx
-                    );
-                    onChange(newValue);
-                  }}
-                  className="hover:text-destructive transition-colors"
-                  disabled={isReadOnly}
+        <div className="space-y-2.5">
+          {m2mValue.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 rounded border border-border-strong bg-surface-2 p-2">
+              {m2mValue.map((item: any, idx: number) => (
+                <div
+                  key={item.id || idx}
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface-sunken px-2 py-0.5 text-meta font-medium text-foreground"
                 >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-          </div>
-          <SearchableSelect
-            model={relation?.related_model || field.related_model}
-            value={null}
-            onChange={(val) => {
-              if (!val) return;
-              if (
-                m2mValue.some(
-                  (v: any) => (typeof v === "object" ? v.id : v) === val
+                  <span>
+                    {item.name ||
+                      item.title ||
+                      item.label ||
+                      `ID: ${item.id || item}`}
+                  </span>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${field.label} item ${idx + 1}`}
+                      onClick={() => {
+                        const newValue = m2mValue.filter(
+                          (_: any, i: number) => i !== idx
+                        );
+                        onChange(newValue);
+                      }}
+                      className="text-muted-foreground hover:text-danger transition-colors"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {!isReadOnly && (
+            <SearchableSelect
+              model={relation?.related_model || field.related_model}
+              value={null}
+              onChange={(val) => {
+                if (!val) return;
+                if (
+                  m2mValue.some(
+                    (v: any) => (typeof v === "object" ? v.id : v) === val
+                  )
                 )
-              )
-                return;
-              onChange([...m2mValue, val]);
-            }}
-            placeholder={`Add ${field.label}...`}
-            disabled={isReadOnly}
-          />
+                  return;
+                onChange([...m2mValue, val]);
+              }}
+              placeholder={`Add ${field.label}...`}
+              disabled={isReadOnly}
+            />
+          )}
         </div>
       );
     }
@@ -259,7 +278,7 @@ export function InlineFieldRenderer({
           id={field.name}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="rounded-lg border-border/50 bg-background/50 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+          className={INPUT_CLS}
           required={field.required}
           disabled={isReadOnly}
         />

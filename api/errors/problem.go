@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
+	"maps"
 	"net/http"
+	"strings"
 )
 
 // Problem implements RFC 7807 Problem Details for HTTP APIs
 type Problem struct {
+	generatedURI string // Original URI, so a handler can rebase framework types and preserve custom URIs.
 	// Type is a URI reference that identifies the problem type
 	Type string `json:"type" xml:"type"`
 	// Title is a short, human-readable summary of the problem type
@@ -37,14 +40,25 @@ type FieldError struct {
 
 // NewProblem creates a new Problem Details structure
 func NewProblem(errType ErrorType, code string, status int, title, detail string) *Problem {
+	uri := getTypeURI(errType)
 	return &Problem{
-		Type:   getTypeURI(errType),
-		Title:  title,
-		Status: status,
-		Detail: detail,
-		Code:   code,
-		Meta:   make(map[string]interface{}),
+		generatedURI: uri,
+		Type:         uri,
+		Title:        title,
+		Status:       status,
+		Detail:       detail,
+		Code:         code,
+		Meta:         make(map[string]interface{}),
 	}
+}
+
+func (p *Problem) forHandler(baseURL string) *Problem {
+	result := *p
+	result.Meta = maps.Clone(p.Meta)
+	if baseURL != "" && p.generatedURI != "" && p.Type == p.generatedURI {
+		result.Type = strings.TrimRight(baseURL, "/") + p.Type[strings.LastIndexByte(p.Type, '/'):]
+	}
+	return &result
 }
 
 // NewProblemFromError creates a Problem from a ProblemError
@@ -117,59 +131,58 @@ func getTypeURI(errType ErrorType) string {
 	return fmt.Sprintf("%s/%s", baseURL, string(errType))
 }
 
-// WriteJSON writes the problem as JSON to the HTTP response
+// WriteJSON writes the problem as JSON to the HTTP response.
 func (p *Problem) WriteJSON(w http.ResponseWriter) error {
-	if p.RequestID == "" && w != nil {
-		if reqID := w.Header().Get(RequestIDHeader); reqID != "" {
-			p.RequestID = reqID
-			p.WithMeta("request_id", reqID)
+	return p.write(w, nil, false, true)
+}
+
+// WriteXML writes the problem as XML to the HTTP response.
+func (p *Problem) WriteXML(w http.ResponseWriter) error {
+	return p.write(w, nil, true, true)
+}
+
+// Write writes the problem using the requested representation.
+func (p *Problem) Write(w http.ResponseWriter, r *http.Request) error {
+	return p.writeNegotiated(w, r, true)
+}
+
+func (p *Problem) writeNegotiated(w http.ResponseWriter, r *http.Request, problemJSON bool) error {
+	accept := r.Header.Get("Accept")
+	asXML := accept == "application/xml" || accept == "text/xml" || accept == "application/problem+xml"
+	return p.write(w, r, asXML, problemJSON)
+}
+
+func (p *Problem) write(w http.ResponseWriter, r *http.Request, asXML, problemJSON bool) error {
+	opts := requestIDPolicy(r)
+	if p.RequestID == "" {
+		id := w.Header().Get(opts.header)
+		if r != nil {
+			if reqID := GetRequestIDFromRequest(r); reqID != "" {
+				id = reqID
+			}
+		}
+		if id != "" {
+			p.WithRequestID(id).WithMeta("request_id", id)
 		}
 	}
-	if p.RequestID != "" && w != nil && w.Header().Get(RequestIDHeader) == "" {
-		w.Header().Set(RequestIDHeader, p.RequestID)
+	if opts.include && p.RequestID != "" && w.Header().Get(opts.header) == "" {
+		w.Header().Set(opts.header, p.RequestID)
 	}
-	w.Header().Set("Content-Type", "application/problem+json")
+	if asXML {
+		w.Header().Set("Content-Type", "application/problem+xml")
+		w.WriteHeader(p.Status)
+		if _, err := w.Write([]byte(xml.Header)); err != nil {
+			return err
+		}
+		return xml.NewEncoder(w).Encode(p)
+	}
+	contentType := "application/json"
+	if problemJSON {
+		contentType = "application/problem+json"
+	}
+	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(p.Status)
 	return json.NewEncoder(w).Encode(p)
-}
-
-// WriteXML writes the problem as XML to the HTTP response
-func (p *Problem) WriteXML(w http.ResponseWriter) error {
-	if p.RequestID == "" && w != nil {
-		if reqID := w.Header().Get(RequestIDHeader); reqID != "" {
-			p.RequestID = reqID
-			p.WithMeta("request_id", reqID)
-		}
-	}
-	if p.RequestID != "" && w != nil && w.Header().Get(RequestIDHeader) == "" {
-		w.Header().Set(RequestIDHeader, p.RequestID)
-	}
-	w.Header().Set("Content-Type", "application/problem+xml")
-	w.WriteHeader(p.Status)
-	w.Write([]byte(xml.Header))
-	return xml.NewEncoder(w).Encode(p)
-}
-
-// Write writes the problem to the HTTP response based on Accept header
-func (p *Problem) Write(w http.ResponseWriter, r *http.Request) error {
-	if p.RequestID == "" && r != nil {
-		if reqID := GetRequestIDFromContext(r.Context()); reqID != "" {
-			p.RequestID = reqID
-			p.WithMeta("request_id", reqID)
-		} else if reqID := GetRequestIDFromRequest(r); reqID != "" {
-			p.RequestID = reqID
-			p.WithMeta("request_id", reqID)
-		}
-	}
-	accept := r.Header.Get("Accept")
-
-	// Default to JSON, but support XML if requested
-	if accept == "application/xml" || accept == "text/xml" || accept == "application/problem+xml" {
-		return p.WriteXML(w)
-	}
-
-	// Default to JSON (including application/problem+json)
-	return p.WriteJSON(w)
 }
 
 // MarshalJSON implements json.Marshaler

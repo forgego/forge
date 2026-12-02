@@ -49,9 +49,29 @@ func (r *Router) handleHistory(admin core.AdminInterface) http.HandlerFunc {
 		}
 
 		respondJSON(w, http.StatusOK, map[string]interface{}{
-			"entries": history,
+			"entries": filterHistoryEntries(admin, history),
 		})
 	}
+}
+
+func filterHistoryEntry(admin core.AdminInterface, entry core.LogEntry) core.LogEntry {
+	if admin == nil {
+		return entry
+	}
+	if filterer, ok := admin.(interface{ VisibleHistoryChanges(string) string }); ok {
+		entry.ChangeStats = filterer.VisibleHistoryChanges(entry.ChangeStats)
+		return entry
+	}
+	entry.ChangeStats = core.FilterHistoryChanges(entry.ChangeStats, hiddenResponseFields(admin))
+	return entry
+}
+
+func filterHistoryEntries(admin core.AdminInterface, entries []core.LogEntry) []core.LogEntry {
+	filtered := make([]core.LogEntry, len(entries))
+	for i, entry := range entries {
+		filtered[i] = filterHistoryEntry(admin, entry)
+	}
+	return filtered
 }
 
 // handleList returns a paginated list of objects
@@ -174,9 +194,8 @@ func (r *Router) handleAutocomplete(admin core.AdminInterface) http.HandlerFunc 
 
 func parseListParams(req *http.Request) core.ListParams {
 	params := core.ListParams{
-		Page:     1,
-		PageSize: 25,
-		Filters:  make(map[string]interface{}),
+		Page:    1,
+		Filters: make(map[string]interface{}),
 	}
 
 	if pageStr := req.URL.Query().Get("page"); pageStr != "" {

@@ -22,8 +22,19 @@ func hiddenResponseFields(admin core.AdminInterface) []string {
 	return schema.NonSerializableFieldNames(reflect.New(modelType).Interface())
 }
 
-func safeAdminObject(admin core.AdminInterface, obj any) (any, error) {
+func hiddenListResponseFields(admin core.AdminInterface) []string {
 	hidden := hiddenResponseFields(admin)
+	if configured, ok := admin.(interface{ ListResponseHiddenFields() []string }); ok {
+		hidden = append(hidden, configured.ListResponseHiddenFields()...)
+	}
+	return hidden
+}
+
+func safeAdminObject(admin core.AdminInterface, obj any) (any, error) {
+	return redactAdminObject(obj, hiddenResponseFields(admin))
+}
+
+func redactAdminObject(obj any, hidden []string) (any, error) {
 	if len(hidden) == 0 || obj == nil {
 		return obj, nil
 	}
@@ -60,13 +71,14 @@ func respondAdminObject(w http.ResponseWriter, status int, admin core.AdminInter
 }
 
 func filterAdminList(admin core.AdminInterface, response *core.PaginatedResponse) error {
-	if len(hiddenResponseFields(admin)) == 0 {
+	hidden := hiddenListResponseFields(admin)
+	if len(hidden) == 0 {
 		return nil
 	}
 	items := interfaceSlice(response.Results)
 	results := make([]any, 0, len(items))
 	for _, item := range items {
-		safe, err := safeAdminObject(admin, item)
+		safe, err := redactAdminObject(item, hidden)
 		if err != nil {
 			return err
 		}

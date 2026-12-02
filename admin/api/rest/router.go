@@ -34,9 +34,13 @@ type Router struct {
 	tokens        TokenStore
 	savedViews    SavedViewStore
 	loginAttempts LoginAttemptStore
+	history       core.HistoryManager
 
 	extensionsMu sync.RWMutex
 	extensions   []ExtensionMetadata
+
+	siteTitle   string
+	siteVersion string
 }
 
 // AdminUserStore resolves token subjects to current identity records.
@@ -96,6 +100,18 @@ func (r *Router) SetUserRepository(users AdminUserStore) *Router {
 	return r
 }
 
+// SetHistory configures the shared history manager used by global activity endpoints.
+func (r *Router) SetHistory(history core.HistoryManager) *Router {
+	r.history = history
+	return r
+}
+
+// SetSiteInfo configures the site title and version returned by /config.
+func (r *Router) SetSiteInfo(title, version string) {
+	r.siteTitle = strings.TrimSpace(title)
+	r.siteVersion = strings.TrimSpace(version)
+}
+
 // WithAdminPrefix sets the public path prefix of the admin UI (default
 // "/admin") so generated URLs stay correct on custom mount points.
 func (r *Router) WithAdminPrefix(prefix string) *Router {
@@ -126,7 +142,7 @@ func (r *Router) RegisterRoutes(router chi.Router) {
 			// admin deployments. Restrict via reverse proxy in production.
 			AllowOriginFunc:  func(r *http.Request, origin string) bool { return true },
 			AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
 			ExposedHeaders:   []string{"Link"},
 			AllowCredentials: true,
 			MaxAge:           300,
@@ -150,6 +166,9 @@ func (r *Router) RegisterRoutes(router chi.Router) {
 
 			// Global search
 			protected.Get("/search", r.handleGlobalSearch)
+
+			// Global activity
+			protected.Get("/activity", r.handleActivity)
 
 			// Plugin page endpoint
 			protected.Get("/plugins/{plugin}/pages/{page}", r.handlePluginPage)

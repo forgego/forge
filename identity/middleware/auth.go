@@ -14,7 +14,6 @@ import (
 	"github.com/forgego/forge/identity/repository"
 	"github.com/forgego/forge/identity/service"
 	forgehttp "github.com/forgego/forge/server"
-	"github.com/gorilla/csrf"
 )
 
 // AuthenticationMiddleware authenticates requests
@@ -116,7 +115,7 @@ func (m *AuthenticationMiddleware) authenticateRequest(ctx context.Context, r *h
 		}
 	}
 
-	if cookieSession && isUnsafeMethod(r.Method) && csrf.Token(r) == "" {
+	if cookieSession && isUnsafeMethod(r.Method) && !forgehttp.CSRFChecked(r) {
 		m.csrfWarningOnce.Do(func() {
 			slog.Warn("session cookie ignored on unsafe request: CSRF middleware is not mounted on this route", "method", r.Method, "path", sanitizeLogValue(r.URL.Path))
 		})
@@ -143,7 +142,7 @@ func sanitizeLogValue(s string) string {
 
 func isUnsafeMethod(method string) bool {
 	switch method {
-	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
 		return false
 	default:
 		return true

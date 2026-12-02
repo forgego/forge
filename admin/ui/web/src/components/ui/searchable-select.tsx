@@ -2,6 +2,7 @@ import * as React from "react";
 import { Check, ChevronsUpDown, Search, Loader2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { adminAPI } from "../../api/client";
+import type { AutocompleteItem } from "../../api/types";
 
 interface SearchableSelectProps {
   /** id of the trigger button, so a <label htmlFor> names the control. */
@@ -12,6 +13,7 @@ interface SearchableSelectProps {
   placeholder?: string;
   required?: boolean;
   disabled?: boolean;
+  requireSearch?: boolean;
 }
 
 export function SearchableSelect({
@@ -21,11 +23,15 @@ export function SearchableSelect({
   onChange,
   placeholder = "Select item...",
   disabled = false,
+  requireSearch = false,
 }: SearchableSelectProps) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
-  const [options, setOptions] = React.useState<any[]>([]);
-  const [isLoading, setIsLoading] = React.useState(false);
+  const [suggestions, setSuggestions] = React.useState<{
+    model: string;
+    search: string;
+    items: AutocompleteItem[];
+  }>();
   const [selectedLabel, setSelectedLabel] = React.useState("");
 
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -43,23 +49,32 @@ export function SearchableSelect({
     }
   }, [value, model]);
 
+  const canSearch = !requireSearch || search.trim() !== "";
+  const options = suggestions?.model === model && suggestions.search === search
+    ? suggestions.items
+    : undefined;
+
   // Search effect
   React.useEffect(() => {
-    if (!open || disabled) return;
+    if (!open || disabled || !canSearch) return;
+
+    let cancelled = false;
 
     const timer = setTimeout(() => {
-      setIsLoading(true);
       adminAPI.autocomplete(model, "", search, 10)
-      .then((res: any) => {
-        setOptions(res.results || []);
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
+        .then((response) => {
+          if (!cancelled) setSuggestions({ model, search, items: response.results ?? [] });
+        })
+        .catch(() => {
+          if (!cancelled) setSuggestions({ model, search, items: [] });
+        });
     }, 300);
 
-    return () => clearTimeout(timer);
-  }, [search, model, open]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, model, open, disabled, canSearch]);
 
   // Click outside handler
   React.useEffect(() => {
@@ -75,7 +90,7 @@ export function SearchableSelect({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const currentValue = typeof value === 'object' ? value.id : value;
+  const currentValue = value && typeof value === 'object' ? value.id : value;
 
   return (
     <div className="relative w-full" ref={containerRef}>
@@ -111,17 +126,22 @@ export function SearchableSelect({
             />
           </div>
           <div className="overflow-y-auto max-h-[200px] p-1">
-            {isLoading && (
+            {!canSearch && (
+              <div className="py-6 text-center text-sm text-muted-foreground">
+                Type to search.
+              </div>
+            )}
+            {canSearch && !options && (
               <div className="flex items-center justify-center p-4">
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
               </div>
             )}
-            {!isLoading && options.length === 0 && (
+            {canSearch && options?.length === 0 && (
               <div className="py-6 text-center text-sm text-muted-foreground">
                 No items found.
               </div>
             )}
-            {options.map((option) => (
+            {canSearch && options?.map((option) => (
               <button
                 key={option.value}
                 type="button"

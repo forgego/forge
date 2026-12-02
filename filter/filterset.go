@@ -87,6 +87,12 @@ func (fs *FilterSet[T]) ApplyAST(ctx context.Context, ast *FilterNode) (orm.Quer
 		return nil, fmt.Errorf("invalid filter AST: %w", err)
 	}
 
+	if fs.security != nil {
+		if err := fs.security.ValidateComplexity(ast); err != nil {
+			return nil, fmt.Errorf("filter complexity exceeded: %w", err)
+		}
+	}
+
 	// Convert AST to ORM expression
 	expr, err := fs.astToExpression(ast)
 	if err != nil {

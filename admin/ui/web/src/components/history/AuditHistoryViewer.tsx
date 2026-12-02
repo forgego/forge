@@ -22,14 +22,14 @@ interface AuditHistoryViewerProps {
   objectId?: string | number;
 }
 
-interface ParsedFieldChange {
+export interface ParsedFieldChange {
   field: string;
   oldValue?: string;
   newValue?: string;
   rawText?: string;
 }
 
-function parseChangeStats(changeStats?: string): ParsedFieldChange[] {
+export function parseChangeStats(changeStats?: string): ParsedFieldChange[] {
   if (!changeStats) return [];
 
   try {

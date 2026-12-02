@@ -34,12 +34,12 @@ image: /social-card.png
 
 ## Idempotency (`errors.idempotency`) — Experimental
 
-Idempotency key configuration is **experimental**: `api/errors` only provides an in-memory store (no automatic HTTP replay middleware is wired), and `NewDatabaseStore` returns `NotImplemented`.
+Mount `server.IdempotencyMiddlewareFromSettings` on a route or group after authentication and authorization. The middleware coalesces concurrent retries within one middleware instance. With cookie-based authentication, isolate the store per principal.
 
 | Key | Default | Description |
 |---|---|---|
 | `errors.idempotency.enabled` | `true` | Enable idempotency configuration |
 | `errors.idempotency.header_name` | `"Idempotency-Key"` | Idempotency header name |
 | `errors.idempotency.cache_ttl` | `3600` | TTL in seconds |
-| `errors.idempotency.store_type` | `"memory"` | Only `"memory"` is implemented |
+| `errors.idempotency.store_type` | `"memory"` | Use `"memory"` or `"database"` with a migrated database |
 | `errors.idempotency.max_nesting_depth` | `10` | Max JSON nesting depth |

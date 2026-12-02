@@ -90,6 +90,10 @@ func (r *Runner) Plan(ctx context.Context) (PlanResult, error) {
 }
 
 func (r *Runner) planStatus(status StatusResult, catalog []Migration) (PlanResult, error) {
+	return r.planStatusForTarget(status, catalog, math.MaxUint64)
+}
+
+func (r *Runner) planStatusForTarget(status StatusResult, catalog []Migration, target uint64) (PlanResult, error) {
 	plan := PlanResult{StatusResult: status}
 	if err := verifyApplied(status.Applied, catalog); err != nil {
 		return plan, err
@@ -103,6 +107,9 @@ func (r *Runner) planStatus(status StatusResult, catalog []Migration) (PlanResul
 		return plan, nil
 	}
 	for _, m := range status.Pending {
+		if m.Version > target {
+			break
+		}
 		operations, err := r.cfg.DestructiveChecker(m.UpSQL)
 		if err != nil {
 			return plan, fmt.Errorf("check destructive operations for migration %d: %w", m.Version, err)
@@ -229,7 +236,7 @@ func (r *Runner) prepareApply(ctx context.Context, conn *sql.Conn, l ledger, cat
 		if err != nil {
 			return err
 		}
-		plan, err := r.planStatus(status, catalog)
+		plan, err := r.planStatusForTarget(status, catalog, target)
 		if err != nil {
 			return err
 		}

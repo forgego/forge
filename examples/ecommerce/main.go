@@ -278,7 +278,7 @@ func buildEcommerceRouter(ctx context.Context, cfg *config.Config, database *db.
 			"info": map[string]any{
 				"title":       "Forge Ecommerce Reference API",
 				"version":     "1.0.0",
-				"description": "Auto-generated REST API powered by Forge ModelViewSets, QuerySet, and Gorilla CSRF.",
+				"description": "Auto-generated REST API powered by Forge ModelViewSets, QuerySet, and cross-origin request protection.",
 			},
 			"servers": []map[string]any{
 				{"url": "/", "description": "Current Server"},

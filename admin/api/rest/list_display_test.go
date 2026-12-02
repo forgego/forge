@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"reflect"
 	"sync"
 	"testing"
 
@@ -339,9 +340,10 @@ func (realParentModel) Fields() []schema.Field {
 
 type realChildModel struct {
 	schema.BaseSchema
-	ID       int64  `db:"id" json:"id"`
-	Title    string `db:"title" json:"title"`
-	ParentID *int64 `db:"parent_id" json:"parent_id"`
+	ID       int64            `db:"id" json:"id"`
+	Title    string           `db:"title" json:"title"`
+	ParentID *int64           `db:"parent_id" json:"parent_id"`
+	Parent   *realParentModel `db:"-" json:"parent"`
 }
 
 func (realChildModel) Meta() schema.Meta {
@@ -364,7 +366,6 @@ func (realChildModel) Relations() []schema.Relation {
 
 func TestHandleList_RealSQLiteIntegration(t *testing.T) {
 	ctx := context.Background()
-	_ = ctx
 	dbPath := filepath.Join(t.TempDir(), "real_sqlite_integration.sqlite")
 
 	database, err := db.NewDB(dbPath)
@@ -406,6 +407,7 @@ func TestHandleList_RealSQLiteIntegration(t *testing.T) {
 
 	parentMgr, err := orm.NewManagerWithDB[realParentModel]("real_parents", database)
 	require.NoError(t, err)
+	orm.RegisterModelType("real_parents", reflect.TypeFor[realParentModel]())
 	parentAdmin, err := core.NewAdmin[realParentModel](realParentModel{}, parentMgr, &core.Config[realParentModel]{
 		HasViewPermission: func(ctx context.Context, admin *core.Admin[realParentModel], user interface{}, obj *realParentModel) bool {
 			return true
@@ -416,6 +418,10 @@ func TestHandleList_RealSQLiteIntegration(t *testing.T) {
 	childMgr, err := orm.NewManagerWithDB[realChildModel]("real_children", database)
 	require.NoError(t, err)
 	childAdmin, err := core.NewAdmin[realChildModel](realChildModel{}, childMgr, &core.Config[realChildModel]{
+		ListPerPage:       2,
+		ListSelectRelated: []string{"parent"},
+		Ordering:          []core.Field{core.Computed("-id")},
+		SortableBy:        []core.Field{core.Computed("title")},
 		HasViewPermission: func(ctx context.Context, admin *core.Admin[realChildModel], user interface{}, obj *realChildModel) bool {
 			return true
 		},
@@ -427,7 +433,7 @@ func TestHandleList_RealSQLiteIntegration(t *testing.T) {
 	require.NoError(t, registry.Register(childAdmin))
 
 	router := NewRouter(registry)
-	req := httptest.NewRequest(http.MethodGet, "/api/real_children", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/real_children?page_size=10", nil)
 	rec := httptest.NewRecorder()
 
 	router.handleList(childAdmin)(rec, req)
@@ -440,11 +446,54 @@ func TestHandleList_RealSQLiteIntegration(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 
 	require.Equal(t, int64(4), resp.Count)
+	var payload struct {
+		Results []map[string]json.RawMessage `json:"results"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &payload))
+	require.Len(t, payload.Results, 4)
+	for _, row := range payload.Results {
+		assert.NotContains(t, row, "parent")
+		assert.Contains(t, row, "parent_id")
+	}
+	listed, err := childAdmin.ListObjects(ctx, core.ListParams{PageSize: 10, Ordering: []string{"title"}})
+	require.NoError(t, err)
+	rows := listed.Results.([]*realChildModel)
+	require.NotNil(t, rows[0].Parent)
+	assert.Equal(t, "Parent Alice", rows[0].Parent.Name)
 	require.NotNil(t, resp.Display)
 	require.Contains(t, resp.Display, "parent")
 	assert.Equal(t, "Parent Alice", resp.Display["parent"][fmt.Sprint(p1)])
 	assert.Equal(t, "Parent Bob", resp.Display["parent"][fmt.Sprint(p2)])
 	assert.Len(t, resp.Display["parent"], 2, "Null parent contributes nothing")
+	for _, tc := range []struct {
+		name, query string
+		pageSize    int
+		ids         []int64
+	}{
+		{"configured page size and descending order", "", 2, []int64{4, 3}},
+		{"explicit page size and allowed ordering", "?page_size=3&ordering=title", 3, []int64{1, 2, 3}},
+		{"disallowed ordering uses configured default", "?ordering=id", 2, []int64{4, 3}},
+		{"allowed descending ordering", "?ordering=-title", 2, []int64{4, 3}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/api/real_children"+tc.query, nil)
+			rec := httptest.NewRecorder()
+			router.handleList(childAdmin)(rec, req)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var page struct {
+				PageSize int              `json:"page_size"`
+				Results  []realChildModel `json:"results"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &page))
+			assert.Equal(t, tc.pageSize, page.PageSize)
+			ids := make([]int64, 0, len(page.Results))
+			for _, row := range page.Results {
+				ids = append(ids, row.ID)
+			}
+			assert.Equal(t, tc.ids, ids)
+		})
+	}
+
 }
 
 func TestAttachDisplayLabels_Characterization(t *testing.T) {

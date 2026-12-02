@@ -35,7 +35,6 @@ func NewConfig() *Config {
 	// Explicit bindings for security secrets so generated projects can
 	// reference them through the environment (e.g. FORGE_SECURITY_SECRET_KEY).
 	_ = v.BindEnv("security.secret_key", "FORGE_SECURITY_SECRET_KEY")
-	_ = v.BindEnv("security.csrf_secret_key", "FORGE_SECURITY_CSRF_SECRET_KEY")
 	_ = v.BindEnv("security.session_secret", "FORGE_SECURITY_SESSION_SECRET")
 	v.SetConfigType("yaml")
 	v.SetConfigName("config")
@@ -65,6 +64,7 @@ func NewConfig() *Config {
 	v.SetDefault("database.conn_max_lifetime", "5m")
 	v.SetDefault("database.conn_max_idle_time", "2m")
 	v.SetDefault("security.csrf_exempt_paths", []string{})
+	v.SetDefault("security.csrf_trusted_origins", []string{})
 	v.SetDefault("admin.enabled", true)
 	v.SetDefault("admin.path", "/admin")
 	v.SetDefault("admin.title", "forge Admin")
@@ -157,7 +157,6 @@ var randRead = rand.Read
 func (c *Config) ensureSecrets() {
 	for _, key := range []string{
 		"security.secret_key",
-		"security.csrf_secret_key",
 		"security.session_secret",
 	} {
 		val := c.Viper.GetString(key)
@@ -221,7 +220,7 @@ func (c *Config) GeneratedSecrets() []string {
 func (c *Config) Set(key string, value interface{}) {
 	c.Viper.Set(key, value)
 	switch key {
-	case "security.secret_key", "security.csrf_secret_key", "security.session_secret":
+	case "security.secret_key", "security.session_secret":
 		if s, ok := value.(string); ok && !IsPlaceholderSecret(s) {
 			kept := c.generatedSecrets[:0]
 			for _, k := range c.generatedSecrets {

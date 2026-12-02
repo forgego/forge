@@ -1,10 +1,16 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { lazy, Suspense } from 'react';
-import { Loader2 } from 'lucide-react';
+import { createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
+import { Loader2 } from "lucide-react";
 
-const ModelRegistryPage = lazy(() => import('../pages/ModelRegistryPage'));
+const ModelRegistryPage = lazy(() => import("../pages/ModelRegistryPage"));
 
-export const Route = createFileRoute('/registry')({
+export const Route = createFileRoute("/registry")({
+  validateSearch: (search: Record<string, unknown>): { model?: string } => ({
+    model:
+      typeof search.model === "string" && search.model.trim() !== ""
+        ? search.model.trim()
+        : undefined,
+  }),
   component: () => (
     <Suspense
       fallback={

@@ -1,6 +1,8 @@
 package config
 
 import (
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -175,12 +177,10 @@ func TestLoadSettings_SecuritySettings(t *testing.T) {
 
 	got := map[string]string{
 		"SecretKey":     settings.Security.SecretKey,
-		"CSRFSecretKey": settings.Security.CSRFSecretKey,
 		"SessionSecret": settings.Security.SessionSecret,
 	}
 	want := map[string]string{
 		"SecretKey":     cfg.GetString("security.secret_key", ""),
-		"CSRFSecretKey": cfg.GetString("security.csrf_secret_key", ""),
 		"SessionSecret": cfg.GetString("security.session_secret", ""),
 	}
 
@@ -333,7 +333,6 @@ func TestSettings_Struct(t *testing.T) {
 		},
 		Security: SecuritySettings{
 			SecretKey:     "production-secret-key",
-			CSRFSecretKey: "csrf-secret",
 			SessionSecret: "session-secret",
 		},
 		Admin: AdminSettings{
@@ -421,7 +420,6 @@ func TestDatabaseSettings_Struct(t *testing.T) {
 func TestSecuritySettings_Struct(t *testing.T) {
 	security := SecuritySettings{
 		SecretKey:     "key1",
-		CSRFSecretKey: "key2",
 		SessionSecret: "key3",
 	}
 
@@ -462,4 +460,24 @@ func TestLoadSettings_TrustedProxiesDefaultEmpty(t *testing.T) {
 	if got := LoadSettings(NewConfig()).Server.TrustedProxies; len(got) != 0 {
 		t.Fatalf("TrustedProxies default = %q, want empty", got)
 	}
+}
+
+func TestLoadSettings_CSRFTrustedOrigins(t *testing.T) {
+	want := []string{"https://app.example.com", "http://localhost:3000"}
+	t.Run("YAML", func(t *testing.T) {
+		cfg := &Config{Viper: viper.New()}
+		cfg.SetConfigType("yaml")
+		if err := cfg.ReadConfig(strings.NewReader("security:\n  csrf_trusted_origins:\n    - https://app.example.com\n    - http://localhost:3000\n")); err != nil {
+			t.Fatal(err)
+		}
+		if got := LoadSettings(cfg).Security.CSRFTrustedOrigins; !slices.Equal(got, want) {
+			t.Fatalf("CSRFTrustedOrigins = %q, want %q", got, want)
+		}
+	})
+	t.Run("environment", func(t *testing.T) {
+		t.Setenv("FORGE_SECURITY_CSRF_TRUSTED_ORIGINS", "https://app.example.com, http://localhost:3000")
+		if got := LoadSettings(NewConfig()).Security.CSRFTrustedOrigins; !slices.Equal(got, want) {
+			t.Fatalf("CSRFTrustedOrigins = %q, want %q", got, want)
+		}
+	})
 }

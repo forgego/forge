@@ -80,6 +80,18 @@ func TestSecureHeadersMiddlewareSetsBrowserProtections(t *testing.T) {
 	if w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("X-Frame-Options") != "DENY" {
 		t.Fatalf("headers=%v", w.Header())
 	}
+	if _, hasCSP := w.Header()["Content-Security-Policy"]; hasCSP {
+		t.Fatal("unexpected Content-Security-Policy header with default options")
+	}
+
+	opts := DefaultSecureHeadersOptions()
+	opts.CSP = "default-src 'self'"
+	hCSP := SecureHeaders(opts)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
+	wCSP := httptest.NewRecorder()
+	hCSP.ServeHTTP(wCSP, httptest.NewRequest(http.MethodGet, "/", nil))
+	if got := wCSP.Header().Get("Content-Security-Policy"); got != "default-src 'self'" {
+		t.Fatalf("CSP=%q, want %q", got, "default-src 'self'")
+	}
 }
 
 func TestSlashMiddlewareStripsAndRedirectsTrailingSlash(t *testing.T) {
@@ -128,9 +140,8 @@ func TestSessionCookieIsHttpOnly(t *testing.T) {
 	}
 }
 
-func TestCSRFRejectsStateChangingMethodsWithoutToken(t *testing.T) {
-	settings := &config.Settings{Security: config.SecuritySettings{CSRFSecretKey: strings.Repeat("c", 32)}}
-	srv := documentedServer(t, settings)
+func TestCSRFRejectsCrossOriginStateChangingMethods(t *testing.T) {
+	srv := documentedServer(t, &config.Settings{})
 	srv.RegisterRoutes(func(r *Router) {
 		accepted := func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusCreated) }
 		r.Post("/submit", accepted)
@@ -140,28 +151,32 @@ func TestCSRFRejectsStateChangingMethodsWithoutToken(t *testing.T) {
 	})
 	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete} {
 		w := httptest.NewRecorder()
-		srv.Handler.ServeHTTP(w, httptest.NewRequest(method, "/submit", nil))
+		req := httptest.NewRequest(method, "https://example.com/submit", nil)
+		req.Header.Set("Sec-Fetch-Site", "cross-site")
+		srv.Handler.ServeHTTP(w, req)
 		if w.Code != http.StatusForbidden {
 			t.Fatalf("method=%s status=%d body=%q", method, w.Code, w.Body.String())
 		}
 	}
 }
 
-func TestCSRFTokenCookieIsHttpOnly(t *testing.T) {
-	csrf := NewCSRF([]byte(strings.Repeat("c", 32)), DefaultCSRFOptions()...)
-	h := csrf.Middleware()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, csrf.Token(r)) }))
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/form", nil))
-	if w.Code != http.StatusOK || w.Body.Len() == 0 {
-		t.Fatalf("status=%d body=%q", w.Code, w.Body.String())
-	}
-	found := false
-	for _, cookie := range w.Result().Cookies() {
-		if cookie.HttpOnly {
-			found = true
+func TestCSRFDenyHandler(t *testing.T) {
+	csrf := NewCSRF()
+	csrf.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if CSRFChecked(r) {
+			t.Error("rejected request marked as checked")
 		}
-	}
-	if !found {
-		t.Fatalf("no HttpOnly CSRF cookie: %v", w.Result().Cookies())
+		http.Error(w, "custom rejection", http.StatusForbidden)
+	}))
+	handler := csrf.Middleware()(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("protected handler ran for a rejected request")
+	}))
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "https://example.com/submit", nil)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden || rec.Body.String() != "custom rejection\n" {
+		t.Fatalf("status=%d body=%q", rec.Code, rec.Body.String())
 	}
 }

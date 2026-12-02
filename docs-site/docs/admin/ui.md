@@ -6,13 +6,56 @@ image: /social-card.png
 
 # Admin UI, Dashboard & Custom Plugins
 
-The Forge Admin frontend is a standalone React 19 Single Page Application that communicates with your Go backend over a type-safe JSON API.
+The Forge Admin frontend is a standalone React 19 Single Page Application ("Workbench") that communicates with your Go backend over a type-safe JSON API.
+
+---
+
+## Workbench Interface
+
+### App Shell
+
+- **Sidebar:** Displays pinned models, model groups with record counts, a live model filter, and navigation links to the Dashboard, Activity, Schema Explorer, and registered plugins.
+- **Top bar:** Shows breadcrumbs, the command palette trigger, density toggle, light/dark/system theme toggle, theme customizer, and user menu.
+- **Command palette:** Press `Ctrl+K` / `⌘+K` or `/` (outside text inputs) to search records across models, jump to pages or models, or run quick actions.
+
+### Keyboard Shortcuts
+
+| Shortcut | Scope | Action |
+| :--- | :--- | :--- |
+| `Ctrl+K` / `⌘+K` or `/` | Global | Open the command palette (on the list page, `/` focuses the list search input). |
+| `j` / `k` | List page | Move row focus down / up. |
+| `x` | List page | Toggle selection on the focused row. |
+| `Enter` | List page | Open the record inspector for the focused row. |
+| `Esc` | List page / Palette | Close the command palette or record inspector, or clear row selection. |
+| `Ctrl+S` / `⌘+S` | Record page | Save changes on create or edit forms. |
+
+### List Page
+
+- **View tabs & filter chips:** Switch between saved views and inspect or clear active filters as chips above the table.
+- **Record inspector:** Opening a row displays a slide-over record inspector synced to the `?open=<id>` URL query parameter.
+- **Floating bulk bar:** Selecting one or more rows reveals a floating bottom action bar with selection count, Clear, configured bulk actions, and bulk delete (when permitted).
+
+### Record Page
+
+- **Section outline:** A side outline lists form sections, inline relations, JSON, and history with active-section tracking and change/error indicators.
+- **Edited-field markers & sticky save bar:** Modified fields are highlighted in place, and a sticky save bar shows the unsaved change count with Discard/Cancel and Save (`Ctrl+S` / `⌘+S`).
+- **JSON view & full history:** Existing records include a pretty-printed raw JSON section with one-click copy and an inline audit history section with a **View full history** dialog.
+
+### Activity & Schema Explorer
+
+- **Activity (`/activity`):** Lists audit log entries grouped by day with a model filter and pagination.
+- **Schema Explorer (`/registry?model=<name>`):** Inspects registered models, showing fields, relations, static fieldsets, your permissions, configured actions, and model API endpoints.
+
+### Density & Themes
+
+- **Density toggle:** Switches between `comfortable` and `compact` layout density and persists the choice in `localStorage`.
+- **Theme toggle & customizer:** Switches light/dark/system mode and lets users pick a primary color preset and border radius. The default preset is **Ember**.
 
 ---
 
 ## Dashboard Layout
 
-By default, the dashboard shows model and record counts, plugins, and a model catalog; it does not include an analytics chart. To show Recharts analytics charts, configure a server-driven dashboard with `core.SetDashboard` and `components.Chart`. That layout is global; model-specific widget pinning and `Site.AddWidget` are not available.
+By default, the Workbench dashboard shows KPI tiles (record counts for top models and total records), a recent activity panel, and a filterable models panel. To add Recharts analytics charts or custom summary cards, configure a server-driven dashboard with `core.SetDashboard` and `components.Chart` — configured SDUI layouts continue to render below the default panels. That layout is global; model-specific widget pinning and `Site.AddWidget` are not available.
 
 ```go
 package main

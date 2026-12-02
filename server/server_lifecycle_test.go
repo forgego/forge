@@ -20,7 +20,6 @@ func TestLifecycle(t *testing.T) {
 		port := freeTCPPort(t)
 		dbPassword := "db-secret-password-xyz123"
 		secretKey := "short-secret"
-		csrfKey := "short-csrf"
 		sessionKey := "short-session"
 
 		cfg := config.NewConfig()
@@ -29,7 +28,6 @@ func TestLifecycle(t *testing.T) {
 		cfg.Set("server.port", port)
 		cfg.Set("database.password", dbPassword)
 		cfg.Set("security.secret_key", secretKey)
-		cfg.Set("security.csrf_secret_key", csrfKey)
 		cfg.Set("security.session_secret", sessionKey)
 
 		settings := config.LoadSettings(cfg)
@@ -39,7 +37,6 @@ func TestLifecycle(t *testing.T) {
 		require.Error(t, err, "NewServer must fail with invalid production config")
 		require.NotContains(t, err.Error(), dbPassword, "error must not leak database password")
 		require.NotContains(t, err.Error(), secretKey, "error must not leak secret key")
-		require.NotContains(t, err.Error(), csrfKey, "error must not leak csrf secret")
 		require.NotContains(t, err.Error(), sessionKey, "error must not leak session secret")
 
 		// Verify listener never opened
@@ -59,7 +56,6 @@ func TestLifecycle(t *testing.T) {
 		require.Error(t, startErr, "Start() must fail with invalid config")
 		require.NotContains(t, startErr.Error(), dbPassword)
 		require.NotContains(t, startErr.Error(), secretKey)
-		require.NotContains(t, startErr.Error(), csrfKey)
 		require.NotContains(t, startErr.Error(), sessionKey)
 
 		conn, dialErr = net.DialTimeout("tcp", "127.0.0.1:"+port, 100*time.Millisecond)

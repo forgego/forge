@@ -61,6 +61,9 @@ func NewAdmin[T any](
 	}
 	defaultHistory := config.HistoryManager == nil
 	applyConfigDefaults(config, schemaInstance)
+	if config.Group == "" {
+		config.Group = defaultGroupForType(typ)
+	}
 
 	admin := &Admin[T]{
 		schema:      schemaInstance,

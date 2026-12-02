@@ -86,7 +86,7 @@ manager; never ship the `.env` file that `forge new` generates for local use.
 | `FORGE_SERVER_PORT` | your port | Default `8000`. |
 | `FORGE_SERVER_TRUSTED_PROXIES` | your proxy's address or CIDR | Forwarding headers are honored only from these peers, for rate limiting and the admin login lockout. Empty by default: the TCP peer address is used. |
 | `FORGE_DATABASE_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD`, `_SSLMODE` | your database | |
-| `FORGE_SECURITY_SECRET_KEY`, `FORGE_SECURITY_SESSION_SECRET`, `FORGE_SECURITY_CSRF_SECRET_KEY` | three independent random values, for example `openssl rand -hex 32` | Required in production. Rotating the session or CSRF secret invalidates existing session and CSRF cookies. |
+| `FORGE_SECURITY_SECRET_KEY`, `FORGE_SECURITY_SESSION_SECRET` | two independent random values, for example `openssl rand -hex 32` | Required in production. |
 | `FORGE_ADMIN_USERNAME`, `FORGE_ADMIN_PASSWORD` | only if you use environment-based admin login | Without them, and without a login authenticator, admin login answers `503 admin_login_disabled`. |
 
 **What is checked before the server listens** (in a project created by
@@ -95,7 +95,7 @@ manager; never ship the `.env` file that `forge new` generates for local use.
 - The database: `db.NewDBFromConfig` pings it, and the process exits with
   status 1 if it cannot connect.
 - The secrets: with `app.env` set to production, `Server.Start` refuses to
-  listen unless all three secrets are set explicitly (not empty, not a
+  listen unless both secrets are set explicitly (not empty, not a
   placeholder such as `change-me`, not generated at startup) and the process
   exits with status 1.
 - Debug mode: with `app.env` set to production, `Server.Start` also refuses to
@@ -238,8 +238,7 @@ This state stays in process memory:
 
 These survive a restart in any configuration because they live in
 PostgreSQL: your models, the `identity` package's users, sessions
-(`user_sessions`) and tokens, and the migration bookkeeping. CSRF tokens are
-signed cookies and survive as long as the CSRF secret does.
+(`user_sessions`) and tokens, and the migration bookkeeping.
 
 ## Audit history
 
@@ -308,18 +307,17 @@ secrets manager mapped to environment variables). Never commit secrets into
 Required production secrets:
 
 - `FORGE_SECURITY_SECRET_KEY`: signing key for JWTs and tokens.
-- `FORGE_SECURITY_CSRF_SECRET_KEY`: signing key for CSRF protection cookies.
 - `FORGE_SECURITY_SESSION_SECRET`: signing key for session cookies.
 
 **Production validation (`validateProductionSecrets` in `server/server.go`):**
 When `app.env` is set to `production`, `Server.Start` and `Server.NewServer`
 refuse default and insecure secrets before the server begins listening:
 
-- **No empty secrets**: all three keys must be explicitly set.
+- **No empty secrets**: both keys must be explicitly set.
 - **No placeholder values**: values starting with `change-me` (case-insensitive) or equal to `secret` or `default` are rejected.
 - **No generated ephemeral secrets**: keys generated dynamically in process memory are rejected.
 - **Minimum length**: each secret must be at least 32 bytes (`len >= 32`).
-- **Distinct values**: all three secrets must be distinct from one another (for example, generated with `openssl rand -hex 32`).
+- **Distinct values**: the secrets must differ (for example, generated with `openssl rand -hex 32`).
 - **Debug disabled**: `app.debug` must be `false`; if `app.debug` is `true`, startup is aborted.
 
 If any secret check fails, the process exits with status 1.

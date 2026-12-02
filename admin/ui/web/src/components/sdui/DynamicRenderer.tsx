@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { cn } from "../../lib/utils";
+import { widgetRegistry } from "../../lib/widgets";
 import { Skeleton } from "../ui/skeleton";
 
 // recharts is heavy (~113 kB gzipped) and only needed for chart widgets, so the
@@ -18,17 +19,6 @@ function LazyChartWidgetWithFallback(props: React.ComponentProps<typeof LazyChar
   );
 }
 
-// Component Types matching Go definitions
-export type ComponentType =
-  | "page"
-  | "card"
-  | "grid"
-  | "text"
-  | "button"
-  | "stats"
-  | "chart"
-  | "container";
-
 export interface LayoutConfig {
   col_span?: number;
   row_span?: number;
@@ -40,7 +30,7 @@ export interface LayoutConfig {
 }
 
 export interface ComponentData {
-  type: ComponentType;
+  type: string;
   id?: string;
   props?: Record<string, any>;
   children?: ComponentData[];
@@ -60,9 +50,10 @@ export const DynamicRenderer: React.FC<{ component: ComponentData }> = ({
   component,
 }) => {
   const registry = useComponentRegistry();
-  const Component = registry[component.type];
+  const Component = Object.hasOwn(registry, component.type) ? registry[component.type] : undefined;
+  const Widget = Component ? undefined : widgetRegistry.get(component.type);
 
-  if (!Component) {
+  if (!Component && !Widget) {
     console.warn(`Unknown component type: ${component.type}`);
     return null;
   }
@@ -84,11 +75,23 @@ export const DynamicRenderer: React.FC<{ component: ComponentData }> = ({
 
   return (
     <div className={cn(layoutClasses)} style={layoutStyle}>
-      <Component {...component.props} id={component.id}>
-        {component.children?.map((child, index) => (
-          <DynamicRenderer key={child.id || index} component={child} />
-        ))}
-      </Component>
+      {Component ? (
+        <Component {...component.props} id={component.id}>
+          {component.children?.map((child, index) => (
+            <DynamicRenderer key={child.id || index} component={child} />
+          ))}
+        </Component>
+      ) : Widget && (
+        React.createElement(Widget, {
+          data: component.props?.data,
+          config: {
+            id: component.id ?? "",
+            type: component.type,
+            title: component.props?.title ?? component.type,
+            params: component.props,
+          },
+        })
+      )}
     </div>
   );
 };

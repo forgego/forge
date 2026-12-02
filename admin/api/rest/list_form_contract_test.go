@@ -117,7 +117,7 @@ func TestAdminListFormContract(t *testing.T) {
 
 		require.Equal(t, http.StatusOK, rec.Code)
 		assert.LessOrEqual(t, admin.capturedListParams.PageSize, 100)
-		assert.Equal(t, 25, admin.capturedListParams.PageSize)
+		assert.Equal(t, 0, admin.capturedListParams.PageSize)
 	})
 
 	t.Run("relationship choices/autocomplete only return rows the user may view", func(t *testing.T) {

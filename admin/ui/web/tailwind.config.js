@@ -45,6 +45,11 @@ export default {
         "surface-2": "hsl(var(--surface-2))",
         "surface-3": "hsl(var(--surface-3))",
         "surface-sunken": "hsl(var(--surface-sunken))",
+        nav: "hsl(var(--surface-nav))",
+        "subtle-foreground": "hsl(var(--subtle-foreground))",
+        "primary-soft": "hsl(var(--primary-soft))",
+        "primary-ink": "hsl(var(--primary-ink))",
+        changed: "hsl(var(--changed))",
         "border-subtle": "hsl(var(--border-subtle))",
         "border-strong": "hsl(var(--border-strong))",
         "grid-line": "hsl(var(--grid-line))",
@@ -85,6 +90,7 @@ export default {
       fontFamily: {
         sans: ["var(--font-sans)"],
         mono: ["var(--font-mono)"],
+        display: ["var(--font-display)"],
       },
       fontSize: {
         micro: ["var(--text-micro)", { lineHeight: "1.4", letterSpacing: "0.08em", fontWeight: "600" }],

@@ -53,7 +53,7 @@ test.describe('@core bulk operations', () => {
 
   test('deletes what it can and names each record it could not delete', async ({ adminPage: page, api, tag }) => {
     const parent = await api.createCategory(tag, { n: '-parent', name: `${tag} Parent` });
-    await api.createCategory(tag, { n: '-child', name: `${tag} Child`, parent_id: parent.id });
+    const child = await api.createCategory(tag, { n: '-child', name: `${tag} Child`, parent_id: parent.id });
     const loose = await api.createCategory(tag, { n: '-loose', name: `${tag} Loose` });
 
     await openList(page, 'categories');
@@ -61,8 +61,11 @@ test.describe('@core bulk operations', () => {
     await page.getByTestId(`select-${parent.id}`).check();
     await page.getByTestId(`select-${loose.id}`).check();
     await page.getByTestId('bulk-delete-button').click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete Selected' }).click();
+    const dialog = page.getByTestId('bulk-delete-dialog');
+    await dialog.getByRole('button', { name: 'Delete Selected', exact: true }).click();
+    await expect(dialog).toBeHidden();
 
+    await expect(page.getByTestId('bulk-result')).toBeVisible();
     await expect(page.getByTestId('bulk-result-summary')).toHaveText(
       /Delete: applied to 1 of 2 selected; 1 record was not changed\./,
     );
@@ -73,6 +76,9 @@ test.describe('@core bulk operations', () => {
 
     expect(await api.exists('categories', loose.id)).toBe(false);
     expect(await api.exists('categories', parent.id)).toBe(true);
-    await expect(page.getByTestId('pagination-status')).toContainText('of 2');
+    await expect(page.getByTestId('pagination-status')).toHaveText('Showing 1–2 of 2');
+    await expect(page.getByTestId(`select-${loose.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`select-${parent.id}`)).toBeVisible();
+    await expect(page.getByTestId(`select-${child.id}`)).toBeVisible();
   });
 });

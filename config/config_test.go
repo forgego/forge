@@ -20,7 +20,6 @@ func TestNewConfig(t *testing.T) {
 func TestNewConfig_GeneratesSecrets(t *testing.T) {
 	keys := []string{
 		"security.secret_key",
-		"security.csrf_secret_key",
 		"security.session_secret",
 	}
 
@@ -51,13 +50,11 @@ func TestNewConfig_GeneratesSecrets(t *testing.T) {
 
 func TestNewConfig_OverridesPlaceholderSecrets(t *testing.T) {
 	t.Setenv("FORGE_SECURITY_SECRET_KEY", "change-me-in-production-with-random-string")
-	t.Setenv("FORGE_SECURITY_CSRF_SECRET_KEY", "change-me-in-production")
 	t.Setenv("FORGE_SECURITY_SESSION_SECRET", "secret")
 
 	cfg := NewConfig()
 	for _, key := range []string{
 		"security.secret_key",
-		"security.csrf_secret_key",
 		"security.session_secret",
 	} {
 		v := cfg.GetString(key, "")
@@ -70,13 +67,12 @@ func TestNewConfig_OverridesPlaceholderSecrets(t *testing.T) {
 	}
 }
 
-func TestConfigGeneratedSecretsReportsOnlyGeneratedKeyNamesSorted(t *testing.T) {
+func TestConfigGeneratedSecretsReportsOnlyGeneratedKeyNames(t *testing.T) {
 	t.Setenv("FORGE_SECURITY_SECRET_KEY", "this-is-an-explicit-strong-secret-key-value")
-	t.Setenv("FORGE_SECURITY_CSRF_SECRET_KEY", "change-me-in-production")
 	t.Setenv("FORGE_SECURITY_SESSION_SECRET", "")
 
 	cfg := NewConfig()
-	want := []string{"security.csrf_secret_key", "security.session_secret"}
+	want := []string{"security.session_secret"}
 	if got := cfg.GeneratedSecrets(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("GeneratedSecrets() = %v, want %v", got, want)
 	}

@@ -2,7 +2,9 @@ package core
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/forgego/forge/schema"
@@ -21,6 +23,7 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 
 	// Build relations metadata
 	relationsMetadata := buildRelationsMetadata(s, config)
+	configureRelationWidgets(fieldsMetadata, relationsMetadata, config.RawIDFields, config.AutocompleteFields)
 
 	// Build actions metadata
 	actionsMetadata := buildActionsMetadata(config)
@@ -28,10 +31,21 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 	// Build filters metadata
 	filtersMetadata := buildFiltersMetadata(s, config)
 
+	// Build fieldsets metadata
+	formFields := selectFormFields(fieldsMetadata, config.Fields, config.Exclude)
+	fieldsetsMetadata := buildFieldsetsMetadata(s, config, formFields)
+
 	// Determine list display
 	listDisplay := config.ListDisplay
 	if len(listDisplay) == 0 {
 		listDisplay = toFieldSlice(inferListDisplay(fieldsMetadata))
+	}
+
+	display := toStringSlice(listDisplay)
+	var links []string
+	if config.ListDisplayLinks != nil {
+		// Keep configured links by name so a saved view can reorder its columns.
+		links = toStringSlice(config.ListDisplayLinks)
 	}
 
 	// Determine search fields
@@ -39,6 +53,14 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 	if len(searchFields) == 0 {
 		searchFields = toFieldSlice(inferSearchFields(fieldsMetadata))
 	}
+
+	group := config.Group
+	if group == "" {
+		var zero T
+		group = defaultGroupForType(reflect.TypeOf(zero))
+	}
+
+	sortable := append([]string{}, slices.Sorted(maps.Keys(orderableFields(s, config.SortableBy)))...)
 
 	// Build metadata
 	metadata := &Metadata{
@@ -48,12 +70,17 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 		VerboseNamePlural: getOrDefault(config.VerboseNamePlural, meta.VerboseNamePlural, name+"s"),
 		Description:       config.Description,
 		Icon:              getOrDefault(config.Icon, "", "file"),
-		Fields:            fieldsMetadata,
+		Group:             group,
+		Fields:            formFields,
+		ListFields:        additionalListFields(fieldsMetadata, formFields, display),
+		Fieldsets:         fieldsetsMetadata,
 		Relations:         relationsMetadata,
 		Permissions:       PermissionMetadata{}, // Set by GetMetadata based on user
 		Actions:           actionsMetadata,
 		Filters:           filtersMetadata,
-		ListDisplay:       toStringSlice(listDisplay),
+		ListDisplay:       display,
+		ListDisplayLinks:  links,
+		SortableBy:        sortable,
 		ListFilter:        toStringSlice(config.ListFilter),
 		SearchFields:      toStringSlice(searchFields),
 		Ordering:          toStringSlice(config.Ordering),
@@ -65,6 +92,97 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 	}
 
 	return metadata, nil
+}
+
+// selectFormFields applies the static field allowlist and exclusions.
+func selectFormFields(fields []FieldMetadata, included, excluded []string) []FieldMetadata {
+	if len(included) == 0 && len(excluded) == 0 {
+		return fields
+	}
+	result := make([]FieldMetadata, 0, len(fields))
+	if len(included) == 0 {
+		for _, field := range fields {
+			if !slices.Contains(excluded, field.Name) {
+				result = append(result, field)
+			}
+		}
+		return result
+	}
+
+	byName := make(map[string]FieldMetadata, len(fields))
+	for _, field := range fields {
+		byName[field.Name] = field
+	}
+	for _, name := range included {
+		if field, ok := byName[name]; ok && !slices.Contains(excluded, name) {
+			result = append(result, field)
+			delete(byName, name)
+		}
+	}
+	return result
+}
+
+// additionalListFields preserves column labels and types for display fields
+// omitted from the form.
+func additionalListFields(fields, formFields []FieldMetadata, display []string) []FieldMetadata {
+	if len(fields) == len(formFields) {
+		return nil
+	}
+	inForm := make(map[string]bool, len(formFields))
+	for _, field := range formFields {
+		inForm[field.Name] = true
+	}
+	var result []FieldMetadata
+	for _, field := range fields {
+		if !inForm[field.Name] && slices.Contains(display, field.Name) {
+			result = append(result, field)
+		}
+	}
+	return result
+}
+
+// configureRelationWidgets accepts the schema relation name or the FK column
+// name, including for schemas that describe the column as a plain integer.
+func configureRelationWidgets(fields []FieldMetadata, relations []RelationMetadata, rawIDs, autocomplete []string) {
+	if len(rawIDs) == 0 && len(autocomplete) == 0 {
+		return
+	}
+	relationName := func(name string) string {
+		return strings.TrimSuffix(strings.ToLower(name), "_id")
+	}
+	for i := range fields {
+		field := &fields[i]
+		name := relationName(field.Name)
+		isConfigured := func(names []string) bool {
+			return slices.ContainsFunc(names, func(configured string) bool {
+				return relationName(configured) == name
+			})
+		}
+		raw, suggest := isConfigured(rawIDs), isConfigured(autocomplete)
+		if !raw && !suggest {
+			continue
+		}
+		for _, relation := range relations {
+			if relationName(relation.Name) != name {
+				continue
+			}
+			switch strings.ToLower(relation.Type) {
+			case "foreign_key", "foreignkey", "one_to_one", "onetoone":
+				if raw {
+					field.Widget = "raw_id"
+				} else {
+					field.Widget = "autocomplete"
+				}
+				field.RelatedModel = relation.RelatedModel
+			case "many_to_many", "manytomany":
+				if suggest && strings.EqualFold(field.Type, schema.TypeManyToMany.String()) {
+					field.Widget = "autocomplete"
+					field.RelatedModel = relation.RelatedModel
+				}
+			}
+			break
+		}
+	}
 }
 
 // staticDefault returns a field's Default for the create form to prefill.
@@ -145,6 +263,84 @@ func buildFieldsMetadata(s schema.Schema) ([]FieldMetadata, error) {
 	}
 
 	return result, nil
+}
+
+// buildFieldsetsMetadata resolves configured static fieldsets, filtering
+// out hidden, excluded, operation-only, and unknown field names and dropping
+// any fieldset that ends up empty.
+func buildFieldsetsMetadata[T any](
+	s schema.Schema,
+	config *Config[T],
+	fields []FieldMetadata,
+) []FieldsetMetadata {
+	if config == nil || len(config.Fieldsets) == 0 {
+		return nil
+	}
+	configured := config.Fieldsets
+
+	visibleFields := make(map[string]bool, len(fields))
+	for _, f := range fields {
+		visibleFields[f.Name] = true
+	}
+
+	disallowed := buildDisallowedFieldsetNames(s, config)
+
+	result := make([]FieldsetMetadata, 0, len(configured))
+	for _, fs := range configured {
+		filtered := make([]string, 0, len(fs.Fields))
+		for _, name := range fs.Fields {
+			if !visibleFields[name] || disallowed[strings.ToLower(name)] {
+				continue
+			}
+			filtered = append(filtered, name)
+		}
+		if len(filtered) == 0 {
+			continue
+		}
+		result = append(result, FieldsetMetadata{
+			Name:        fs.Name,
+			Fields:      filtered,
+			Collapsed:   fs.Collapsed,
+			Description: fs.Description,
+		})
+	}
+	if len(result) == 0 {
+		return nil
+	}
+	return result
+}
+
+func buildDisallowedFieldsetNames[T any](s schema.Schema, config *Config[T]) map[string]bool {
+	disallowed := make(map[string]bool)
+	addNames := func(names ...string) {
+		for _, name := range names {
+			if trimmed := strings.TrimSpace(name); trimmed != "" {
+				disallowed[strings.ToLower(trimmed)] = true
+			}
+		}
+	}
+
+	if config != nil {
+		addNames(config.Exclude...)
+		addNames(config.OperationOnlyFields...)
+	}
+
+	if s != nil {
+		addNames(s.Meta().OperationOnlyFields...)
+		for _, field := range s.Fields() {
+			if !field.Serialize || field.OperationOnly {
+				addNames(field.Name, field.DBColumn)
+			}
+		}
+		addNames(schema.NonSerializableFieldNames(s)...)
+		addNames(schema.OperationOnlyFieldNames(s)...)
+	}
+
+	var zero T
+	addNames(schema.NonSerializableFieldNames(&zero)...)
+	addNames(schema.OperationOnlyFieldNames(&zero)...)
+
+	return disallowed
 }
 
 // markConfiguredReadOnly flags the admin's ReadOnlyFields as read-only in the
@@ -390,7 +586,7 @@ func inferFilterType(field schema.Field) string {
 		return "number"
 	case schema.TypeBool:
 		return "boolean"
-	case schema.TypeDate, schema.TypeDateTime:
+	case schema.TypeDate, schema.TypeDateTime, schema.TypeTime:
 		return "date_range"
 	case schema.TypeForeignKey:
 		return "relation"

@@ -7,7 +7,6 @@ import (
 
 func TestEnsureSecretsFailClosedWhenRandomnessFails(t *testing.T) {
 	t.Setenv("FORGE_SECURITY_SECRET_KEY", "")
-	t.Setenv("FORGE_SECURITY_CSRF_SECRET_KEY", "")
 	t.Setenv("FORGE_SECURITY_SESSION_SECRET", "")
 
 	orig := randRead
@@ -17,9 +16,8 @@ func TestEnsureSecretsFailClosedWhenRandomnessFails(t *testing.T) {
 	cfg := NewConfig()
 	got := cfg.GeneratedSecrets()
 	want := map[string]bool{
-		"security.secret_key":      false,
-		"security.csrf_secret_key": false,
-		"security.session_secret":  false,
+		"security.secret_key":     false,
+		"security.session_secret": false,
 	}
 	for _, key := range got {
 		want[key] = true

@@ -19,6 +19,7 @@ export interface FieldMetadata {
   accept?: string;
   max_size?: number;
   multiple?: boolean;
+  related_model?: string;
   allow_create?: boolean;
   upload_supported?: boolean;
 }
@@ -85,6 +86,13 @@ export interface PaginationConfig {
   max_page_size: number;
 }
 
+export interface FieldsetMetadata {
+  name: string;
+  fields: string[];
+  collapsed?: boolean;
+  description?: string;
+}
+
 export interface Metadata {
   contract_version?: number;
   name: string;
@@ -92,12 +100,17 @@ export interface Metadata {
   verbose_name_plural: string;
   description?: string;
   icon?: string;
+  group?: string;
   fields: FieldMetadata[];
+  fieldsets?: FieldsetMetadata[];
   relations?: RelationMetadata[];
   permissions: PermissionMetadata;
   actions: ActionMetadata[];
   filters: FilterMetadata[];
   list_display: string[];
+  list_fields?: FieldMetadata[];
+  list_display_links?: string[];
+  sortable_by?: string[];
   list_filter?: string[];
   search_fields?: string[];
   ordering?: string[];
@@ -112,6 +125,7 @@ export interface ModelListMetadata {
   verbose_name: string;
   verbose_name_plural: string;
   icon?: string;
+  group?: string;
   count: number;
   permissions: PermissionMetadata;
 }
@@ -228,9 +242,23 @@ export interface HistoryResponse {
   entries: HistoryEntry[];
 }
 
+export interface ActivityParams {
+  limit?: number;
+  offset?: number;
+  model?: string;
+}
+
+export interface ActivityResponse {
+  results: HistoryEntry[];
+  count: number;
+  limit: number;
+  offset: number;
+}
+
 export interface SavedView {
   id: string;
   name: string;
+  search?: string;
   filters: Record<string, any>;
   ordering: string[];
   display: string[];
@@ -240,6 +268,7 @@ export interface SavedView {
 
 export interface SavedViewRequest {
   name: string;
+  search?: string;
   filters: Record<string, any>;
   ordering: string[];
   display: string[];

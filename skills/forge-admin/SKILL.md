@@ -57,7 +57,7 @@ srv.RegisterRoutes(func(r *server.Router) {
 
 - **No `admin/http`, `admin/filters`, `admin/widgets`, or Go HTML templates**: Those do not exist. The UI is a React SPA (`UISourceEmbedded` by default, or `UISourceStatic` / `UISourceExternal`).
 - **Field type split in `admin.Config[T]`**:
-  - `ListDisplay`, `ListDisplayLinks`, `ListEditable`, `ListFilter`, `SearchFields`, `Ordering`, `SortableBy` take `[]admin.Field` (pass generated `<Model>FieldsInstance.<Field>` or `admin.Computed("MethodName")`).
+  - `ListDisplay`, `ListDisplayLinks`, `ListFilter`, `SearchFields`, `Ordering`, `SortableBy` take `[]admin.Field` (pass generated `<Model>FieldsInstance.<Field>` or `admin.Computed("MethodName")`).
   - `Fields`, `Exclude`, `ReadOnlyFields`, `RawIDFields`, `AutocompleteFields` take `[]string`.
 - **`Fieldset[T]` fields**: Uses `Name`, `Fields`, `Collapsed`, `Description` (not `Title` or `Collapsible`).
 - **Permission hook signatures**: Include `admin *admin.Admin[T]` as the second parameter (`HasAddPermission(ctx, a, user)`, `HasChangePermission(ctx, a, user, obj)`).

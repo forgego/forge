@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"net/http"
@@ -9,57 +10,46 @@ import (
 	"time"
 
 	"github.com/alexedwards/scs/v2"
-	"github.com/gorilla/csrf"
 )
 
-// CSRF wraps gorilla/csrf with framework-specific methods
+// CSRF protects against cross-origin browser writes. Its zero value is ready to use.
 type CSRF struct {
-	protect func(http.Handler) http.Handler
-	secret  []byte
+	protection http.CrossOriginProtection
 }
 
-// NewCSRF creates a new CSRF protector
-func NewCSRF(secretKey []byte, opts ...csrf.Option) *CSRF {
-	protect := csrf.Protect(secretKey, opts...)
-	return &CSRF{
-		protect: protect,
-		secret:  secretKey,
-	}
+// NewCSRF creates a protector with no trusted origins.
+func NewCSRF() *CSRF {
+	return &CSRF{}
 }
 
-// Middleware returns the CSRF protection middleware
+// AddTrustedOrigin permits cross-origin requests from an exact origin
+// of the form scheme://host[:port].
+func (c *CSRF) AddTrustedOrigin(origin string) error {
+	return c.protection.AddTrustedOrigin(origin)
+}
+
+// SetDenyHandler sets the response handler for rejected requests.
+// A nil handler restores the default 403 response.
+func (c *CSRF) SetDenyHandler(handler http.Handler) {
+	c.protection.SetDenyHandler(handler)
+}
+
+// Middleware returns middleware that checks requests and marks those it allows.
 func (c *CSRF) Middleware() func(http.Handler) http.Handler {
-	return c.protect
-}
-
-// Token returns the CSRF token for the current request
-func (c *CSRF) Token(r *http.Request) string {
-	return csrf.Token(r)
-}
-
-// TemplateField returns a hidden input field for forms
-func (c *CSRF) TemplateField(r *http.Request) string {
-	return string(csrf.TemplateField(r))
-}
-
-// DefaultCSRFOptions returns default CSRF options suitable for framework
-func DefaultCSRFOptions() []csrf.Option {
-	return []csrf.Option{
-		csrf.Secure(false), // Set to true in production with HTTPS
-		csrf.HttpOnly(true),
-		csrf.SameSite(csrf.SameSiteStrictMode),
-		csrf.Path("/"),
+	return func(next http.Handler) http.Handler {
+		return c.protection.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx := context.WithValue(r.Context(), csrfCheckedKey{}, true)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		}))
 	}
 }
 
-// ProductionCSRFOptions returns CSRF options for production
-func ProductionCSRFOptions() []csrf.Option {
-	return []csrf.Option{
-		csrf.Secure(true), // Require HTTPS
-		csrf.HttpOnly(true),
-		csrf.SameSite(csrf.SameSiteStrictMode),
-		csrf.Path("/"),
-	}
+type csrfCheckedKey struct{}
+
+// CSRFChecked reports whether Forge's CSRF middleware allowed the request.
+func CSRFChecked(r *http.Request) bool {
+	checked, _ := r.Context().Value(csrfCheckedKey{}).(bool)
+	return checked
 }
 
 // SessionManager wraps scs.SessionManager with framework-specific methods

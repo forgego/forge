@@ -19,9 +19,12 @@ export function resolveFieldKind(field: any, relation?: any): FieldKind {
   const w = String(field?.widget ?? "").toLowerCase();
   const relType = String(relation?.type ?? "").toLowerCase();
 
+  const isManyToMany = M2M_TYPES.has(t) || M2M_TYPES.has(relType);
+  if (w === "raw_id") return "fk";
+  if (w === "autocomplete") return isManyToMany ? "m2m" : "fk";
   if (Array.isArray(field?.choices) && field.choices.length > 0) return "choice";
+  if (isManyToMany) return "m2m";
   if (FK_TYPES.has(t) || FK_TYPES.has(relType)) return "fk";
-  if (M2M_TYPES.has(t) || M2M_TYPES.has(relType)) return "m2m";
   if (t === "boolean" || t === "bool" || ["checkbox", "switch", "toggle"].includes(w)) {
     return "boolean";
   }

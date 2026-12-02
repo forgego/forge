@@ -1,4 +1,4 @@
-import { test, expect, openList } from './support/fixtures';
+import { test, expect, openList, searchList } from './support/fixtures';
 import { adminURL } from './support/env';
 
 test.describe('@core read-only and auto-managed fields', () => {
@@ -73,19 +73,24 @@ test.describe('@core object permissions', () => {
     expect(stored).toMatchObject({ name: `${tag} Warehouse`, is_primary: true });
   });
 
-  test('hides delete controls where deletion is not permitted and refuses direct deletes', async ({ adminPage: page, api }) => {
+  test('hides delete controls where deletion is not permitted and refuses direct deletes', async ({ adminPage: page, api, tag }) => {
     // Order admin: orders are never deleted, only cancelled.
     const meta = await (await api.raw('GET', '/meta/orders')).json();
     expect(meta.permissions).toMatchObject({ view: true, delete: false });
 
+    const order = await api.createOrder(tag);
+
     await openList(page, 'orders');
+    await searchList(page, order.order_number, 1);
+    await expect(page.getByTestId('bulk-toolbar')).toHaveCount(0);
+    await page.getByTestId(`select-${order.id}`).check();
     await expect(page.getByTestId('bulk-toolbar')).toBeVisible();
     await expect(page.getByTestId('bulk-delete-button')).toHaveCount(0);
     await expect(page.locator('[data-testid^="delete-"]')).toHaveCount(0);
 
-    const response = await api.raw('DELETE', '/orders/1');
+    const response = await api.raw('DELETE', `/orders/${order.id}`);
     expect(response.status()).toBe(403);
-    const bulk = await api.raw('DELETE', '/orders/bulk-delete', { ids: [1] });
+    const bulk = await api.raw('DELETE', '/orders/bulk-delete', { ids: [order.id] });
     expect(bulk.status()).toBe(403);
   });
 });

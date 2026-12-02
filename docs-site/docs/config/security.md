@@ -1,6 +1,6 @@
 ---
 title: Security Settings
-description: Application, CSRF, and session secrets and CSRF path exemptions.
+description: Application and session secrets, CSRF trusted origins, and path exemptions.
 image: /social-card.png
 ---
 
@@ -13,15 +13,15 @@ image: /social-card.png
 | Key | Env Override | Default | Description |
 |---|---|---|---|
 | `security.secret_key` | `FORGE_SECURITY_SECRET_KEY` | `""` | Primary application secret |
-| `security.csrf_secret_key` | `FORGE_SECURITY_CSRF_SECRET_KEY` | `""` | Enables CSRF middleware when non-empty |
 | `security.session_secret` | `FORGE_SECURITY_SESSION_SECRET` | `""` | Enables `scs` session middleware when non-empty |
-| `security.csrf_exempt_paths` | `FORGE_SECURITY_CSRF_EXEMPT_PATHS` | `nil` | Path prefixes exempt from CSRF checks (e.g. token-authenticated API routes) |
+| `security.csrf_trusted_origins` | `FORGE_SECURITY_CSRF_TRUSTED_ORIGINS` | `nil` | Exact cross-origin browser origins allowed to send writes. Use a YAML list or a comma-separated environment value. |
+| `security.csrf_exempt_paths` | `FORGE_SECURITY_CSRF_EXEMPT_PATHS` | `nil` | Paths and their descendants exempt from CSRF checks |
 
 ## Production Validation
 
-When `app.env` is `production`, `Server.Start` / `StartWithGracefulShutdown` fails closed unless `secret_key`, `csrf_secret_key`, and `session_secret` are all:
+When `app.env` is `production`, `Server.Start` / `StartWithGracefulShutdown` fails closed unless both `secret_key` and `session_secret` are:
 1. Non-empty and not placeholder strings (such as `change-me`).
-2. At least 32 characters long.
+2. At least 32 bytes long.
 3. Distinct from one another.
 
 Generate independent secrets with:

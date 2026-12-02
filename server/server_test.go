@@ -42,7 +42,6 @@ func TestNewServer_Initialization(t *testing.T) {
 		},
 		Security: config.SecuritySettings{
 			SessionSecret: "test-session-secret-key-that-is-long-enough",
-			CSRFSecretKey: "test-csrf-secret-key-that-is-long-enough-for-32-bytes-req",
 		},
 	}
 	logger := log.NewNopLogger()
@@ -82,14 +81,7 @@ func TestNewServer_Initialization(t *testing.T) {
 			w := httptest.NewRecorder()
 			server.Handler.ServeHTTP(w, req)
 
-			// For info, we might need a CSRF token because of middleware,
-			// let's check status differently if it's 403 Forbidden due to CSRF
-			if tc.name == "Info" && w.Code == http.StatusForbidden {
-				// This is fine since it proves the CSRF middleware is active
-				assert.Equal(t, http.StatusForbidden, w.Code)
-			} else {
-				assert.Equal(t, tc.expectedStatus, w.Code)
-			}
+			assert.Equal(t, tc.expectedStatus, w.Code)
 		})
 	}
 }

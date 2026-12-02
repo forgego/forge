@@ -29,6 +29,7 @@ type Config[T any] struct {
 	VerboseNamePlural string
 	Description       string
 	Icon              string
+	Group             string // Sidebar group (app) label. Defaults to the Go package name of T.
 	PageType          string // "list", "form", "list-form", "detail"
 	HistoryManager    HistoryManager
 	// AuditPolicy controls how history write failures affect admin mutations. Zero value is fail-closed.
@@ -41,36 +42,26 @@ type Config[T any] struct {
 	// List view configuration
 	ListDisplay         []Field
 	ListDisplayLinks    []Field
-	ListEditable        []Field
 	ListFilter          []Field
 	SearchFields        []Field
-	SearchHelpText      string
-	DateHierarchy       string
 	Ordering            []Field
 	ListPerPage         int
 	ListMaxShowAll      int
 	ListSelectRelated   []string
 	ListPrefetchRelated []string
-	ShowFullResultCount bool
-	PreserveFilters     bool
-	EmptyValueDisplay   string
 	SortableBy          []Field
 
 	// Form configuration
-	Fields                []string
-	Exclude               []string
-	ReadOnlyFields        []string
-	OperationOnlyFields   []string
-	PrepopulatedFields    map[string][]string
-	RawIDFields           []string
-	AutocompleteFields    []string
-	RadioFields           map[string]RadioLayout
-	Fieldsets             []Fieldset[T]
-	InlineRelations       map[string]InlineRelationConfig
-	GetFields             func(ctx context.Context, instance *T, isNew bool) []string
-	GetFieldsets          func(ctx context.Context, instance *T, isNew bool) []Fieldset[T]
-	GetReadOnlyFields     func(ctx context.Context, instance *T, isNew bool) []string
-	GetPrepopulatedFields func(ctx context.Context, instance *T, isNew bool) map[string][]string
+	Fields              []string
+	Exclude             []string
+	ReadOnlyFields      []string
+	OperationOnlyFields []string
+	RawIDFields         []string
+	AutocompleteFields  []string
+	Fieldsets           []Fieldset[T]
+	InlineRelations     map[string]InlineRelationConfig
+	GetFields           func(ctx context.Context, instance *T, isNew bool) []string
+	GetReadOnlyFields   func(ctx context.Context, instance *T, isNew bool) []string
 
 	// Actions
 	Actions []Action[T]
@@ -88,22 +79,7 @@ type Config[T any] struct {
 	GetQueryset func(ctx context.Context, admin *Admin[T], qs orm.QuerySet[T]) (orm.QuerySet[T], error)
 	SaveModel   func(ctx context.Context, admin *Admin[T], instance *T, isNew bool) error
 	DeleteModel func(ctx context.Context, admin *Admin[T], instance *T) error
-
-	// Advanced features
-	SaveAs         bool
-	SaveAsContinue bool
-	SaveOnTop      bool
-	ViewOnSite     func(ctx context.Context, instance *T) string
-	ShowChangeLink bool
 }
-
-// RadioLayout specifies the layout for radio buttons
-type RadioLayout string
-
-const (
-	RadioHorizontal RadioLayout = "horizontal"
-	RadioVertical   RadioLayout = "vertical"
-)
 
 // Fieldset represents a fieldset for grouping form fields
 type Fieldset[T any] struct {

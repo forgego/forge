@@ -77,7 +77,7 @@ func TestSavedViews_SharedPerUserAndModel(t *testing.T) {
 			va, vb := adminstore.NewSavedViews(a), adminstore.NewSavedViews(b)
 
 			view, created, err := va.SaveView(ctx, "alice", "products", rest.SavedViewRequest{
-				Name: "Cheap", Filters: map[string]interface{}{"price__lt": float64(10)},
+				Name: "Cheap", Search: "oak desk", Filters: map[string]interface{}{"price__lt": float64(10)},
 				Ordering: []string{"-price"}, Display: []string{"name", "price"},
 			})
 			require.NoError(t, err)
@@ -89,6 +89,7 @@ func TestSavedViews_SharedPerUserAndModel(t *testing.T) {
 			require.Len(t, listed, 1, "a view saved on A is listed on B")
 			assert.Equal(t, view.ID, listed[0].ID)
 			assert.Equal(t, "Cheap", listed[0].Name)
+			assert.Equal(t, "oak desk", listed[0].Search)
 			assert.Equal(t, map[string]interface{}{"price__lt": float64(10)}, listed[0].Filters)
 			assert.Equal(t, []string{"-price"}, listed[0].Ordering)
 			assert.Equal(t, []string{"name", "price"}, listed[0].Display)
@@ -99,6 +100,10 @@ func TestSavedViews_SharedPerUserAndModel(t *testing.T) {
 			assert.Equal(t, view.ID, updated.ID)
 			assert.Equal(t, "Cheap", updated.Name, "the original name is kept")
 			assert.Equal(t, []string{"price"}, updated.Ordering)
+			listed, err = va.ListSavedViews(ctx, "alice", "products")
+			require.NoError(t, err)
+			require.Len(t, listed, 1)
+			assert.Empty(t, listed[0].Search, "saving a view without search clears it")
 
 			for _, other := range []struct{ user, model string }{{"bob", "products"}, {"alice", "orders"}} {
 				views, err := va.ListSavedViews(ctx, other.user, other.model)
@@ -115,6 +120,39 @@ func TestSavedViews_SharedPerUserAndModel(t *testing.T) {
 			listed, err = vb.ListSavedViews(ctx, "alice", "products")
 			require.NoError(t, err)
 			assert.Empty(t, listed)
+		})
+	}
+}
+
+func TestSavedViews_UpgradePreservesExistingViews(t *testing.T) {
+	for _, backend := range storestest.Backends() {
+		t.Run(backend.Name, func(t *testing.T) {
+			ctx := context.Background()
+			database, _ := backend.OpenMigrated(t)
+			// Recreate the saved-view schema and version immediately before search.
+			_, err := database.ExecContext(ctx, `ALTER TABLE forge_admin_saved_views DROP COLUMN search`)
+			require.NoError(t, err)
+			_, err = database.ExecContext(ctx, `DELETE FROM forge_framework_migrations WHERE version = 3`)
+			require.NoError(t, err)
+			_, err = database.ExecContext(ctx, `
+				INSERT INTO forge_admin_saved_views
+					(id, user_key, model, name, name_key, filters, ordering, display, created_at, updated_at)
+				VALUES ('legacy', 'alice', 'products', 'Cheap', 'cheap',
+					'{"price__lt":10}', '["-price"]', '["name","price"]', $1, $1)
+			`, time.Now().UTC())
+			require.NoError(t, err)
+
+			require.NoError(t, stores.Migrate(ctx, database))
+			store, err := stores.New(database)
+			require.NoError(t, err)
+			views, err := adminstore.NewSavedViews(store).ListSavedViews(ctx, "alice", "products")
+			require.NoError(t, err)
+			require.Len(t, views, 1)
+			assert.Equal(t, "legacy", views[0].ID)
+			assert.Empty(t, views[0].Search)
+			assert.Equal(t, map[string]interface{}{"price__lt": float64(10)}, views[0].Filters)
+			assert.Equal(t, []string{"-price"}, views[0].Ordering)
+			assert.Equal(t, []string{"name", "price"}, views[0].Display)
 		})
 	}
 }

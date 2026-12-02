@@ -158,9 +158,6 @@ func updateServerPort(t *testing.T, configPath, port string) {
 
 	updated := strings.Replace(string(content), "port: 8000", "port: "+port, 1)
 	require.NotEqual(t, string(content), updated)
-	if !strings.Contains(updated, "csrf_exempt_paths") {
-		updated += "\nsecurity:\n  csrf_exempt_paths:\n    - /admin/api\n    - /api\n"
-	}
 	require.NoError(t, os.WriteFile(configPath, []byte(updated), 0644))
 }
 

@@ -9,6 +9,7 @@ export const Route = createFileRoute('/$model/')({
 });
 
 function ModelRoute() {
+  const { model } = Route.useParams();
   return (
     <Suspense
       fallback={
@@ -17,7 +18,7 @@ function ModelRoute() {
         </div>
       }
     >
-      <DynamicModelPage mode="list" />
+      <DynamicModelPage key={model} mode="list" />
     </Suspense>
   );
 }

@@ -15,6 +15,7 @@ func NewMigrateGroup() *MigrateGroup {
 	return &MigrateGroup{
 		commands: []core.Command{
 			NewUpCommand(),
+			NewToCommand(),
 			NewRollbackCommand(),
 			NewStatusCommand(),
 			NewShowCommand(),

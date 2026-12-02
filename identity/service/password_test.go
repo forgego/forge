@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -118,6 +119,12 @@ func TestPasswordService_ChangePasswordKeepsCurrentSession(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestValidatePasswordTooLongBeforeMinLength(t *testing.T) {
+	service := NewPasswordService(nil, nil, config.PasswordPolicy{MinLength: 80})
+	err := service.ValidatePassword(strings.Repeat("x", 73), nil)
+	require.ErrorIs(t, err, utils.ErrPasswordTooLong)
+}
+
 func TestPasswordService_ValidatePassword(t *testing.T) {
 	service, testDB, _ := setupPasswordServiceTest(t)
 	defer testDB.Close()
@@ -146,6 +153,12 @@ func TestPasswordService_ValidatePassword(t *testing.T) {
 	t.Run("rejects password matching email", func(t *testing.T) {
 		err := service.ValidatePassword("test@example.com", user)
 		assert.Error(t, err)
+	})
+
+	t.Run("rejects password exceeding 72 bytes", func(t *testing.T) {
+		err := service.ValidatePassword("Ab1!"+strings.Repeat("x", 69), user)
+		assert.Error(t, err)
+		assert.True(t, errors.Is(err, utils.ErrPasswordTooLong))
 	})
 }
 

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"sync"
 	"time"
 
@@ -42,13 +43,12 @@ func (s *InMemoryStore) Get(key string) (*CachedResponse, error) {
 
 	entry, exists := s.store[key]
 	if !exists {
-		return nil, fmt.Errorf("key not found")
+		return nil, ErrIdempotencyMiss
 	}
 
-	// Check expiration
+	// Check expiration without mutating under RLock.
 	if time.Now().After(entry.expires) {
-		delete(s.store, key)
-		return nil, fmt.Errorf("key expired")
+		return nil, ErrIdempotencyMiss
 	}
 
 	return entry.response, nil
@@ -59,9 +59,15 @@ func (s *InMemoryStore) Set(key string, response *CachedResponse, ttl time.Durat
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	now := time.Now()
+	for k, entry := range s.store {
+		if !entry.expires.After(now) {
+			delete(s.store, k)
+		}
+	}
 	s.store[key] = &cachedEntry{
 		response: response,
-		expires:  time.Now().Add(ttl),
+		expires:  now.Add(ttl),
 	}
 
 	return nil
@@ -236,6 +242,9 @@ func (s *DatabaseStore) Get(key string) (*CachedResponse, error) {
 	// table is validated by validSQLIdentifier; values are bound parameters.
 	// nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query, go.lang.security.audit.database.string-formatted-query
 	err := s.db.QueryRow(fmt.Sprintf(`SELECT response_json, expires_at FROM "%s" WHERE key = %s`, s.table, s.placeholder(1)), key).Scan(&payload, &expires)
+	if err == sql.ErrNoRows {
+		return nil, ErrIdempotencyMiss
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -245,14 +254,26 @@ func (s *DatabaseStore) Get(key string) (*CachedResponse, error) {
 		if _, err := s.db.Exec(fmt.Sprintf(`DELETE FROM "%s" WHERE key = %s`, s.table, s.placeholder(1)), key); err != nil {
 			return nil, fmt.Errorf("delete expired idempotency key: %w", err)
 		}
-		return nil, fmt.Errorf("key expired")
+		return nil, ErrIdempotencyMiss
 	}
 	if !payload.Valid {
 		return nil, fmt.Errorf("response not completed")
 	}
 	var response CachedResponse
 	if err := json.Unmarshal([]byte(payload.String), &response); err != nil {
-		return nil, fmt.Errorf("decode cached response: %w", err)
+		// Earlier records stored a single string for each header.
+		var legacy struct {
+			*CachedResponse
+			Headers map[string]string
+		}
+		legacy.CachedResponse = &response
+		if legacyErr := json.Unmarshal([]byte(payload.String), &legacy); legacyErr != nil {
+			return nil, fmt.Errorf("decode cached response: %w", err)
+		}
+		response.Headers = make(http.Header, len(legacy.Headers))
+		for name, value := range legacy.Headers {
+			response.Headers.Set(name, value)
+		}
 	}
 	return &response, nil
 }

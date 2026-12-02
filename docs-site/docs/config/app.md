@@ -21,8 +21,8 @@ image: /social-card.png
 
 When `app.env` is `production` (case-insensitive):
 - `Server.Start` / `StartWithGracefulShutdown` refuses to listen if `app.debug` is `true`.
-- Session and CSRF cookies set `Secure: true`.
-- All three `security.*` secrets must be explicitly set, at least 32 characters long, and distinct.
+- Session cookies set `Secure: true`.
+- The application and session secrets must be explicitly set, at least 32 bytes long, and distinct.
 
 ```yaml
 app:

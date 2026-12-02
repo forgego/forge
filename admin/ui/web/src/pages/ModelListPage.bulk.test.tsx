@@ -1,6 +1,7 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ForgeAdmin, clearRegisteredActionForms } from "../lib/extensions/api";
 import ModelListPage from "./ModelListPage";
 
 const executeActionMock = vi.hoisted(() => vi.fn());
@@ -75,6 +76,38 @@ function renderPage() {
 describe("ModelListPage bulk action feedback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/warehouses");
+  });
+
+  afterEach(clearRegisteredActionForms);
+
+  it("submits parameters from a registered bulk action form", async () => {
+    executeActionMock.mockResolvedValue({ success: true, affected: 1 });
+    ForgeAdmin.registerActionForm("activate", ({ model, ids, onSubmit, pending }) => (
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit({ reason: new FormData(event.currentTarget).get("reason") });
+      }}>
+        <label>Reason for {model} #{ids[0]} <input name="reason" required /></label>
+        <button disabled={pending}>Activate</button>
+      </form>
+    ));
+
+    renderPage();
+    fireEvent.click(screen.getByTestId("select-3"));
+    fireEvent.click(screen.getByTestId("bulk-action-activate"));
+
+    const input = screen.getByRole("textbox", { name: "Reason for warehouses #3" });
+    expect(executeActionMock).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "Restocked" } });
+    fireEvent.click(screen.getByRole("button", { name: "Activate", exact: true }));
+
+    await waitFor(() => {
+      expect(executeActionMock).toHaveBeenCalledExactlyOnceWith(
+        "warehouses", "activate", { ids: [3], params: { reason: "Restocked" } }
+      );
+      expect(screen.queryByTestId("bulk-action-dialog")).not.toBeInTheDocument();
+    });
   });
 
   it("reports each skipped record when an action partially succeeds", async () => {
@@ -153,7 +186,7 @@ describe("ModelListPage bulk action feedback", () => {
     await waitFor(() => expect(action).toBeDisabled());
     expect(action.querySelector("svg.animate-spin")).toBeInTheDocument();
     finish({ success: true, affected: 1, message: "activated" });
-    await waitFor(() => expect(action.querySelector("svg.animate-spin")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("bulk-toolbar")).not.toBeInTheDocument());
   });
 
   it("shows a success toast after an action completes", async () => {
@@ -164,7 +197,7 @@ describe("ModelListPage bulk action feedback", () => {
     await waitFor(() => expect(toastMock).toHaveBeenCalledWith({
       title: "Success", description: "Warehouse activated",
     }));
-    expect(screen.getByText("Select rows to enable bulk actions")).toBeInTheDocument();
+    expect(screen.queryByTestId("bulk-toolbar")).not.toBeInTheDocument();
   });
 
   it("retains selected rows after an action request fails", async () => {

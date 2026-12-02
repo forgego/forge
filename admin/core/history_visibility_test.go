@@ -2,10 +2,16 @@ package core
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"testing"
+
+	"github.com/forgego/forge/db"
+	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 type privateHistoryModel struct {
@@ -63,4 +69,122 @@ func TestHistoryNeverStoresWriteOnlyChanges(t *testing.T) {
 	raw, err := history.GetHistory(ctx, admin.ModelName(), "7")
 	require.NoError(t, err)
 	assert.Contains(t, raw[0].ChangeStats, "legacy-private", "read filtering must not rewrite stored audit rows")
+
+	// New {old, new} diff entries must also be filtered on read for both old and new.
+	require.NoError(t, history.LogAction(ctx, LogEntry{
+		ModelName:   admin.ModelName(),
+		ObjectID:    "7",
+		Action:      ActionChange,
+		ChangeStats: `{"private_value":{"old":"old-secret","new":"new-secret"},"credential":{"old":"c1","new":"c2"},"name":{"old":"old-name","new":"new-name"}}`,
+	}))
+	entries, err = admin.GetHistory(ctx, "7")
+	require.NoError(t, err)
+	require.Len(t, entries, 3)
+	assert.NotContains(t, entries[0].ChangeStats, "old-secret")
+	assert.NotContains(t, entries[0].ChangeStats, "new-secret")
+	assert.NotContains(t, entries[0].ChangeStats, "private_value")
+	assert.NotContains(t, entries[0].ChangeStats, "credential")
+	var diffParsed map[string]map[string]any
+	require.NoError(t, json.Unmarshal([]byte(entries[0].ChangeStats), &diffParsed))
+	assert.Equal(t, map[string]map[string]any{
+		"name": {"old": "old-name", "new": "new-name"},
+	}, diffParsed)
+}
+
+type diffAuditItem struct {
+	schema.BaseSchema
+	ID     int64  `db:"id" json:"id"`
+	Name   string `db:"name" json:"name"`
+	Email  string `db:"email" json:"email"`
+	Secret string `db:"secret" json:"secret"`
+}
+
+func (diffAuditItem) Meta() schema.Meta {
+	return schema.Meta{TableName: "diff_audit_items"}
+}
+
+func (diffAuditItem) Fields() []schema.Field {
+	return []schema.Field{
+		schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
+		schema.StringField("name", schema.Required()),
+		schema.StringField("email"),
+		schema.StringField("secret", schema.WriteOnly()),
+	}
+}
+
+func TestUpdateObjectRecordsChangedOldNewDiffExcludingHiddenFields(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "history_diff.sqlite")
+	database, err := db.NewDB(dbPath)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = database.Close() })
+
+	_, err = database.Exec(`
+		CREATE TABLE diff_audit_items (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL,
+			email TEXT,
+			secret TEXT
+		);
+	`)
+	require.NoError(t, err)
+
+	manager, err := orm.NewManagerWithDB[diffAuditItem]("diff_audit_items", database)
+	require.NoError(t, err)
+
+	history := NewMemoryHistoryManager()
+	adm, err := NewAdmin[diffAuditItem](diffAuditItem{}, manager, &Config[diffAuditItem]{HistoryManager: history})
+	require.NoError(t, err)
+
+	ctx := context.Background()
+	createdAny, err := adm.CreateObject(ctx, map[string]any{
+		"name":   "Alpha",
+		"email":  "alpha@example.com",
+		"secret": "initial-secret",
+	})
+	require.NoError(t, err)
+	created := createdAny.(*diffAuditItem)
+	idStr := fmt.Sprintf("%d", created.ID)
+
+	// Update: name changes, email stays identical, secret changes (must never be logged).
+	_, err = adm.UpdateObject(ctx, created.ID, map[string]any{
+		"name":   "Beta",
+		"email":  "alpha@example.com",
+		"secret": "updated-secret",
+	})
+	require.NoError(t, err)
+
+	entries, err := adm.GetHistory(ctx, idStr)
+	require.NoError(t, err)
+	require.Len(t, entries, 2)
+
+	changeEntry := entries[0]
+	assert.Equal(t, ActionChange, changeEntry.Action)
+	assert.NotContains(t, changeEntry.ChangeStats, "initial-secret")
+	assert.NotContains(t, changeEntry.ChangeStats, "updated-secret")
+	assert.NotContains(t, changeEntry.ChangeStats, "secret")
+	assert.NotContains(t, changeEntry.ChangeStats, "email", "unchanged field must not be recorded")
+
+	var diff map[string]map[string]any
+	require.NoError(t, json.Unmarshal([]byte(changeEntry.ChangeStats), &diff))
+	assert.Equal(t, map[string]map[string]any{
+		"name": {"old": "Alpha", "new": "Beta"},
+	}, diff)
+
+	// Add entry keeps current flat format (without hidden fields).
+	addEntry := entries[1]
+	assert.Equal(t, ActionAdd, addEntry.Action)
+	var addMap map[string]any
+	require.NoError(t, json.Unmarshal([]byte(addEntry.ChangeStats), &addMap))
+	assert.Equal(t, map[string]any{
+		"name":  "Alpha",
+		"email": "alpha@example.com",
+	}, addMap)
+
+	// Delete entry keeps current empty ChangeStats format.
+	require.NoError(t, adm.DeleteObject(ctx, created.ID))
+	entries, err = adm.GetHistory(ctx, idStr)
+	require.NoError(t, err)
+	require.Len(t, entries, 3)
+	assert.Equal(t, ActionDelete, entries[0].Action)
+	assert.Equal(t, "", entries[0].ChangeStats)
 }

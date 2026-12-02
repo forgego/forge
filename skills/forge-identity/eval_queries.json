@@ -12,7 +12,7 @@
     "expected_trigger": true
   },
   {
-    "query": "How do I configure CSRF secrets and graceful shutdown on server.NewServer?",
+    "query": "How do I configure CSRF trusted origins and graceful shutdown on server.NewServer?",
     "expected_trigger": false
   },
   {

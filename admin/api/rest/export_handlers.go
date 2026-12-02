@@ -43,12 +43,13 @@ func (r *Router) handleExport(admin core.AdminInterface) http.HandlerFunc {
 
 		listFields, labelMap := exportListFields(meta)
 		hidden := make(map[string]bool)
-		for _, name := range hiddenResponseFields(admin) {
+		for _, name := range hiddenListResponseFields(admin) {
 			hidden[name] = true
 		}
 		visibleFields := make([]string, 0, len(listFields))
 		for _, name := range listFields {
-			if !hidden[name] {
+			root, _, _ := strings.Cut(name, ".")
+			if !hidden[name] && !hidden[root] {
 				visibleFields = append(visibleFields, name)
 			}
 		}
@@ -132,6 +133,11 @@ func exportListFields(meta *core.Metadata) ([]string, map[string]string) {
 		labelMap[field.Name] = field.Label
 	}
 
+	for _, field := range meta.ListFields {
+		if field.Label != "" {
+			labelMap[field.Name] = field.Label
+		}
+	}
 	return listFields, labelMap
 }
 
