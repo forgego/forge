@@ -8,361 +8,78 @@ image: /social-card.png
 
 # Features
 
-Forge provides a toolkit for building web applications in Go. This page outlines the major features by category. It describes what exists, not how well it is tested: the [status](./status.md) page is the source of truth for capability tiers (supported, partially tested, experimental or not implemented) with test evidence, and wins where the two differ.
+This page maps Forge packages and commands to their detailed guides. The [support contract](./status.md) is the source of truth for support tiers, database coverage, and exclusions.
 
-## Core Framework
+## Schema and code generation
 
-### Schema System
-- Define models with fields, relations, metadata, and lifecycle hooks
-- **Field Constructors**: Functional options constructors (`schema.StringField("name", ...)`)
-- **Field types**: integers (Int64, Int32), strings, text, booleans, dates, times, timestamps, floats (Float64, Float32), fixed-point decimals, email, URL, UUID, JSON/JSONB, and binary bytes
-- **Generated Columns**: SQL computed columns via `schema.GeneratedColumn("expr", stored)`; `forge makemigrations` automatically emits `GENERATED ALWAYS AS (<expr>) STORED` on PostgreSQL (or `STORED`/`VIRTUAL` on SQLite).
-- **Database options**: custom column names (`DBColumn`), SQL default expressions (`DBDefault`), collation (`DBCollation`), column comments (`DBComment`), tablespace (`DBTablespace`), and index flags (`DBIndex`)
-- **Choices & Enums**: Permitted value-label sets with `schema.ChoicesOpts` / `schema.ChoicesFromPairsOpts` and `schema.NewChoice`
-- **Referential Integrity & Cascades**: `CascadeCASCADE`, `CascadePROTECT`, `CascadeSET_NULL`, `CascadeSET_DEFAULT`, `CascadeDO_NOTHING`
-- **Lifecycle hooks**: `BeforeCreate`, `AfterCreate`, `BeforeUpdate`, `AfterUpdate`, `BeforeSave`, `AfterSave`, `BeforeDelete`, `AfterDelete`, and `Clean` validation
+Models use functional builders such as `schema.StringField`, `schema.ForeignKeyField`, `schema.GeneratedColumn`, and `schema.ChoicesOpts`. Schema metadata covers database columns, indexes, cascade behavior, validation, and lifecycle hooks including `BeforeCreate`, `BeforeSave`, `Clean`, and `AfterSave`. `forge generate` writes `<Model>Objects`, `<Model>FieldsInstance`, and optional REST code; generated managers require an auto-increment `int64` primary key named `id`.
 
-### Code Generation
-- Auto-generate type-safe managers for each model
-- Generate field expressions for compile-time query validation (`orm.Q`)
-- Build REST serializers, viewsets and routes (`forge generate --api`) ([partially tested](./status.md))
-- CLI commands: `forge generate`, `forge new`, `forge add`, `forge check`
+See the [models guide](/docs/models) and [code generation guide](/docs/codegen).
 
-### Type-Safe ORM
-- QuerySet API for filtering, ordering, slicing, and aggregating data
-- Manager for CRUD operations with full type safety
-- Primary keys are restricted to `int64`; UUID, string and composite keys are unsupported.
-- Generated field expressions for compile-time validation
-- IDE autocomplete for all queries and field access
-- Prevent SQL injection and runtime errors
-- Boolean query trees (`orm.And`, `orm.Or`, `orm.Not`)
-- Eager loading via `SelectRelated` (SQL JOINs) and `PrefetchRelated` (batched queries)
+## ORM and database access
 
-### Database Layer & Migrations
-- PostgreSQL (supported) and SQLite ([partially tested](./status.md), migration apply is [experimental](./status.md)); both use Go's `database/sql` pool settings. Pool option behavior is covered in-process on SQLite.
-- **AST-Driven Migrations**: Introspects Go AST code to detect model diffs automatically
-- Cryptographic SHA-256 checksums on all migration files to detect drift
-- Recovery with `forge migrate recover --verify`, `--mark-applied`, and `--delete-failed`
-- Single-file SQL migrations (`000001_name.sql`) with optional `-- forge:down` rollback sections
-- Lazy QuerySets: nothing runs until you execute the query
-- Raw SQL through the `*sql.DB` embedded in `db.DB`, and transactions with savepoints (`db.WithTx`, `Manager.WithTx`)
+Generated fields provide typed comparisons and ordering, while `orm.And`, `orm.Or`, and `orm.Not` compose expressions. Forge also accepts names at run time through `orm.Where`, `orm.F`, string aggregates, `OrderBy`, and relation loaders, so invalid dynamic names are reported during query construction or execution rather than by the compiler. `Distinct`, `Select`, `Only`, `Defer`, `Values`, `ValuesList`, `Annotate`, `BulkUpdate`, and `UpdateBuilder` are supported; grouped aggregates, set operations, window functions, recursive CTEs, and full-text search are not implemented.
 
-## ORM & Queries
+`SelectRelated` loads foreign keys and one-to-one relations with joins, and `PrefetchRelated` loads many-to-many and reverse relations with additional queries. Raw SQL is available through the `*sql.DB` embedded in `db.DB` and through `Manager.RawQuery` and `Manager.RawExec`; transactions use `db.WithTx`, `Manager.WithTx`, and savepoints.
 
-### Filtering & Querying
-- `Filter()` - Add WHERE conditions
-- `Exclude()` - Add NOT conditions
-- `OrderBy()` - Sort results
-- `Distinct()` ([partially tested](./status.md)) - Remove duplicates
-- `Limit()` / `Offset()` - Pagination
-- `Count()` - Count without fetching
+See the [ORM guide](/docs/orm) and [support contract](./status.md#orm-operations).
 
-### Field Operations
-- `Select()` ([partially tested](./status.md)) - Choose specific fields
-- `Only()` ([partially tested](./status.md)) - Defer expensive fields
-- `Defer()` ([partially tested](./status.md)) - Exclude specific fields
-- `Values()` ([partially tested](./status.md)) - Get map of values
-- `ValuesList()` ([partially tested](./status.md)) - Get slice of values
+## Migrations
 
-### Relations
-- `SelectRelated()` - Eager load foreign keys (JOIN)
-- `PrefetchRelated()` - Prefetch many-to-many and reverse relations
-- Foreign key relationships with cascade options
-- Many-to-many relationships with through tables
-- Reverse relation queries
+`forge makemigrations <name> --auto --models <dir>` compares model definitions with migration SQL history and writes a numbered SQL file. `forge migrate up`, `rollback`, `status`, `show`, `lint`, `baseline`, and `recover` operate on the native migration ledger; `squash` returns `NotImplemented`. Migration files use SHA-256 checksums, and an optional `-- forge:down` section defines rollback SQL.
 
-### Aggregations
-- Scalar `AggregateValues()` supports Count, Sum, Avg, Min and Max over a QuerySet (ungrouped).
-- `Annotate()` ([partially tested](./status.md)) - Add computed fields
-- Scalar aggregates (`Count`, `Sum`, `Avg`, `Min`, `Max`) are supported. Grouped/custom aggregates and QuerySet `Union`, `Intersection`, `Difference` are unsupported.
+See the [migrations guide](/docs/migrations) and [CLI reference](/docs/cli).
 
-### Bulk Operations
-- `Manager.BulkCreate()` - Insert multiple records
-- `QuerySet.BulkUpdate()` ([partially tested](./status.md)) - Apply several updates (one `UPDATE` statement per entry)
-- `orm.UpdateBuilder` ([partially tested](./status.md)) - Build complex updates
+## Filters
 
-## Advanced Filtering
+`FilterSet` parses query parameters into a filter AST, validates allowed fields, and converts the AST to ORM expressions for text, numeric, date, boolean, null, and set lookups. `QueryOptimizer.Optimize` returns a heuristic `QueryPlan` with an estimated cost and a strategy name, but it does not rewrite or execute `FilterSet` queries automatically.
 
-### FilterSet System
-- Declarative filter definitions
-- Query parameter parsing to AST
-- AST to ORM expression conversion
-- Security controls and field validation
-- Automatic query optimization
+See the [filters guide](/docs/filters).
 
-### Filter Features
-- Text search with operators (contains, starts with, ends with)
-- Numeric comparisons (equals, greater than, less than, between)
-- Date and time filters
-- Boolean filters
-- Null/not null checks
-- In/not in for sets
+## Admin
 
-## Admin Interface
+The admin registry configures list columns, search fields, filters, forms, actions, exports, and per-object permissions. The React admin supports saved views, CSV and JSON export, change history, inline related rows, themes, and bulk actions; its search uses configured field lookups rather than a database full-text search index. `Site.RegisterPlugin` adds server-driven admin pages, while the separate `registry.RegisterPlugin` API for admin and API plugins returns `NotImplemented`.
 
-### Admin Registry
-- Register models with admin site
-- Configure list views and detail views
-- Define which fields to display
-- Set up search and filter options
+See the [admin guide](/docs/admin/overview) and [admin UI guide](/docs/admin/ui).
 
-### List Views
-- Customizable column display
-- Sortable columns
-- Bulk actions (delete, export, custom)
-- Pagination controls
+## REST API
 
-### Form Views
-- Auto-generated forms from models
-- Field widgets (text, select, date picker, etc.)
-- Form validation
-- Related object selection (inline relations are planned)
+`BaseViewSet`, serializers, and `api.Router` provide CRUD routes, field validation, page-number pagination, filtering, ordering, and custom actions. Authentication implementations include token, session, JWT, Basic, and API-key authentication; permission classes and per-user or anonymous throttles can be attached to a viewset. Parsers, renderers, content negotiation, versioning, and OpenAPI route metadata are configurable, with the current limits described in the API guides.
 
-### Admin Features
-- Full-text search across fields (planned)
-- Advanced filtering sidebar
-- Action menu for bulk operations
-- Export to CSV/JSON
-- Change history tracking in the application database
-- Permission-based access control
+See the [REST API overview](/docs/api/overview) and [API reference](/docs/api-reference).
 
-### Customization
-- Register custom actions
-- Per-object permission hooks
-- Light and dark themes
-- Admin and API plugins are not implemented (`registry.RegisterPlugin` returns `NotImplemented`)
+## Identity and authentication
 
-## REST API Framework
+The identity packages provide users, groups, permissions, password hashing, sessions, tokens, and authentication backends. `PasswordService` enforces configured length and character-class checks when changing or resetting a password. Identity records expose lock fields and reject users already marked as locked, but `IdentityConfig.LockoutConfig` is not wired to an automatic failed-login counter; the admin login has its own database-backed IP and username lockout.
 
-### Serializers
-- Typed serializers for models
-- Populated relations serialize as nested JSON objects
-- Configurable nested serializer fields are not implemented
-- Read-only and write-only fields
-- Custom field serialization
-- Validation rules
+See the [identity guide](/docs/identity) and [authentication guide](/docs/api/authentication).
 
-### ViewSets & Routers
-- Generic viewsets for CRUD operations
-- Automatic URL routing
-- Custom action methods
-- Filtering (query params) and ordering
-- Pagination support
+## Server and middleware
 
-### Authentication
-- Token authentication
-- Session authentication
-- JWT authentication
-- Basic authentication
-- API key authentication
-- Custom auth backends
-- Multi-auth support
+`server.NewServer` installs request IDs, error handling, logging, sessions, and CSRF support. Other middleware includes timeouts, CORS, gzip compression, security headers, and rate limiting. The server can mount a configured static directory at `/static`, expose health, readiness, and liveness routes, and shut down on `SIGINT` or `SIGTERM` through `StartWithGracefulShutdown`.
 
-### Permissions
-- Allow any access
-- Authenticated users only
-- Admin users only
-- Owner-based permissions
-- Object-level permissions
-- Custom permission classes
+The optional metrics endpoint returns server uptime only. The pprof routes are mounted at `/debug` only when both debug mode and `server.enable_profiling` are enabled.
 
-### Throttling
-- Per-user rate limits (`NewUserRateThrottle`)
-- Anonymous user limits (`NewAnonRateThrottle`)
-- Fixed-window counters backed by the application database
+See the [server guide](/docs/server/overview) and [deployment guide](/docs/deployment), which covers one or more application instances.
 
-### API Features
-- Page-number pagination (`page`, `page_size`) and per-viewset `PerPage`
-- Ordering by fields
-- Filtering with query params (field lookups; `?search=` requires wiring `api/filters.SearchFilter`)
-- Content negotiation (`?format=` and `Accept` header with `406` / `415` problem responses)
-- API versioning (header, query, path via `Versioning` and `api.RequestVersion`)
+## Logging and errors
 
-### Data Formats
-- **Parsers**: JSON by default (`api/parsers` also provides form and multipart parsers when configured)
-- **Renderers**: JSON by default (`api/renderers` also provides HTML and CSV renderers when configured)
-- Custom parsers and renderers
-- Accept header handling with `q`-values and `*/*`
+The logging package supports structured levels, console and file outputs, JSON formatting, stack-trace settings, and sampling through `log.NewBuilder().Sampling`. Remote log output returns `NotImplemented`. Error handling includes RFC 7807 problem responses, request IDs, configurable sanitization, and idempotency middleware; `NewDatabaseStore` stores idempotency records in PostgreSQL or SQLite, while `InMemoryStore` is intended for tests and single-process use.
 
-### OpenAPI
-- OpenAPI 3.0 document in `api/docs` with generated `paths` and `components.schemas` (`<resource>`, `<resource>Input`, `<resource>List`, `Problem`) when configured via `WithRoutes(api.DocsRoutes(apiRouter.Routes()))` (field schemas require setting `Route.Fields` manually; without routes only the `info` block is served)
+See the [logging guide](/docs/config/logging), [error settings](/docs/config/errors), and [support contract](./status.md#migrations-api-admin-and-identity).
 
-## Identity & Auth
+## CLI
 
-### User Management
-- User model with authentication
-- Session management
-- Token generation and validation
-- Groups and permissions
+The `forge` command creates projects and apps, generates model and API code, manages migrations, starts the development server, creates a superuser, runs tests and static analysis, and provides a small interactive shell. `forge auth` scaffolds `app/auth`; `forge add service --inject` writes a manual wiring placeholder rather than injecting the service automatically.
 
-### Auth Services
-- User service for CRUD
-- Authentication service
-- Password hashing and verification
-- Permission checking
-- Token management
-
-### Security Features
-- Password policy enforcement
-- Account lockout after failed attempts
-- Rate limiting for auth endpoints
-- Session timeout
-- CSRF protection
-
-## Server & Middleware
-
-### HTTP Server
-- Built on standard library
-- Customizable router
-- Middleware stack
-- Static file serving
-- Graceful shutdown on SIGINT/SIGTERM (`StartWithGracefulShutdown`)
-
-### Middleware
-Request IDs, error handling, logging, sessions and CSRF are installed by `server.NewServer`; the rest are available to add with `Router.Use`.
-
-- Request ID tracking
-- Structured logging
-- Panic recovery
-- Request timeout
-- CORS support
-- Compression (gzip)
-- Security headers
-- CSRF protection
-- Session management
-
-### Monitoring
-- Health check endpoints
-- Readiness probes
-- Liveness probes
-- Metrics endpoint (reports uptime only; no Prometheus integration)
-- Request logging
-- Performance profiling
-
-## Logging & Error Handling
-
-### Logging
-- Structured logging with levels (debug, info, warn, error)
-- Multiple output formats (console, JSON)
-- Destinations: console and file (remote output is not implemented)
-- Programmatic sampling via `log.NewBuilder().Sampling(...)`
-- Stacktrace control
-- Request ID correlation
-
-### Error Handling
-- Standardized error codes
-- Problem details format (RFC 7807)
-- Error sanitization for security
-- Idempotency keys ([partially tested](./status.md); in-memory store only, `NewDatabaseStore` returns `NotImplemented`)
-- User-friendly error messages
-- Developer debug info
-
-## CLI Tools
-
-### Project Management
-- `forge new` - Create new project
-- `forge generate` - Generate code from models
-- `forge runserver` - Start development server
-- `forge version` - Show version info
-
-### Database Migrations
-- `forge makemigrations` - Generate migrations
-- `forge migrate up` - Apply all pending migrations
-- `forge migrate status` - Check migration state
-- `forge migrate rollback` - Roll back the last applied migration
-- `forge migrate recover`, `forge migrate force` - Recover from a dirty or altered history
-- `forge migrate squash` - Not implemented yet; execution returns a not-implemented error and does not produce a migration.
-
-### User Management
-- `forge createsuperuser` - Create admin user
-- `forge auth` - Scaffold `app/auth` and wire authentication into `main.go` at project root (silently skipped if root `main.go` is absent)
-
-### Code Scaffolding
-- `forge add app` - Create new app
-- `forge add api` - Generate API viewset
-- `forge add handler` - Create request handler
-- `forge add model` - Add new model
-- `forge add service` - Create a service interface and implementation. `--inject` writes a manual dependency wiring placeholder comment only; it does not wire dependencies automatically.
-
-### Development Tools
-- `forge shell` - Minimal interactive command shell (`help`, `history`, `clear`, `models`, `dbinfo`)
-- `forge test` - Run tests
-- `forge check` - Run Go static analysis (`go vet`, plus optional `--staticcheck` and `--golangci-lint`)
+See the [CLI reference](/docs/cli).
 
 ## Configuration
 
-### Database Config
-- Connection settings (host, port, database, user, password)
-- Connection pooling (max connections, idle connections, lifetime)
-- SSL mode (`database.sslmode`)
+Configuration covers database connections and pool limits, server addresses and timeouts, application and session secrets, CSRF, trusted proxies, logging, health routes, metrics, profiling, and static files. Production validation rejects missing or reused secrets and debug mode before the server starts listening.
 
-### Server Config
-- Host and port binding
-- Read and write timeouts, graceful shutdown timeout, request size limit
-- Health check path, metrics endpoint, static files
+See the [configuration guide](/docs/config/overview) and [security settings](/docs/config/security).
 
-### Security Config
-- Application and session secrets (required in production)
-- CSRF trusted origins and exempt paths
+## Extension points
 
-### Logging Config
-- Log level and output format
-- Console and file destinations, file rotation
-
-## What Makes Forge Different
-
-### Developer Experience
-- Familiar patterns from Django/Rails
-- Less boilerplate than typical Go frameworks
-- Fast prototyping to production
-- Comprehensive documentation
-- CLI for common tasks
-
-### Type Safety
-- Compile-time query validation
-- IDE autocomplete everywhere
-- Refactoring support
-- No string-based queries
-- Generated code for consistency
-
-### Batteries Included
-- Don't choose between 10 ORMs
-- Authentication works out of the box
-- Admin interface ready to use
-- Security built-in, not bolted on
-- One framework, one workflow
-
-### Path to Production
-- Forge is pre-1.0; check the [support contract](./status.md) for what is tested
-- Production secrets are validated before the server listens
-- Health, readiness and liveness endpoints
-- Graceful shutdown and structured request logging
-- A single-instance [deployment guide](/docs/deployment/)
-
-## Extensibility
-
-### Plugin System
-Not implemented: `registry.RegisterPlugin` rejects admin and API plugins with `NotImplemented`.
-
-### Extension Points
-- Custom field types ([experimental](./status.md): generation and migrations do not understand them)
-- Custom validators
-- Custom middleware
-- Custom serializers
-- Custom admin actions
-- Custom filters
-
-### Integration
-- Works with standard library
-- Compatible with popular Go packages
-- Doesn't fight the language
-- Use existing tools when needed
-
-## Learn More
-
-- [Quick Start](/docs/quickstart) - Get started in 5 minutes
-- [Models Guide](/docs/models) - Define your data
-- [ORM Guide](/docs/orm) - Query your database
-- [Admin Guide](/docs/admin/overview) - Customize admin interface
-- [API Guide](/docs/api/overview) - Build REST APIs
-- [API Reference](/docs/api-reference) - Complete API documentation
+Public extension points include validators, middleware, serializers, filters, admin actions, authentication backends, health checks, and admin login authenticators. Custom schema field registration and `UIOverrides` are experimental, and code generation and migrations do not understand custom field types. The unsupported plugin registry and analytic query features are listed in the [support contract](./status.md#not-in-this-release).

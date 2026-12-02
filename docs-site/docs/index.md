@@ -6,128 +6,64 @@ description: Forge Go framework documentation covering setup guides, models, ORM
 image: /social-card.png
 ---
 
-# Forge Documentation
+# Forge documentation
 
-Welcome to Forge, a Go framework that brings Django-style rapid development to the Go ecosystem. Build database-backed web applications with type-safe queries, auto-generated admin interfaces, and REST APIs. The [status](./status.md) page is the source of truth for capability tiers and verification status.
+Use this page to find the guide or reference for a Forge task. Capability tiers, tested platforms, and current exclusions are listed in the [support contract](./status.md).
 
-## Getting Started
+## Start here
 
-New to Forge? Start here:
+- [Introduction](/docs/introduction): framework scope and package structure
+- [Quick Start](/docs/quickstart): create and run a project
+- [Installation](/docs/installation): toolchain and CLI installation
+- [Support contract](./status.md): support tiers, limits, and test evidence
 
-- **[Introduction](/docs/introduction)** - What is Forge and why use it?
-- **[Quick Start](/docs/quickstart)** - Get running in 5 minutes
-- **[Installation](/docs/installation)** - Detailed installation guide
+## Core guides
 
-## Core Guides
+### Database and models
 
-Learn the fundamentals:
+- [Models](/docs/models): schema fields, relations, defaults, and validation
+- [Code generation](/docs/codegen): AST parsing, `gen.go`, and `api_gen.go`
+- [ORM](/docs/orm): queries, relations, aggregates, and transactions
+- [Migrations](/docs/migrations): generate, inspect, apply, and recover migrations
+- [Testing](/docs/testing): unit, API, and PostgreSQL integration tests
 
-### Database & Models
-- **[Models](/docs/models)** - Define your data structure with schemas
-- **[Code Generation](/docs/codegen)** - AST parsing, `gen.go`, and `api_gen.go`
-- **[ORM](/docs/orm)** - Query data with type-safe expressions
-- **[Migrations](/docs/migrations)** - Manage schema changes
-- **[Testing](/docs/testing)** - Unit, API, and PostgreSQL integration tests
+### HTTP interfaces
 
-### Build Features
-- **[Admin Interface](/docs/admin/overview)** - Auto-generated admin panel
-- **[REST APIs](/docs/api/overview)** - Build APIs with serializers
-- **[Authentication](/docs/api/authentication)** - User auth and permissions
+- [Admin interface](/docs/admin/overview): admin registration, configuration, and security
+- [REST APIs](/docs/api/overview): serializers, viewsets, and routers
+- [Authentication](/docs/api/authentication): API authentication and permissions
+- [Server](/docs/server/overview): routes, middleware, health checks, and shutdown
 
 ## Configuration
 
-Set up your application:
+- [Configuration overview](/docs/config/overview): loading and validating settings
+- [Database configuration](/docs/config/database): connection and pool settings
+- [Logging](/docs/config/logging): levels, formats, and outputs
+- [Security](/docs/config/security): secrets, sessions, CSRF, and proxy settings
 
-- **[Configuration Overview](/docs/config/overview)** - App and server settings
-- **[Database Config](/docs/config/database)** - Database connection setup
-- **[Logging](/docs/config/logging)** - Logging configuration
-- **[Security](/docs/config/security)** - Security settings
+## API reference
 
-## API Reference
+- [Schema API](/docs/api-reference/schema)
+- [Fields](/docs/api-reference/fields)
+- [Relations](/docs/api-reference/relations)
+- [QuerySet](/docs/api-reference/queryset)
+- [Manager](/docs/api-reference/manager)
+- [Hooks](/docs/api-reference/hooks)
 
-Detailed technical documentation:
+## Additional guides
 
-- **[Schema API](/docs/api-reference/schema)** - Schema definitions
-- **[Fields](/docs/api-reference/fields)** - Field types and options
-- **[Relations](/docs/api-reference/relations)** - Foreign keys and many-to-many
-- **[QuerySet](/docs/api-reference/queryset)** - Query API reference
-- **[Manager](/docs/api-reference/manager)** - Manager methods
-- **[Hooks](/docs/api-reference/hooks)** - Lifecycle hooks
-
-## Advanced Topics
-
-Go deeper:
-
-- **[Filters](/docs/filters)** - Advanced query filtering
-- **[Identity System](/docs/identity)** - User and permission management
-- **[Server](/docs/server/overview)** - HTTP server and middleware
-- **[Validation](/docs/validation-errors)** - Input validation
+- [Filters](/docs/filters): parsed query filters and security controls
+- [Identity system](/docs/identity): users, sessions, tokens, groups, and permissions
+- [Validation](/docs/validation-errors): model and request validation
+- [Deployment](/docs/deployment): one or more application instances
+- [Upgrading](/docs/upgrading): upgrade and regeneration steps
 
 ## Resources
 
-- **[Support contract](./status.md)** - What is supported, tested and excluded
-- **[CLI Reference](/docs/cli)** - All `forge` commands and flags
-- **[AI Agent Skills & llms.txt](/docs/ai-skills)** - Skills for Claude Code, Codex, Cursor, OpenCode, and Gemini CLI
-- **[Deployment](/docs/deployment)** - Run one or more production instances
-- **[Upgrading](/docs/upgrading)** - Upgrade checklist and regeneration steps
-- **[Features](/docs/features)** - Feature list
-- **[Changelog](/docs/changelog)** - Version history
-- **[Security](/docs/security)** - Security policy
-- **[Community](/docs/community)** - Get help and contribute
-
-## What You Get
-
-Forge provides everything you need to build web applications:
-
-- **Type-Safe ORM** - Query with full compile-time safety
-- **Admin** ([partially tested](./status.md)) - Register a model to manage it in the bundled admin
-- **REST APIs** ([partially tested](./status.md)) - Serializers, auth, and pagination built-in
-- **Migrations** - Track and apply database changes
-- **Code Generation** ([partially tested](./status.md)) - Generate type-safe queries and managers
-- **Security** - Sessions, CSRF and production secret checks by default; CORS and rate-limiting middleware to add
-- **Authentication** - Multiple auth backends included
-- **CLI Tools** - Powerful command-line interface
-
-## Quick Example
-
-Define a model and start querying:
-
-```go
-package models
-
-import "github.com/forgego/forge/schema"
-
-type Article struct {
-    ArticleGenerated
-}
-
-func (Article) Fields() []schema.Field {
-    return []schema.Field{
-        schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
-        schema.StringField("title", schema.MaxLength(200)),
-        schema.TextField("content"),
-        schema.TimeField("published_at", schema.AutoNow()),
-    }
-}
-```
-
-Type-safe queries with autocomplete:
-
-```go
-// ArticleObjects and ArticleFieldsInstance are written by `forge generate`
-a := models.ArticleFieldsInstance
-
-qs, err := models.ArticleObjects.Filter(a.Title.Contains("Go"))
-if err != nil {
-    return err
-}
-articles, err := qs.OrderBy(a.PublishedAt.Desc()).Limit(10).All(ctx)
-```
-
-## Need Help?
-
-- **Documentation** - You're here! Browse the sidebar
-- **GitHub Issues** - [Report bugs or request features](https://github.com/forgego/forge/issues)
-- **Examples** - [Sample projects](https://github.com/forgego/forge/tree/master/examples)
-
-Ready to build? Start with the [Quick Start guide](/docs/quickstart).
+- [CLI reference](/docs/cli): commands and flags
+- [Features](/docs/features): map of packages and guides
+- [Agent skills and llms.txt](/docs/ai-skills): repository guidance for coding agents
+- [Changelog](/docs/changelog): version history
+- [Security](/docs/security): reporting and security policy
+- [Community](/docs/community): support and contribution links
+- [Examples](https://github.com/forgego/forge/tree/master/examples): reference applications

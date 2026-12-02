@@ -6,48 +6,44 @@ description: Query Forge models with typed field lookups, boolean expressions, r
 image: /social-card.png
 ---
 
-# Type-Safe ORM & QuerySets
+# Type-safe ORM and QuerySets
 
-Forge provides a compiled, type-safe ORM inspired by Django's QuerySet semantics and optimized for Go's concurrency and static type system. 
+Forge provides generated model managers, typed field expressions, and lazy QuerySets. Generated fields let the compiler check comparison value types and support autocomplete. The ORM also accepts field and relation names as strings through APIs such as `orm.Where`, `orm.F`, string aggregates, `OrderBy`, and `SelectRelated`; those names are validated at run time.
 
-Key advantages:
-- **Compile-Time Safety**: Field names, types, and relational traversal paths are verified by the Go compiler.
-- **Zero Stringly-Typed Bugs**: No runtime typos like `db.Where("stauts = ?", 1)`.
-- **Zero Reflection in Hot Execution**: High-speed SQL generation with query parameter binding.
-- **Django-Grade Query Fluency**: Method chaining, lazy execution, complex boolean queries (`orm.Q`), and JOIN/prefetch optimization.
+The implementation uses reflection to build schema metadata and map values. Generated query expressions pass comparison values as SQL parameters.
 
----
+## QuerySet evaluation
 
-## The QuerySet Philosophy
+QuerySets are lazy. Constructing, filtering, or slicing a QuerySet does not touch the database until a terminal method such as `All()`, `Get()`, `First()`, `Count()`, or `Exists()` runs.
 
-QuerySets are **lazy**. Constructing, filtering, or slicing a QuerySet does not touch the database until an execution terminal method (`All()`, `Get()`, `First()`, `Count()`, `Exists()`) is called.
-
-Every filter or ordering method returns an immutable, cloned `QuerySet`, making it completely thread-safe to branch queries across requests:
+Every filter or ordering method clones the QuerySet state, as do `Limit` and `Offset`. A base query can therefore be branched without changing it:
 
 ```go
 // Base active products queryset
-activeProducts := ProductManager.QuerySet().Filter(ProductExpr.InStock.Eq(true))
+p := catalog.ProductFieldsInstance
+activeProducts, err := catalog.ProductObjects.Filter(p.IsActive.Eq(true))
+if err != nil {
+    return err
+}
 
 // Branch 1: Cheap items
 budgetItems, err := activeProducts.
-    Filter(ProductExpr.Price.Lte(25.00)).
-    OrderBy(orm.Asc("price")).
+    Filter(p.Price.Lte(25.00)).
+    OrderBy(p.Price.Asc()).
     Limit(10).
     All(ctx)
 
 // Branch 2: Premium items
 premiumItems, err := activeProducts.
-    Filter(ProductExpr.Price.Gte(500.00)).
+    Filter(p.Price.Gte(500.00)).
     All(ctx)
 ```
 
----
-
-## Type-Safe Expressions & Lookups
+## Typed expressions and lookups
 
 Forge generates expression helpers for each model during `forge generate`. For example, `ProductFieldsInstance` provides typed `orm.Field[T]` fields with lookup methods:
 
-| Lookup Method | SQL Operator | Description |
+| Lookup method | PostgreSQL and SQLite SQL | Description |
 | :--- | :--- | :--- |
 | `Field.Eq(val)` | `=` | Exact equality |
 | `Field.Ne(val)` | `!=` | Inequality |
@@ -57,10 +53,10 @@ Forge generates expression helpers for each model during `forge generate`. For e
 | `Field.Lte(val)` | `<=` | Less than or equal |
 | `Field.In(vals...)` | `IN (...)` | Contained in slice/args |
 | `Field.NotIn(vals...)`| `NOT IN (...)` | Not contained in slice |
-| `Field.Contains(str)` | `LIKE '%str%'` | Substring match |
-| `Field.IContains(str)`| `ILIKE '%str%'` | Case-insensitive substring match |
-| `Field.StartsWith(s)` | `LIKE 's%'` | Prefix match |
-| `Field.EndsWith(s)` | `LIKE '%s'` | Suffix match |
+| `Field.Contains(str)` | `LIKE` | Substring match |
+| `Field.IContains(str)`| PostgreSQL: `ILIKE`; SQLite: `LOWER(column) LIKE LOWER(?)` | Case-insensitive substring match |
+| `Field.StartsWith(s)` | `LIKE` | Prefix match |
+| `Field.EndsWith(s)` | `LIKE` | Suffix match |
 | `Field.IsNull()` / `Field.IsNotNull()` | `IS NULL` / `IS NOT NULL` | Nullability check |
 
 ```go
@@ -68,7 +64,7 @@ p := catalog.ProductFieldsInstance
 qs, err := catalog.ProductObjects.Filter(orm.And(
     p.Name.IContains("mechanical keyboard"),
     p.Price.Lte(150.00),
-    p.DeletedAt.IsNull(),
+    p.StockQuantity.Gt(0),
 ))
 if err != nil {
     return err
@@ -76,21 +72,19 @@ if err != nil {
 products, err := qs.All(ctx)
 ```
 
----
+## Boolean expressions with `orm.And`, `orm.Or`, and `orm.Not`
 
-## Complex Boolean Logic with `orm.And` / `orm.Or` / `orm.Not`
-
-Compose complex boolean expressions using `orm.And()`, `orm.Or()`, and `orm.Not()`:
+These functions combine expressions into nested Boolean conditions:
 
 ```go
-// WHERE (price < 50 OR in_stock = true) AND status != 'discontinued'
+// WHERE (price < 50 OR stock_quantity > 0) AND is_active = true
 p := catalog.ProductFieldsInstance
 condition := orm.And(
     orm.Or(
         p.Price.Lt(50.00),
-        p.InStock.Eq(true),
+        p.StockQuantity.Gt(0),
     ),
-    p.Status.Ne("discontinued"),
+    p.IsActive.Eq(true),
 )
 
 qs, err := catalog.ProductObjects.Filter(condition)
@@ -100,7 +94,7 @@ if err != nil {
 items, err := qs.All(ctx)
 ```
 
-You can also use SQL-like explicit `orm.Where(field, operator, value)` when building dynamic search queries from user input:
+Use `orm.Where(field, operator, value)` when the field name is selected at run time. Validate or whitelist user-selected fields before passing them to the ORM:
 
 ```go
 qs := catalog.ProductObjects.QuerySet()
@@ -113,47 +107,42 @@ if search != "" {
 results, err := qs.All(ctx)
 ```
 
----
+## Loading related records
 
-## Eager Loading: Solving the N+1 Problem
+Forge has two relation-loading mechanisms. It does not report when application code accesses a relation that was not loaded.
 
-Forge provides two eager-loading mechanisms optimized for relational databases (note: no runtime guardrail reports accessing a relation that was not loaded):
+### `SelectRelated` joins
 
-### 1. `SelectRelated` (SQL JOIN)
-Use `SelectRelated` for single-valued relationships (`ForeignKey` and `OneToOne`). It performs an SQL `INNER JOIN` or `LEFT JOIN`, populating the parent and related structs in a single round-trip:
-
-```go
-// Fetches order and joins customer + shipping address in 1 SQL query
-o := orders.OrderFieldsInstance
-qs, err := orders.OrderObjects.SelectRelated("Customer", "ShippingAddress").Filter(o.Id.Eq(orderID))
-if err != nil {
-    return err
-}
-order, err := qs.Get(ctx)
-```
-
-### 2. `PrefetchRelated` (Batched Queries)
-Use `PrefetchRelated` for multi-valued relationships (`ManyToMany` or reverse foreign keys). Forge executes a secondary batched query using `WHERE ... IN (...)` and stitches the records in Go memory:
+Use `SelectRelated` for foreign-key and one-to-one relations. It uses an `INNER JOIN` or `LEFT JOIN` and fills the parent and related structs from one query:
 
 ```go
-// Fetches 20 products, then fetches all associated tags and reviews in batch queries
+// Fetches products and joins category and brand in one SQL query
 p := catalog.ProductFieldsInstance
-qs, err := catalog.ProductObjects.Filter(p.InStock.Eq(true))
+qs := catalog.ProductObjects.SelectRelated("Category", "Brand").Filter(p.IsActive.Eq(true))
+products, err := qs.All(ctx)
+```
+
+### `PrefetchRelated` queries
+
+Use `PrefetchRelated` for many-to-many and reverse foreign-key relations. Forge runs additional batched queries with `WHERE ... IN (...)` and assigns the related records in Go:
+
+```go
+// Fetches 20 products, then fetches associated reviews and questions in batch queries
+p := catalog.ProductFieldsInstance
+qs, err := catalog.ProductObjects.Filter(p.IsActive.Eq(true))
 if err != nil {
     return err
 }
-products, err := qs.PrefetchRelated("Tags", "Reviews").Limit(20).All(ctx)
+products, err := qs.PrefetchRelated("reviews", "questions").Limit(20).All(ctx)
 ```
-
----
 
 ## Aggregations
 
-Execute ungrouped database-level aggregates with `orm.AggregateValues(ctx, queryset, ...)`:
+`orm.AggregateValues(ctx, queryset, ...)` runs ungrouped scalar aggregates in the database:
 
 ```go
 p := catalog.ProductFieldsInstance
-qs, err := catalog.ProductObjects.Filter(p.InStock.Eq(true))
+qs, err := catalog.ProductObjects.Filter(p.IsActive.Eq(true))
 if err != nil {
     return err
 }
@@ -162,26 +151,25 @@ stats, err := orm.AggregateValues(ctx, qs,
     orm.Avg("price"),
     orm.Max("price"),
     orm.Min("price"),
-    orm.Sum("inventory_count"),
+    orm.Sum("stock_quantity"),
 )
 
 fmt.Printf("Total: %v, Avg Price: %v\n", stats["count"], stats["avg"])
 ```
 
-Supported aggregate functions:
+The supported aggregate constructors are:
+
 - `orm.Count(field)`
 - `orm.Sum(field)`
 - `orm.Avg(field)`
 - `orm.Min(field)`
 - `orm.Max(field)`
 
-Grouped aggregates, `StdDev`, `Variance`, `orm.RegisterAggregate`, aggregates over many-to-many paths, and `Union`/`Intersection`/`Difference` return `NotImplemented`. For window functions, recursive CTEs, or full-text search, use the `*sql.DB` embedded in `*db.DB`.
+Grouped aggregates, `StdDev`, `Variance`, aggregates registered through `orm.RegisterAggregate`, aggregates over many-to-many paths, and `Union`, `Intersection`, and `Difference` return `NotImplemented`. Use the `*sql.DB` embedded in `*db.DB` for window functions, recursive CTEs, or full-text search.
 
----
+## Writes and bulk operations
 
-## Mutations & Bulk Operations
-
-### Single Record Operations
+### Single-record operations
 
 ```go
 // Create (initialize embedded <Model>Generated fields explicitly)
@@ -206,9 +194,9 @@ schema `Default` (an optional field without one stays `NULL`); a schema
 `Default` is applied by `ProductObjects.New()`, not at insert. `Update` and `Save` refresh `AutoNow` fields. See
 [defaults, zero values and timestamps](/docs/models/#defaults-zero-values-and-timestamps).
 
-### High-Performance Bulk Operations
+### Bulk operations
 
-Avoid thousands of individual round-trips with bulk operations:
+`BulkCreate` uses one multi-row `INSERT`. QuerySet `Update` and `Delete` each use one SQL statement:
 
 ```go
 // Bulk Create (Single multi-row INSERT statement)
@@ -221,39 +209,41 @@ err := catalog.ProductObjects.BulkCreate(ctx, newItems)
 // QuerySet-level Update (Single SQL UPDATE statement)
 p := catalog.ProductFieldsInstance
 rowsAffected, err := catalog.ProductObjects.QuerySet().
-    Filter(p.Status.Eq("pending")).
+    Filter(p.IsActive.Eq(true)).
     Update(ctx, orm.UpdateMap{
-        "status":      "archived",
-        "archived_at": time.Now(),
+        "is_featured": true,
+        "updated_at":  time.Now(),
     })
 
 // QuerySet-level Delete (Single SQL DELETE statement)
 deletedCount, err := catalog.ProductObjects.QuerySet().
-    Filter(p.DeletedAt.IsNotNull()).
+    Filter(p.IsActive.Eq(false)).
     Delete(ctx)
 ```
 
----
-
 ## Transactions
 
-Execute multiple writes within one transaction with `(*db.DB).WithTx`. Bind each
+Run multiple writes within one transaction with `(*db.DB).WithTx`. Bind each
 generated manager to the transaction with `WithTx(tx)`. When the function returns
 an error or panics, every write in it is rolled back; otherwise the transaction
 commits:
 
 ```go
 err := database.WithTx(ctx, func(tx *db.Tx) error {
-    order := &Order{}
-    order.CustomerId = customerID
-    if err := OrderObjects.WithTx(tx).Create(ctx, order); err != nil {
+    order := &orders.Order{
+        OrderGenerated: orders.OrderGenerated{CustomerId: customerID},
+    }
+    if err := orders.OrderObjects.WithTx(tx).Create(ctx, order); err != nil {
         return err
     }
 
-    line := &OrderLine{}
-    line.OrderId = order.Id
-    line.ProductId = productID
-    return OrderLineObjects.WithTx(tx).Create(ctx, line)
+    line := &orders.OrderItem{
+        OrderItemGenerated: orders.OrderItemGenerated{
+            OrderId:   order.Id,
+            ProductId: productID,
+        },
+    }
+    return orders.OrderItemObjects.WithTx(tx).Create(ctx, line)
 })
 ```
 
@@ -268,14 +258,14 @@ completed-transaction error.
 
 ```go
 err := database.WithTx(ctx, func(tx *db.Tx) error {
-    orders := OrderObjects.WithTx(tx)
-    _, err := orders.RawExec(ctx,
+    manager := orders.OrderObjects.WithTx(tx)
+    _, err := manager.RawExec(ctx,
         "UPDATE orders SET status = $1 WHERE id = $2", "paid", orderID)
     if err != nil {
         return err
     }
 
-    rows, err := orders.RawQuery(ctx,
+    rows, err := manager.RawQuery(ctx,
         "SELECT id, status FROM orders WHERE id = $1", orderID)
     if err != nil {
         return err
@@ -288,11 +278,9 @@ err := database.WithTx(ctx, func(tx *db.Tx) error {
 
 For partial rollback inside a transaction, `sp, err := tx.CreateSavepoint(name)` returns a `*db.Savepoint`; call `sp.RollbackToSavepoint()` on that savepoint.
 
----
+## Related guides
 
-## Next Steps
-
-- **[FilterSets & Search](/docs/filters/)**: Advanced parameter filtering and search widgets.
-- **[QuerySet API Reference](/docs/api-reference/queryset/)**: Full method reference.
-- **[Admin Integration](/docs/admin/overview/)**: Wiring ORM queries into the React Admin console.
+- [FilterSets and search](/docs/filters/): parameter filtering and search widgets
+- [QuerySet API reference](/docs/api-reference/queryset/): method reference
+- [Admin integration](/docs/admin/overview/): ORM-backed admin registration
 

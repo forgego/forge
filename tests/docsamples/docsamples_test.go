@@ -76,6 +76,7 @@ type Product struct {
     Name string ` + "`json:\"name\" db:\"name\"`" + `
     Price float64 ` + "`json:\"price\" db:\"price\"`" + `
     InStock bool ` + "`json:\"in_stock\" db:\"in_stock\"`" + `
+    IsActive bool ` + "`json:\"is_active\" db:\"is_active\"`" + `
     IsFeatured bool ` + "`json:\"is_featured\" db:\"is_featured\"`" + `
     Archived bool ` + "`json:\"archived\" db:\"archived\"`" + `
     Stock int64 ` + "`json:\"stock\" db:\"stock\"`" + `
@@ -84,23 +85,53 @@ func (Product) Fields() []schema.Field { return []schema.Field{
     schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
     schema.StringField("sku"), schema.StringField("name"),
     schema.Float64Field("price"), schema.BoolField("in_stock"),
+    schema.BoolField("is_active"),
     schema.BoolField("is_featured"), schema.BoolField("archived"), schema.Int64Field("stock"),
 } }
+type ProductFields struct {
+    ID         orm.Field[int64]
+    Sku        orm.Field[string]
+    Name       orm.Field[string]
+    Price      orm.Field[float64]
+    InStock    orm.Field[bool]
+    IsActive   orm.Field[bool]
+    IsFeatured orm.Field[bool]
+    Archived   orm.Field[bool]
+    Stock      orm.Field[int64]
+}
+var ProductFieldsInstance = ProductFields{
+    ID:         orm.NewField[int64]("id", "products"),
+    Sku:        orm.NewField[string]("sku", "products"),
+    Name:       orm.NewField[string]("name", "products"),
+    Price:      orm.NewField[float64]("price", "products"),
+    InStock:    orm.NewField[bool]("in_stock", "products"),
+    IsActive:   orm.NewField[bool]("is_active", "products"),
+    IsFeatured: orm.NewField[bool]("is_featured", "products"),
+    Archived:   orm.NewField[bool]("archived", "products"),
+    Stock:      orm.NewField[int64]("stock", "products"),
+}
 var ProductObjects *orm.Manager[Product]
 var ProductManager *orm.Manager[Product]
 var ProductExpr = struct{ InStock orm.Field[bool]; Price orm.Field[float64]; Stock orm.Field[int64] }{
     orm.NewField[bool]("in_stock", "products"), orm.NewField[float64]("price", "products"), orm.NewField[int64]("stock", "products"),
+}
+var catalog = struct {
+    ProductFieldsInstance ProductFields
+    ProductObjects        *orm.Manager[Product]
+}{
+    ProductFieldsInstance: ProductFieldsInstance,
 }
 func setup(t *testing.T) {
     t.Helper()
     database, err := dbpkg.NewDBWithDriver("sqlite3", ":memory:", dbpkg.WithMaxOpenConns(1))
     if err != nil { t.Fatal(err) }
     t.Cleanup(func(){ _ = database.Close() })
-    _, err = database.Exec("CREATE TABLE products (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT, name TEXT, price REAL, in_stock BOOLEAN, is_featured BOOLEAN NOT NULL DEFAULT 0, archived BOOLEAN NOT NULL DEFAULT 0, stock INTEGER)")
+    _, err = database.Exec("CREATE TABLE products (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT, name TEXT, price REAL, in_stock BOOLEAN, is_active BOOLEAN NOT NULL DEFAULT 0, is_featured BOOLEAN NOT NULL DEFAULT 0, archived BOOLEAN NOT NULL DEFAULT 0, stock INTEGER)")
     if err != nil { t.Fatal(err) }
     ProductObjects, err = orm.NewManagerWithDB[Product]("products", database)
     if err != nil { t.Fatal(err) }
     ProductManager = ProductObjects
+    catalog.ProductObjects = ProductObjects
 }
 func request(router http.Handler, method, path, body string) *httptest.ResponseRecorder {
     rec := httptest.NewRecorder()
@@ -119,9 +150,9 @@ func TestPublishedAPISamplesCompileAndRun(t *testing.T) {
 	cases := []struct{ name, path, anchor, extra, exercise string }{
 		{"branching queryset", "docs-site/docs/orm.md", "Every filter or ordering method", "", `setup(t)
 ctx := context.Background()
-for _, p := range []Product{{Name:"budget", Price:20, InStock:true},{Name:"premium", Price:600, InStock:true}} { if err := ProductObjects.Create(ctx, &p); err != nil { t.Fatal(err) } }
+for _, p := range []Product{{Name:"budget", Price:20, IsActive:true},{Name:"premium", Price:600, IsActive:true},{Name:"inactive", Price:10, IsActive:false}} { if err := catalog.ProductObjects.Create(ctx, &p); err != nil { t.Fatal(err) } }
 `},
-		{"complete product API", "docs-site/docs/api/overview.md", "## Complete Example", "", `setup(t)
+		{"complete product API", "docs-site/docs/api/overview.md", "## Example", "", `setup(t)
 router := server.NewRouter()
 RegisterProductAPI(router)
 rec := request(router, http.MethodGet, "/api/v1/products/", "")
@@ -158,7 +189,7 @@ apiRouter := api.NewRouter("/api/v1")
 		{"Meta helpers", "docs-site/docs/api-reference/schema.md", "### Common Meta Helpers", "", `meta := (Product{}).Meta()
 if len(meta.Indexes) != 3 || len(meta.Constraints) != 1 { t.Fatalf("meta=%+v", meta) }
 `},
-		{"order hooks", "docs-site/docs/api-reference/hooks.md", "## Practical Example", "type Order struct { ID int64; ShippingAmount, TotalAmount, Subtotal, TaxAmount float64 }\nfunc NotifyOrderPlaced(int64) {}\n", `order := &Order{Subtotal:10, TaxAmount:2, ShippingAmount:3}
+		{"order hooks", "docs-site/docs/api-reference/hooks.md", "## Example", "type Order struct { ID int64; ShippingAmount, TotalAmount, Subtotal, TaxAmount float64 }\nfunc NotifyOrderPlaced(int64) {}\n", `order := &Order{Subtotal:10, TaxAmount:2, ShippingAmount:3}
 hooks := (Order{}).Hooks()
 if err := hooks.BeforeSave(context.Background(), order); err != nil { t.Fatal(err) }
 if order.TotalAmount != 15 { t.Fatalf("total=%v", order.TotalAmount) }
@@ -177,8 +208,10 @@ if _, err := m.InStockOnly(); err != nil { t.Fatal(err) }
 			exercise := tc.exercise
 			switch tc.name {
 			case "branching queryset":
-				exercise += snippet + `
+				exercise += "if err := func() error {\n" + snippet + `
 if err != nil || len(budgetItems) != 1 || len(premiumItems) != 1 { t.Fatalf("branches: budget=%v premium=%v err=%v", budgetItems, premiumItems, err) }
+return nil
+}(); err != nil { t.Fatal(err) }
 `
 				snippet = ""
 			case "custom pagination":

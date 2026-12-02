@@ -4,21 +4,19 @@ description: UI architecture, dashboard layout, charts, custom plugin pages, and
 image: /social-card.png
 ---
 
-# Admin UI, Dashboard & Custom Plugins
+# Admin UI, dashboard, and custom plugins
 
-The Forge Admin frontend is a standalone React 19 Single Page Application ("Workbench") that communicates with your Go backend over a type-safe JSON API.
+The Forge admin frontend is a React 19 single-page application named Workbench. It communicates with the Go admin handlers through a JSON API.
 
----
+## Workbench interface
 
-## Workbench Interface
+### Application shell
 
-### App Shell
+- The sidebar shows pinned models, model groups with record counts, a model filter, and links to the dashboard, activity page, schema explorer, and registered plugins.
+- The top bar contains breadcrumbs, the command-palette trigger, density and theme controls, and the user menu.
+- `Ctrl+K`, `⌘+K`, or `/` outside a text input opens the command palette for records, pages, models, and quick actions.
 
-- **Sidebar:** Displays pinned models, model groups with record counts, a live model filter, and navigation links to the Dashboard, Activity, Schema Explorer, and registered plugins.
-- **Top bar:** Shows breadcrumbs, the command palette trigger, density toggle, light/dark/system theme toggle, theme customizer, and user menu.
-- **Command palette:** Press `Ctrl+K` / `⌘+K` or `/` (outside text inputs) to search records across models, jump to pages or models, or run quick actions.
-
-### Keyboard Shortcuts
+### Keyboard shortcuts
 
 | Shortcut | Scope | Action |
 | :--- | :--- | :--- |
@@ -29,33 +27,31 @@ The Forge Admin frontend is a standalone React 19 Single Page Application ("Work
 | `Esc` | List page / Palette | Close the command palette or record inspector, or clear row selection. |
 | `Ctrl+S` / `⌘+S` | Record page | Save changes on create or edit forms. |
 
-### List Page
+### List page
 
-- **View tabs & filter chips:** Switch between saved views and inspect or clear active filters as chips above the table.
-- **Record inspector:** Opening a row displays a slide-over record inspector synced to the `?open=<id>` URL query parameter.
-- **Floating bulk bar:** Selecting one or more rows reveals a floating bottom action bar with selection count, Clear, configured bulk actions, and bulk delete (when permitted).
+- View tabs switch between saved views, and filter chips show active filters above the table.
+- Opening a row displays a slide-over record inspector synchronized with the `?open=<id>` query parameter.
+- Selecting rows displays a bottom action bar with the selection count, Clear, configured bulk actions, and bulk delete when permitted.
 
-### Record Page
+### Record page
 
-- **Section outline:** A side outline lists form sections, inline relations, JSON, and history with active-section tracking and change/error indicators.
-- **Edited-field markers & sticky save bar:** Modified fields are highlighted in place, and a sticky save bar shows the unsaved change count with Discard/Cancel and Save (`Ctrl+S` / `⌘+S`).
-- **JSON view & full history:** Existing records include a pretty-printed raw JSON section with one-click copy and an inline audit history section with a **View full history** dialog.
+- A side outline lists form sections, inline relations, JSON, and history. It tracks the active section and marks changes and errors.
+- Modified fields are marked in place. A fixed save bar shows the unsaved-change count with discard, cancel, and save actions (`Ctrl+S` or `⌘+S`).
+- Existing records include formatted raw JSON with a copy action and an audit-history section with a full-history dialog.
 
-### Activity & Schema Explorer
+### Activity and schema explorer
 
-- **Activity (`/activity`):** Lists audit log entries grouped by day with a model filter and pagination.
-- **Schema Explorer (`/registry?model=<name>`):** Inspects registered models, showing fields, relations, static fieldsets, your permissions, configured actions, and model API endpoints.
+- `/activity` lists audit-log entries by day with a model filter and pagination.
+- `/registry?model=<name>` shows a registered model's fields, relations, static fieldsets, current permissions, configured actions, and API endpoints.
 
-### Density & Themes
+### Density and themes
 
-- **Density toggle:** Switches between `comfortable` and `compact` layout density and persists the choice in `localStorage`.
-- **Theme toggle & customizer:** Switches light/dark/system mode and lets users pick a primary color preset and border radius. The default preset is **Ember**.
+- The density control switches between `comfortable` and `compact` and stores the choice in `localStorage`.
+- The theme controls switch among light, dark, and system modes and set a primary-color preset and border radius. The default preset is Ember.
 
----
+## Dashboard layout
 
-## Dashboard Layout
-
-By default, the Workbench dashboard shows KPI tiles (record counts for top models and total records), a recent activity panel, and a filterable models panel. To add Recharts analytics charts or custom summary cards, configure a server-driven dashboard with `core.SetDashboard` and `components.Chart` — configured SDUI layouts continue to render below the default panels. That layout is global; model-specific widget pinning and `Site.AddWidget` are not available.
+By default, the Workbench dashboard shows record-count tiles, recent activity, and a filterable models panel. A server-driven dashboard configured with `core.SetDashboard` and `components.Chart` renders below those panels. The configuration is global; model-specific widget pinning and `Site.AddWidget` are not available.
 
 ```go
 package main
@@ -80,9 +76,7 @@ func SetupDashboard() {
 }
 ```
 
----
-
-## Dashboard Components
+## Dashboard components
 
 | Component | Rendering | Common Use Case |
 | :--- | :--- | :--- |
@@ -93,9 +87,7 @@ func SetupDashboard() {
 
 The dashboard renderer does not currently register a table component. Use the model list pages for tabular records.
 
----
-
-## Custom Plugin Pages
+## Custom plugin pages
 
 Register a plugin implementing `admin.Plugin` to add server-driven pages and sidebar items. Plugin pages are built from `admin/components` values, not custom React bundles:
 
@@ -118,9 +110,7 @@ err := site.RegisterPlugin(ctx, &ReportsPlugin{})
 
 The plugin provides menu items through `GetMenuItems`. Check `RegisterPlugin`'s error; duplicate IDs are rejected. Implement permission checks in the plugin's data operations.
 
----
-
-## Theming & Brand Customization
+## Site title and UI source
 
 Set the site's title directly. `admin.UIConfig` controls the asset source and URL prefix. There is no `SiteConfig` with logo, favicon, or theme fields:
 
@@ -132,11 +122,9 @@ ui.Prefix = "/admin"
 site.WithUIConfig(ui)
 ```
 
----
+## Related guides
 
-## Next Steps
-
-- **[Admin Overview](/docs/admin/overview/)**: Architecture and security overview.
-- **[Model Configuration](/docs/admin/config/)**: Detailed list view configuration.
-- **[REST API Overview](/docs/api/overview/)**: Explore the REST API framework.
+- [Admin overview](/docs/admin/overview/): architecture and security
+- [Model configuration](/docs/admin/config/): list-view configuration
+- [REST API overview](/docs/api/overview/): REST API framework
 

@@ -37,8 +37,7 @@ func fencedGoSample(t *testing.T, path, after string) string {
 func TestPublishedModelSamplesGenerate(t *testing.T) {
 	cases := []struct{ name, path, anchor, pkg string }{
 		{"quickstart article", "docs-site/docs/quickstart.md", "Replace the example with your own model", "blog"},
-		{"index article", "docs-site/docs/index.md", "Define a model and start querying", "models"},
-		{"introduction article", "docs-site/docs/introduction.md", "### Familiar Patterns, Go Performance", "models"},
+		{"introduction article", "docs-site/docs/introduction.md", "## Schema and generated queries", "models"},
 		{"readme product", "README.md", "A model:", "catalog"},
 	}
 	for _, tc := range cases {
@@ -62,7 +61,7 @@ func TestModelFieldsCompileAndRun(t *testing.T) {
 func TestPublishedTypedQuerySamplesRun(t *testing.T) {
 	cases := []struct{ name, modelPath, modelAnchor, queryPath, queryAnchor, pkg, table, fields, insert string }{
 		{"quickstart article", "docs-site/docs/quickstart.md", "Replace the example with your own model", "docs-site/docs/quickstart.md", "With the generated code, queries are typed", "blog", "articles", "id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, published BOOLEAN", "INSERT INTO articles (title, body, published) VALUES ('Go', 'body', 1)"},
-		{"index article", "docs-site/docs/index.md", "Define a model and start querying", "docs-site/docs/index.md", "Type-safe queries with autocomplete", "models", "articles", "id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, content TEXT, published_at TIMESTAMP", "INSERT INTO articles (title, content) VALUES ('Go', 'body')"},
+		{"introduction article", "docs-site/docs/introduction.md", "## Schema and generated queries", "docs-site/docs/introduction.md", "A generated field expression checks the value type at compile time", "models", "articles", "id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, content TEXT, published_at TIMESTAMP", "INSERT INTO articles (title, content) VALUES ('Go', 'body')"},
 		{"readme product", "README.md", "A model:", "README.md", "A typed query, using the code", "catalog", "products", "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, price REAL, is_active BOOLEAN", "INSERT INTO products (name, price, is_active) VALUES ('Desk', 100, 1)"},
 	}
 	for _, tc := range cases {

@@ -5,7 +5,7 @@ description: Complete command and flag reference for the forge CLI.
 image: /social-card.png
 ---
 
-# CLI Reference
+# CLI reference
 
 Install the `forge` CLI:
 
@@ -14,7 +14,7 @@ go install github.com/forgego/forge/cmd/forge@latest
 forge version
 ```
 
-## Project & Scaffolding
+## Projects and scaffolding
 
 | Command | Description | Key Flags |
 |---|---|---|
@@ -24,9 +24,9 @@ forge version
 | `forge add api <name>` | Add an API ViewSet/serializer file | `--app <name>` |
 | `forge add handler <name>` | Add an HTTP handler | `--app <name>` |
 | `forge add service <name>` | Add a service interface and implementation | `--app <name>`, `--inject` |
-| `forge auth` | Scaffold `app/auth` and wire auth routes in `main.go` at project root (silently skipped if root `main.go` does not exist) | — |
+| `forge auth` | Scaffold `app/auth` and wire auth routes in `main.go` at project root (silently skipped if root `main.go` does not exist) | None |
 
-## Code Generation
+## Code generation
 
 ```bash
 forge generate --models ./app/blog --output ./app/blog
@@ -36,7 +36,7 @@ forge generate --models ./app/blog --output ./app/blog --api --strict
 | Flag | Default | Description |
 |---|---|---|
 | `--models` | `./app` (if exists) else `./models` | Directory containing model `.go` files |
-| `--output` | `./models` | Output directory for `gen.go` and `api_gen.go` |
+| `--output` | Same as `--models` | Output directory for `gen.go` and `api_gen.go` |
 | `--api` | `false` | Generate REST serializers, ViewSets, and route registration (`api_gen.go`) |
 | `--strict` | `false` | Fail on any schema expression the AST parser cannot evaluate |
 
@@ -58,11 +58,11 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 | `forge migrate force <version>` | Legacy command; returns unavailable error with `forge_migrations` |
 | `forge migrate recover [--verify \| --version <n> --mark-applied \| --version <n> --delete-failed]` | Inspect/resolve incomplete state and verify SHA-256 up checksums |
 | `forge migrate baseline` | Verify recorded migration up checksums (`--adopt` is unavailable) |
-| `forge migrate squash` | Registered command; returns `NotImplemented` |
+| `forge migrate squash <start_version> <end_version> <name>` | Registered command; returns `NotImplemented` |
 
-> **Multi-package projects:** Pass the package directory containing your models (e.g., `--models ./app/blog`), or `--models ./app` only when models live directly in that package. Passing a single subpackage when other apps already have migrations causes `makemigrations` to emit `DROP TABLE` for sibling tables.
+> For a multi-package project, pass the package directory containing the models, such as `--models ./app/blog`. Use `--models ./app` only when the models are directly in that package. Passing one subpackage when other apps already have migrations can make `makemigrations` emit `DROP TABLE` statements for sibling tables.
 
-## Server, Admin & Development
+## Server, admin, and development
 
 | Command | Description |
 |---|---|
