@@ -134,7 +134,7 @@ test.describe('workbench list', () => {
     await expect(inspector).toHaveCount(0);
     await expect(page).not.toHaveURL(/[?&]open=/);
 
-    await rows.nth(1).locator('td').nth(1).click();
+    await rows.nth(1).locator('td').nth(2).click();
     await expect(inspector).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`[?&]open=${secondId}(?:&|$)`));
 
