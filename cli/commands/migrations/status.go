@@ -5,16 +5,20 @@ import (
 	"io"
 
 	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate/runner"
-	"github.com/forgego/forge/db/migrate/sqlfile"
 	"github.com/spf13/cobra"
 )
 
 // StatusCommand reports application and built-in migration status.
-type StatusCommand struct{}
+type StatusCommand struct {
+	sourceOpts SourceOptions
+}
 
 func NewStatusCommand() *StatusCommand { return &StatusCommand{} }
+
+func NewStatusCommandWithSource(opts SourceOptions) *StatusCommand {
+	return &StatusCommand{sourceOpts: opts}
+}
 
 func (c *StatusCommand) Definition() *cobra.Command {
 	cmd := &cobra.Command{
@@ -27,28 +31,38 @@ func (c *StatusCommand) Definition() *cobra.Command {
 			return c.Execute(ctx, args)
 		},
 	}
-	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
+	addLedgerFlags(cmd, c.sourceOpts.Embedded)
 	return cmd
 }
 
 func (c *StatusCommand) Execute(ctx *core.Context, args []string) error {
 	cmd := ctx.Cmd
+	if err := validateLedgerFlags(ctx, cmd, c.sourceOpts.Embedded); err != nil {
+		return err
+	}
+	if delegated, err := maybeDelegateToApp(ctx, cmd, c.sourceOpts, args); err != nil || delegated {
+		return err
+	}
+
 	out := cmd.OutOrStdout()
-	dir := migrationPath(cmd)
-	files, err := loadCatalog(dir)
+	src, err := resolveSource(cmd, c.sourceOpts)
 	if err != nil {
 		return err
 	}
-	renderMigrationFiles(out, files)
+	files, err := src.Load()
+	if err != nil {
+		return err
+	}
+	renderMigrationCatalog(out, files)
 
-	database, err := db.NewDBFromConfig(ctx.Config)
+	database, err := openLedgerDB(ctx, cmd, false)
 	if err != nil {
 		fmt.Fprintf(out, "[WARN] Database unavailable. Showing migration files only: %v\n", err)
 		return nil
 	}
 	defer database.Close()
 
-	app, err := newAppRunner(database, dir)
+	app, err := newAppRunner(database, cmd, src)
 	if err != nil {
 		return err
 	}
@@ -65,10 +79,10 @@ func (c *StatusCommand) Execute(ctx *core.Context, args []string) error {
 	return nil
 }
 
-func renderMigrationFiles(out io.Writer, files []sqlfile.ParsedFile) {
+func renderMigrationCatalog(out io.Writer, files []runner.Migration) {
 	fmt.Fprintf(out, "Migration Files (%d):\n", len(files))
 	for _, file := range files {
-		fmt.Fprintf(out, "  - %s\n", file.Filename)
+		fmt.Fprintf(out, "  - %s\n", migrationFilename(file))
 	}
 }
 

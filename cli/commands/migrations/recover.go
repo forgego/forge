@@ -5,15 +5,20 @@ import (
 	"io"
 
 	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/spf13/cobra"
 )
 
 // RecoverCommand inspects and resolves incomplete application migrations.
-type RecoverCommand struct{}
+type RecoverCommand struct {
+	sourceOpts SourceOptions
+}
 
 func NewRecoverCommand() *RecoverCommand { return &RecoverCommand{} }
+
+func NewRecoverCommandWithSource(opts SourceOptions) *RecoverCommand {
+	return &RecoverCommand{sourceOpts: opts}
+}
 
 func (c *RecoverCommand) Definition() *cobra.Command {
 	cmd := &cobra.Command{
@@ -26,7 +31,7 @@ func (c *RecoverCommand) Definition() *cobra.Command {
 			return c.Execute(ctx, args)
 		},
 	}
-	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
+	addLedgerFlags(cmd, c.sourceOpts.Embedded)
 	cmd.Flags().Bool("mark-applied", false, "Mark an incomplete version applied after verifying its up changes")
 	cmd.Flags().Bool("delete-failed", false, "Remove an incomplete version after verifying its up changes are absent")
 	cmd.Flags().Uint64("version", 0, "Version to resolve (required with either recovery action)")
@@ -40,6 +45,13 @@ func (c *RecoverCommand) Execute(ctx *core.Context, args []string) error {
 	if err := cmd.ValidateFlagGroups(); err != nil {
 		return err
 	}
+	if err := validateLedgerFlags(ctx, cmd, c.sourceOpts.Embedded); err != nil {
+		return err
+	}
+	if delegated, err := maybeDelegateToApp(ctx, cmd, c.sourceOpts, args); err != nil || delegated {
+		return err
+	}
+
 	mark, _ := cmd.Flags().GetBool("mark-applied")
 	remove, _ := cmd.Flags().GetBool("delete-failed")
 	verify, _ := cmd.Flags().GetBool("verify")
@@ -48,7 +60,7 @@ func (c *RecoverCommand) Execute(ctx *core.Context, args []string) error {
 		return fmt.Errorf("specify --version with the recovery action")
 	}
 
-	database, err := db.NewDBFromConfig(ctx.Config)
+	database, err := openLedgerDB(ctx, cmd, false)
 	if err != nil {
 		return fmt.Errorf("failed to connect to database: %w", err)
 	}
@@ -58,12 +70,17 @@ func (c *RecoverCommand) Execute(ctx *core.Context, args []string) error {
 	dir := migrationPath(cmd)
 	out := cmd.OutOrStdout()
 	// Incomplete entries can be inspected or deleted even if a source file needs repair.
-	app, err := runner.New(database.DB, runner.Config{Driver: database.Driver}, runner.SliceSource(nil))
+	cfg := runnerConfigFromFlags(cmd, database.Driver, false)
+	app, err := runner.New(database.DB, cfg, runner.SliceSource(nil))
 	if err != nil {
 		return err
 	}
 	if mark {
-		if err := verifyRecoverySource(ctx, app, dir, version); err != nil {
+		src, err := resolveSource(cmd, c.sourceOpts)
+		if err != nil {
+			return err
+		}
+		if err := verifyRecoverySource(ctx, app, src, version); err != nil {
 			return err
 		}
 		if err := app.Resolve(cmdCtx, version, runner.ResolveMarkApplied); err != nil {
@@ -78,7 +95,11 @@ func (c *RecoverCommand) Execute(ctx *core.Context, args []string) error {
 		fmt.Fprintf(out, "Removed incomplete ledger entry for migration %d.\n", version)
 	}
 	if verify {
-		return verifyLedger(ctx, database, dir)
+		src, err := resolveSource(cmd, c.sourceOpts)
+		if err != nil {
+			return err
+		}
+		return verifyLedger(ctx, database, cmd, src)
 	}
 	if mark || remove {
 		return nil
@@ -101,7 +122,7 @@ func (c *RecoverCommand) Execute(ctx *core.Context, args []string) error {
 	return nil
 }
 
-func verifyRecoverySource(ctx *core.Context, app *runner.Runner, dir string, version uint64) error {
+func verifyRecoverySource(ctx *core.Context, app *runner.Runner, src runner.Source, version uint64) error {
 	status, err := app.Status(commandContext(ctx.Cmd))
 	if err != nil {
 		return err
@@ -110,7 +131,7 @@ func verifyRecoverySource(ctx *core.Context, app *runner.Runner, dir string, ver
 		if record.Version != version || record.Status == "applied" {
 			continue
 		}
-		files, err := loadCatalog(dir)
+		files, err := src.Load()
 		if err != nil {
 			return err
 		}
@@ -118,13 +139,13 @@ func verifyRecoverySource(ctx *core.Context, app *runner.Runner, dir string, ver
 			if file.Version == version && file.UpChecksum == record.UpChecksum {
 				return nil
 			}
+			if file.Version == version {
+				return fmt.Errorf("migration %d does not match its original up checksum; delete the failed entry after reverting or repair the source before marking applied", version)
+			}
 		}
-		return fmt.Errorf("migration %d requires its original up checksum before it can be marked applied", version)
+		return fmt.Errorf("migration %d is missing from source; cannot verify up checksum", version)
 	}
-	return fmt.Errorf("migration %d has no incomplete ledger entry", version)
+	return nil
 }
 
-func printRecoveryCommands(out io.Writer, dir string, version uint64) {
-	fmt.Fprintf(out, "  After verifying the up changes are present: forge migrate recover --path %q --version %d --mark-applied\n", dir, version)
-	fmt.Fprintf(out, "  After verifying the up changes are absent: forge migrate recover --path %q --version %d --delete-failed\n", dir, version)
-}
+var _ io.Writer

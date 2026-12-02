@@ -18,7 +18,7 @@ forge migrate status
 forge migrate rollback
 ```
 
-`makemigrations` requires a name and writes the next numbered file. `--auto` diffs models against migrations; `--empty` creates a blank migration; `--with-down` adds a rollback section. Without down SQL, a migration is forward-only. A hand-written file can use this form:
+`makemigrations` requires a name and writes the next numbered file. `--auto` diffs models against migrations; `--empty` creates a blank SQL migration; `--go` creates a Go data-migration skeleton (and `migrations/registry.go` if absent); `--with-down` adds a rollback section or Go down callback. Without down SQL/callback, a migration is forward-only. Go migrations are **data-only** (keep DDL in `.sql` files so schema diffs stay accurate). When `./migrations` contains `.go` migrations, `forge migrate ...` delegates to `go run ./cmd/server migrate ...` (configurable via `--app-cmd`), while `./myapp migrate ...` runs embedded SQL and Go migrations directly in production with no Go toolchain required. A hand-written SQL file can use this form:
 
 ```sql
 -- SQL before the down directive is applied by migrate up.

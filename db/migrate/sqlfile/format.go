@@ -39,9 +39,8 @@ func ParseFile(filename, content string) (ParsedFile, error) {
 		return ParsedFile{}, fmt.Errorf("legacy migration %q uses .up.sql or .down.sql", filename)
 	}
 	stem, hasSQLSuffix := strings.CutSuffix(filename, ".sql")
-	prefix, name, hasName := strings.Cut(stem, "_")
-	version, err := strconv.ParseUint(prefix, 10, 64)
-	if !hasSQLSuffix || !hasName || name == "" || err != nil || version == 0 || path.Base(filename) != filename {
+	version, name, ok := parseVersionedStem(stem)
+	if !hasSQLSuffix || !ok || path.Base(filename) != filename {
 		return ParsedFile{}, fmt.Errorf("invalid migration filename %q: expected <positive version>_<name>.sql", filename)
 	}
 
@@ -160,6 +159,62 @@ func (p *sectionParser) applyDirective(directive string) error {
 		return fmt.Errorf("unknown forge directive %q", fields[0])
 	}
 	return nil
+}
+
+func parseVersionedStem(stem string) (uint64, string, bool) {
+	prefix, name, hasName := strings.Cut(stem, "_")
+	version, err := strconv.ParseUint(prefix, 10, 64)
+	if !hasName || name == "" || err != nil || version == 0 {
+		return 0, "", false
+	}
+	return version, name, true
+}
+
+// NextVersion returns max(version)+1 across <version>_<name>.sql and non-test
+// <version>_<name>.go files in dir. Non-versioned helper .go files are ignored.
+func NextVersion(fsys fs.FS, dir string) (uint64, error) {
+	if dir == "" {
+		dir = "."
+	}
+	entries, err := fs.ReadDir(fsys, dir)
+	if err != nil {
+		return 0, fmt.Errorf("read migrations directory %q: %w", dir, err)
+	}
+	var maxVer uint64
+	seen := make(map[uint64]string)
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if isLegacyFile(name) {
+			return 0, fmt.Errorf("legacy migration %q is incompatible with a single-file catalog", path.Join(dir, name))
+		}
+		var stem string
+		switch {
+		case strings.HasSuffix(name, ".sql"):
+			stem = strings.TrimSuffix(name, ".sql")
+		case strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go"):
+			stem = strings.TrimSuffix(name, ".go")
+		default:
+			continue
+		}
+		ver, _, ok := parseVersionedStem(stem)
+		if !ok {
+			if strings.HasSuffix(name, ".sql") {
+				return 0, fmt.Errorf("invalid migration filename %q: expected <positive version>_<name>.sql", name)
+			}
+			continue
+		}
+		if prev, dup := seen[ver]; dup {
+			return 0, fmt.Errorf("duplicate migration version %d in %q and %q", ver, prev, name)
+		}
+		seen[ver] = name
+		if ver > maxVer {
+			maxVer = ver
+		}
+	}
+	return maxVer + 1, nil
 }
 
 func isLegacyFile(filename string) bool {

@@ -84,7 +84,13 @@ func (r *Runner) ledgerFor(ctx context.Context, q DBTX) (ledger, string, error) 
 	return l, database, nil
 }
 
-func (r *Runner) withWriter(ctx context.Context, fn func(*sql.Conn, ledger) error) (err error) {
+type writerSession struct {
+	conn           *sql.Conn
+	ledger         ledger
+	discardOnClose bool
+}
+
+func (r *Runner) withWriter(ctx context.Context, fn func(*writerSession) error) (err error) {
 	connectCtx, cancel := context.WithTimeout(ctx, r.lockWait())
 	conn, err := r.db.Conn(connectCtx)
 	cancel()
@@ -102,10 +108,11 @@ func (r *Runner) withWriter(ctx context.Context, fn func(*sql.Conn, ledger) erro
 	if err != nil {
 		return err
 	}
+	session := &writerSession{conn: conn, ledger: l}
 	if l.driver == DriverSQLite {
-		return withSQLiteBusyTimeout(ctx, conn, func() error { return fn(conn, l) })
+		return withSQLiteBusyTimeout(ctx, conn, func() error { return fn(session) })
 	}
-	return r.withAdvisoryLock(ctx, conn, database, l, func() error { return fn(conn, l) })
+	return r.withAdvisoryLock(ctx, session, database, func() error { return fn(session) })
 }
 
 func checkPostgresWritable(ctx context.Context, conn *sql.Conn) error {
@@ -123,21 +130,21 @@ func checkPostgresWritable(ctx context.Context, conn *sql.Conn) error {
 	return nil
 }
 
-func (r *Runner) withAdvisoryLock(ctx context.Context, conn *sql.Conn, database string, l ledger, fn func() error) (err error) {
+func (r *Runner) withAdvisoryLock(ctx context.Context, s *writerSession, database string, fn func() error) (err error) {
 	hash := fnv.New64a()
 	// hash.Hash.Write is documented to never return an error.
-	_, _ = hash.Write([]byte(database + ":" + l.schema + ":" + l.table))
+	_, _ = hash.Write([]byte(database + ":" + s.ledger.schema + ":" + s.ledger.table))
 	key := int64(hash.Sum64())
-	if err := r.acquireAdvisoryLock(ctx, conn, key); err != nil {
+	if err := r.acquireAdvisoryLock(ctx, s.conn, key); err != nil {
 		// Acquisition may have reached the server before the client saw an error.
-		joinError(&err, discardConn(conn), "discard PostgreSQL migration connection")
+		joinError(&err, discardConn(s.conn), "discard PostgreSQL migration connection")
 		return err
 	}
 	defer func() {
 		cleanup, cancel := cleanupContext(ctx)
 		defer cancel()
 		var unlocked bool
-		unlockErr := conn.QueryRowContext(cleanup, `SELECT pg_catalog.pg_advisory_unlock($1)`, key).Scan(&unlocked)
+		unlockErr := s.conn.QueryRowContext(cleanup, `SELECT pg_catalog.pg_advisory_unlock($1)`, key).Scan(&unlocked)
 		if errors.Is(unlockErr, sql.ErrConnDone) {
 			return // Connection already discarded.
 		}
@@ -145,8 +152,8 @@ func (r *Runner) withAdvisoryLock(ctx context.Context, conn *sql.Conn, database 
 			unlockErr = errors.New("migration advisory lock was not held by this session")
 		}
 		joinError(&err, unlockErr, "release PostgreSQL migration lock")
-		if unlockErr != nil || ctx.Err() != nil {
-			joinError(&err, discardConn(conn), "discard PostgreSQL migration connection")
+		if unlockErr != nil || ctx.Err() != nil || s.discardOnClose {
+			joinError(&err, discardConn(s.conn), "discard PostgreSQL migration connection")
 		}
 	}()
 	return fn()

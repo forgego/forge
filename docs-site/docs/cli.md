@@ -45,7 +45,7 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 
 | Command | Description |
 |---|---|
-| `forge makemigrations <name> --auto --models <dir>` | Diff models vs migration SQL history and write a single `000001_name.sql` file (use `--with-down` for `-- forge:down`) |
+| `forge makemigrations <name> --auto --models <dir>` | Diff models vs migration SQL history and write a single `000001_name.sql` file (use `--with-down` for `-- forge:down`; use `--go` for a Go data migration) |
 | `forge migrate up` | Apply all pending migrations and framework store tables |
 | `forge migrate to <version>` | Apply application migrations through a target version |
 | `forge migrate identity` | Apply embedded migrations for the built-in identity tables (`forge_identity_migrations`) |

@@ -4,6 +4,7 @@ package runner
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -43,19 +45,101 @@ type DBTX interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
-// Migration describes the up and down operations for one version. A Go
-// callback takes precedence over SQL in its direction and must leave
-// transaction control to the runner. Set UpChecksum to identify Go revisions.
+// BatchHandle is passed to Go batch migrations (TxModeNone) to run non-transactional
+// reads/statements alongside bounded per-batch transactions via InTx.
+type BatchHandle interface {
+	DBTX
+	InTx(ctx context.Context, fn func(DBTX) error) error
+}
+
+// Migration describes the up and down operations for one version.
+// Set UpChecksum to identify Go revisions (NewGoMigration / NewGoBatchMigration set it automatically).
 type Migration struct {
-	Version    uint64
-	Name       string
-	UpSQL      string
-	DownSQL    string
-	HasDown    bool
-	TxMode     sqlfile.TxMode
-	UpChecksum string
-	UpFunc     func(context.Context, DBTX) error
-	DownFunc   func(context.Context, DBTX) error
+	Version       uint64
+	Name          string
+	UpSQL         string
+	DownSQL       string
+	HasDown       bool
+	TxMode        sqlfile.TxMode
+	UpChecksum    string
+	Destructive   bool
+	UpFunc        func(context.Context, DBTX) error
+	DownFunc      func(context.Context, DBTX) error
+	UpBatchFunc   func(context.Context, BatchHandle) error
+	DownBatchFunc func(context.Context, BatchHandle) error
+}
+
+// GoMigrationChecksum computes the identity SHA-256 checksum for a Go migration.
+func GoMigrationChecksum(version uint64, name string, txMode sqlfile.TxMode) string {
+	if txMode == "" {
+		txMode = sqlfile.TxModeFile
+	}
+	sum := sha256.Sum256([]byte("go:v1\n" + strconv.FormatUint(version, 10) + "\n" + name + "\n" + string(txMode)))
+	return hex.EncodeToString(sum[:])
+}
+
+// GoOption configures a Go data migration constructed by NewGoMigration or NewGoBatchMigration.
+type GoOption func(*Migration)
+
+// WithGoDown attaches a transactional rollback callback to a Go migration.
+func WithGoDown(fn func(context.Context, DBTX) error) GoOption {
+	return func(m *Migration) {
+		if fn != nil {
+			m.DownFunc = fn
+			m.HasDown = true
+		}
+	}
+}
+
+// WithGoBatchDown attaches a batch rollback callback to a Go batch migration.
+func WithGoBatchDown(fn func(context.Context, BatchHandle) error) GoOption {
+	return func(m *Migration) {
+		if fn != nil {
+			m.DownBatchFunc = fn
+			m.HasDown = true
+		}
+	}
+}
+
+// WithGoDestructive marks a Go migration as destructive so it requires AllowDestructive.
+func WithGoDestructive() GoOption {
+	return func(m *Migration) {
+		m.Destructive = true
+	}
+}
+
+// NewGoMigration constructs a transactional (TxModeFile) Go data migration with an identity checksum.
+func NewGoMigration(version uint64, name string, up func(context.Context, DBTX) error, opts ...GoOption) Migration {
+	m := Migration{
+		Version:    version,
+		Name:       name,
+		TxMode:     sqlfile.TxModeFile,
+		UpChecksum: GoMigrationChecksum(version, name, sqlfile.TxModeFile),
+		UpFunc:     up,
+	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&m)
+		}
+	}
+	return m
+}
+
+// NewGoBatchMigration constructs a batched (TxModeNone) Go data migration with an identity checksum.
+func NewGoBatchMigration(version uint64, name string, up func(context.Context, BatchHandle) error, opts ...GoOption) Migration {
+	m := Migration{
+		Version:     version,
+		Name:        name,
+		TxMode:      sqlfile.TxModeNone,
+		UpChecksum:  GoMigrationChecksum(version, name, sqlfile.TxModeNone),
+		UpBatchFunc: up,
+	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&m)
+		}
+	}
+	return m
 }
 
 // Source loads one catalog snapshot per runner operation.
@@ -93,6 +177,25 @@ func DirSource(path string) Source { return FSSource(os.DirFS(path), ".") }
 func SliceSource(migrations []Migration) Source {
 	snapshot := slices.Clone(migrations)
 	return loadFunc(func() ([]Migration, error) { return slices.Clone(snapshot), nil })
+}
+
+// CompositeSource merges multiple migration sources into one catalog.
+func CompositeSource(sources ...Source) Source {
+	copied := slices.Clone(sources)
+	return loadFunc(func() ([]Migration, error) {
+		var all []Migration
+		for _, src := range copied {
+			if src == nil {
+				continue
+			}
+			items, err := src.Load()
+			if err != nil {
+				return nil, err
+			}
+			all = append(all, items...)
+		}
+		return all, nil
+	})
 }
 
 // Config controls the ledger, database lock, and migration policy.
@@ -197,7 +300,7 @@ func loadCatalog(source Source) ([]Migration, error) {
 			return nil, fmt.Errorf("migration version %d is outside the ledger's positive BIGINT range", m.Version)
 		}
 		if i > 0 && migrations[i-1].Version == m.Version {
-			return nil, fmt.Errorf("duplicate migration version %d", m.Version)
+			return nil, fmt.Errorf("duplicate migration version %d (%q and %q)", m.Version, migrations[i-1].Name, m.Name)
 		}
 		if m.TxMode == "" {
 			m.TxMode = sqlfile.TxModeFile
@@ -205,7 +308,40 @@ func loadCatalog(source Source) ([]Migration, error) {
 		if m.TxMode != sqlfile.TxModeFile && m.TxMode != sqlfile.TxModeNone {
 			return nil, fmt.Errorf("migration %d has invalid transaction mode %q", m.Version, m.TxMode)
 		}
-		if m.UpChecksum == "" {
+		hasUpGo := m.UpFunc != nil || m.UpBatchFunc != nil
+		hasDownGo := m.DownFunc != nil || m.DownBatchFunc != nil
+		if m.UpFunc != nil && m.UpBatchFunc != nil {
+			return nil, fmt.Errorf("migration %d (%s) cannot set both UpFunc and UpBatchFunc", m.Version, m.Name)
+		}
+		if m.DownFunc != nil && m.DownBatchFunc != nil {
+			return nil, fmt.Errorf("migration %d (%s) cannot set both DownFunc and DownBatchFunc", m.Version, m.Name)
+		}
+		if hasUpGo && strings.TrimSpace(m.UpSQL) != "" {
+			return nil, fmt.Errorf("migration %d (%s) cannot mix Go up callback and UpSQL", m.Version, m.Name)
+		}
+		if hasDownGo && strings.TrimSpace(m.DownSQL) != "" {
+			return nil, fmt.Errorf("migration %d (%s) cannot mix Go down callback and DownSQL", m.Version, m.Name)
+		}
+		if m.UpFunc != nil && m.TxMode != sqlfile.TxModeFile {
+			return nil, fmt.Errorf("migration %d (%s): UpFunc requires TxModeFile (use UpBatchFunc for TxModeNone)", m.Version, m.Name)
+		}
+		if m.DownFunc != nil && m.TxMode != sqlfile.TxModeFile {
+			return nil, fmt.Errorf("migration %d (%s): DownFunc requires TxModeFile (use DownBatchFunc for TxModeNone)", m.Version, m.Name)
+		}
+		if m.UpBatchFunc != nil && m.TxMode != sqlfile.TxModeNone {
+			return nil, fmt.Errorf("migration %d (%s): UpBatchFunc requires TxModeNone", m.Version, m.Name)
+		}
+		if m.DownBatchFunc != nil && m.TxMode != sqlfile.TxModeNone {
+			return nil, fmt.Errorf("migration %d (%s): DownBatchFunc requires TxModeNone", m.Version, m.Name)
+		}
+		if hasDownGo {
+			m.HasDown = true
+		}
+		if hasUpGo || hasDownGo {
+			if m.UpChecksum == "" {
+				return nil, fmt.Errorf("migration %d (%s): Go migration requires an explicit UpChecksum", m.Version, m.Name)
+			}
+		} else if m.UpChecksum == "" {
 			m.UpChecksum = sqlfile.UpChecksum(m.TxMode, m.UpSQL)
 		}
 		if digest, err := hex.DecodeString(m.UpChecksum); err != nil || len(digest) != 32 {

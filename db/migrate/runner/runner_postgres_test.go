@@ -70,9 +70,9 @@ func TestPostgresTransactionalFailure(t *testing.T) {
 	db, _, schema := testPostgres(t)
 	failure := errors.New("stop after creating the table")
 	cfg := Config{Driver: DriverPostgres, Schema: schema, DDLLockTimeout: 250 * time.Millisecond, StatementTimeout: 500 * time.Millisecond}
-	r := newRunner(t, db, cfg, SliceSource([]Migration{{Version: 1, UpFunc: func(ctx context.Context, tx DBTX) error {
-		if _, ok := tx.(*sql.Tx); !ok {
-			return fmt.Errorf("Go migration received %T, want *sql.Tx", tx)
+	r := newRunner(t, db, cfg, SliceSource([]Migration{NewGoMigration(1, "tx_failure", func(ctx context.Context, tx DBTX) error {
+		if _, ok := tx.(*sql.Tx); ok {
+			return fmt.Errorf("Go migration exposed raw *sql.Tx")
 		}
 		var lock, statement string
 		if err := tx.QueryRowContext(ctx, "SELECT current_setting('lock_timeout'), current_setting('statement_timeout')").
@@ -86,7 +86,7 @@ func TestPostgresTransactionalFailure(t *testing.T) {
 			return err
 		}
 		return failure
-	}}}))
+	})}))
 	wantError(t, r.Apply(t.Context()), failure)
 	if count(t, db, "SELECT count(*) FROM forge_migrations") != 0 ||
 		count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename = 'widgets'") != 0 {
@@ -155,27 +155,25 @@ func TestPostgresNonTransactionalGoAndTimeoutReset(t *testing.T) {
 	db, _, schema := testPostgres(t)
 	db.SetMaxOpenConns(1)
 	execSQL(t, db, "SET statement_timeout = '2s'")
-	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, StatementTimeout: 500 * time.Millisecond}, SliceSource([]Migration{{
-		Version: 1, TxMode: sqlfile.TxModeNone,
-		UpFunc: func(ctx context.Context, q DBTX) error {
-			if _, ok := q.(*sql.Conn); !ok {
-				return fmt.Errorf("Go migration received %T, want *sql.Conn", q)
-			}
-			var timeout string
-			if err := q.QueryRowContext(ctx, "SHOW statement_timeout").Scan(&timeout); err != nil {
+	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, StatementTimeout: 500 * time.Millisecond}, SliceSource([]Migration{
+		NewGoBatchMigration(1, "non_tx_batch",
+			func(ctx context.Context, q BatchHandle) error {
+				var timeout string
+				if err := q.QueryRowContext(ctx, "SHOW statement_timeout").Scan(&timeout); err != nil {
+					return err
+				}
+				if timeout != "500ms" {
+					return fmt.Errorf("statement timeout = %q, want 500ms", timeout)
+				}
+				_, err := q.ExecContext(ctx, "CREATE TABLE widgets(id INTEGER)")
 				return err
-			}
-			if timeout != "500ms" {
-				return fmt.Errorf("statement timeout = %q, want 500ms", timeout)
-			}
-			_, err := q.ExecContext(ctx, "CREATE TABLE widgets(id INTEGER)")
-			return err
-		},
-		DownFunc: func(ctx context.Context, q DBTX) error {
-			_, err := q.ExecContext(ctx, "DROP TABLE widgets")
-			return err
-		},
-	}}))
+			},
+			WithGoBatchDown(func(ctx context.Context, q BatchHandle) error {
+				_, err := q.ExecContext(ctx, "DROP TABLE widgets")
+				return err
+			}),
+		),
+	}))
 	ctx := t.Context()
 	must(t, r.Apply(ctx))
 	status, err := r.Status(ctx)
@@ -229,16 +227,15 @@ func TestPostgresCancellationDiscardsSession(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	var pid int
-	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{{
-		Version: 1, TxMode: sqlfile.TxModeNone,
-		UpFunc: func(ctx context.Context, q DBTX) error {
+	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{
+		NewGoBatchMigration(1, "cancel_session", func(ctx context.Context, q BatchHandle) error {
 			if err := q.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&pid); err != nil {
 				return err
 			}
 			cancel()
 			return ctx.Err()
-		},
-	}}))
+		}),
+	}))
 	wantError(t, r.Apply(ctx), context.Canceled)
 	var newPID int
 	must(t, db.QueryRowContext(t.Context(), "SELECT pg_backend_pid()").Scan(&newPID))
@@ -246,4 +243,83 @@ func TestPostgresCancellationDiscardsSession(t *testing.T) {
 		t.Fatalf("migration session %d was reused as %d", pid, newPID)
 	}
 	wantError(t, r.Apply(t.Context()), ErrDirtyState)
+}
+
+func TestPostgresMixedSQLAndGoBatchMigration(t *testing.T) {
+	db, _, schema := testPostgres(t)
+	src := CompositeSource(
+		SliceSource([]Migration{{
+			Version: 1, Name: "create_items",
+			UpSQL:   "CREATE TABLE items (id BIGINT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'new'); INSERT INTO items (id) VALUES (1), (2);",
+			DownSQL: "DROP TABLE items;", HasDown: true,
+		}}),
+		SliceSource([]Migration{
+			NewGoBatchMigration(2, "backfill_items",
+				func(ctx context.Context, b BatchHandle) error {
+					return b.InTx(ctx, func(tx DBTX) error {
+						_, err := tx.ExecContext(ctx, "UPDATE items SET status = 'ready'")
+						return err
+					})
+				},
+				WithGoBatchDown(func(ctx context.Context, b BatchHandle) error {
+					return b.InTx(ctx, func(tx DBTX) error {
+						_, err := tx.ExecContext(ctx, "UPDATE items SET status = 'new'")
+						return err
+					})
+				}),
+			),
+		}),
+	)
+
+	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, src)
+	ctx := t.Context()
+	must(t, r.Apply(ctx))
+
+	var ready int
+	must(t, db.QueryRowContext(ctx, "SELECT count(*) FROM items WHERE status = 'ready'").Scan(&ready))
+	if ready != 2 {
+		t.Fatalf("ready count = %d, want 2", ready)
+	}
+
+	must(t, r.Rollback(ctx, 1))
+	must(t, db.QueryRowContext(ctx, "SELECT count(*) FROM items WHERE status = 'new'").Scan(&ready))
+	if ready != 2 {
+		t.Fatalf("new count after rollback = %d, want 2", ready)
+	}
+}
+
+func TestPostgresBatchAbortedTxRecoveryAndDiscard(t *testing.T) {
+	db, _, schema := testPostgres(t)
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	var pid int
+	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{
+		NewGoBatchMigration(1, "leftover_aborted_tx", func(ctx context.Context, b BatchHandle) error {
+			if err := b.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&pid); err != nil {
+				return err
+			}
+			if _, err := b.ExecContext(ctx, "BEGIN"); err != nil {
+				return err
+			}
+			_, err := b.ExecContext(ctx, "SELECT * FROM nonexistent_table_abc")
+			return err
+		}),
+	}))
+
+	ctx := t.Context()
+	if err := r.Apply(ctx); err == nil {
+		t.Fatal("expected failure from nonexistent table")
+	}
+
+	var newPID int
+	must(t, db.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&newPID))
+	if pid == 0 || pid == newPID {
+		t.Fatalf("batch connection %d was reused as %d", pid, newPID)
+	}
+
+	status, err := r.Status(ctx)
+	must(t, err)
+	if !status.Dirty || len(status.Applied) != 1 || status.Applied[0].Status != "failed" {
+		t.Fatalf("expected failed ledger record after aborted tx, got %+v", status.Applied)
+	}
 }

@@ -84,7 +84,7 @@ func testCompetingWriters(t *testing.T, first, second *sql.DB, cfg Config) {
 	ctx := t.Context()
 	entered, release := make(chan struct{}), make(chan struct{})
 	var calls atomic.Int32
-	source := SliceSource([]Migration{{Version: 1, UpFunc: func(ctx context.Context, tx DBTX) error {
+	source := SliceSource([]Migration{NewGoMigration(1, "competing_writers", func(ctx context.Context, tx DBTX) error {
 		if calls.Add(1) != 1 {
 			return errors.New("migration executed twice")
 		}
@@ -96,7 +96,7 @@ func testCompetingWriters(t *testing.T, first, second *sql.DB, cfg Config) {
 		}
 		_, err := tx.ExecContext(ctx, "CREATE TABLE widgets(id INTEGER)")
 		return err
-	}}})
+	})})
 	r1 := newRunner(t, first, cfg, source)
 	r2 := newRunner(t, second, cfg, source)
 	cfg.LockWait = 100 * time.Millisecond

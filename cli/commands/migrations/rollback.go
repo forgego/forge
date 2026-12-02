@@ -5,23 +5,33 @@ import (
 	"fmt"
 
 	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/spf13/cobra"
 )
 
 // RollbackCommand rolls back application migrations.
-type RollbackCommand struct{}
+type RollbackCommand struct {
+	sourceOpts SourceOptions
+}
 
 func NewRollbackCommand() *RollbackCommand { return &RollbackCommand{} }
+
+func NewRollbackCommandWithSource(opts SourceOptions) *RollbackCommand {
+	return &RollbackCommand{sourceOpts: opts}
+}
 
 func (c *RollbackCommand) Definition() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "rollback",
 		Short: "Roll back applied application migrations",
 		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := core.NewContext()
+			ctx.Cmd = cmd
+			return c.Execute(ctx, args)
+		},
 	}
-	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
+	addLedgerFlags(cmd, c.sourceOpts.Embedded)
 	cmd.Flags().Int("steps", 1, "Number of migrations to revert in reverse application order")
 	cmd.Flags().Uint64("to", 0, "Revert applied versions above this version (0 reverts all)")
 	cmd.MarkFlagsMutuallyExclusive("steps", "to")
@@ -33,16 +43,27 @@ func (c *RollbackCommand) Execute(ctx *core.Context, args []string) error {
 	if err := cmd.ValidateFlagGroups(); err != nil {
 		return err
 	}
+	if err := validateLedgerFlags(ctx, cmd, c.sourceOpts.Embedded); err != nil {
+		return err
+	}
+	if delegated, err := maybeDelegateToApp(ctx, cmd, c.sourceOpts, args); err != nil || delegated {
+		return err
+	}
+
 	steps, _ := cmd.Flags().GetInt("steps")
 	target, _ := cmd.Flags().GetUint64("to")
 
-	database, err := db.NewDBFromConfig(ctx.Config)
+	src, err := resolveSource(cmd, c.sourceOpts)
+	if err != nil {
+		return err
+	}
+	database, err := openLedgerDB(ctx, cmd, false)
 	if err != nil {
 		return fmt.Errorf("failed to connect to database: %w", err)
 	}
 	defer database.Close()
 
-	app, err := newAppRunner(database, migrationPath(cmd))
+	app, err := newAppRunner(database, cmd, src)
 	if err != nil {
 		return err
 	}
@@ -53,7 +74,7 @@ func (c *RollbackCommand) Execute(ctx *core.Context, args []string) error {
 		err = app.Rollback(cmdCtx, steps)
 	}
 	if errors.Is(err, runner.ErrForwardOnly) {
-		return fmt.Errorf("rollback failed: %w. Add executable SQL under -- forge:down to enable rollback", err)
+		return fmt.Errorf("rollback failed: %w. Add executable SQL under -- forge:down (or a Go down callback) to enable rollback", err)
 	}
 	if err != nil {
 		return fmt.Errorf("rollback failed: %w", err)

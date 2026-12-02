@@ -1,8 +1,12 @@
 package migrations
 
 import (
+	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
+	"strings"
+	"unicode"
 
 	"github.com/forgego/forge/cli/core"
 	migratecore "github.com/forgego/forge/db/migrate/core"
@@ -25,31 +29,54 @@ func (c *MakeMigrationsCommand) Definition() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "makemigrations <name>",
 		Short: "Create a new migration file",
-		Long:  "Create a sequential migration file (for example, 000001_name.sql). Use --auto to generate SQL from models.",
+		Long:  "Create a sequential migration file (for example, 000001_name.sql). Use --auto to generate SQL from models or --go for a Go data migration.",
 		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := core.NewContext()
+			ctx.Cmd = cmd
+			return c.Execute(ctx, args)
+		},
 	}
 	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
 	cmd.Flags().String("models", "./models", "Directory containing model definitions (used with --auto)")
-	cmd.Flags().Bool("with-down", false, "Include a rollback section")
+	cmd.Flags().Bool("with-down", false, "Include a rollback section or Go down callback")
 	cmd.Flags().Bool("auto", false, "Generate SQL from models automatically")
-	cmd.Flags().Bool("empty", false, "Create an empty migration file")
+	cmd.Flags().Bool("empty", false, "Create an empty SQL migration file")
+	cmd.Flags().Bool("go", false, "Create a Go data migration skeleton")
 	cmd.Flags().Bool("verbose", false, "Reserved for future diagnostic output")
+	cmd.MarkFlagsMutuallyExclusive("auto", "empty", "go")
 	return cmd
 }
 
 // Execute runs the command logic.
 func (c *MakeMigrationsCommand) Execute(ctx *core.Context, args []string) error {
 	cmd := ctx.Cmd
+	if err := cmd.ValidateFlagGroups(); err != nil {
+		return err
+	}
 	dir := migrationPath(cmd)
 	out := cmd.OutOrStdout()
 	withDown, _ := cmd.Flags().GetBool("with-down")
 	auto, _ := cmd.Flags().GetBool("auto")
+	goMig, _ := cmd.Flags().GetBool("go")
 
 	before, err := loadCatalog(dir)
 	if err != nil {
 		return err
 	}
 	name := args[0]
+	if goMig {
+		regPath, migPath, err := createGoMigrationFile(dir, name, withDown)
+		if err != nil {
+			return fmt.Errorf("failed to create Go migration: %w", err)
+		}
+		if regPath != "" {
+			fmt.Fprintf(out, "✓ Created migration registry %s\n", regPath)
+		}
+		fmt.Fprintf(out, "✓ Created Go migration file %s\n", migPath)
+		return nil
+	}
+
 	var upSQL, downSQL string
 	if auto {
 		models, _ := cmd.Flags().GetString("models")
@@ -68,12 +95,121 @@ func (c *MakeMigrationsCommand) Execute(ctx *core.Context, args []string) error 
 	if withDown {
 		downSQL = "-- Add your rollback SQL here"
 	}
-	path, err := createMigrationFile(dir, name, upSQL, downSQL, before)
+	path, err := createMigrationFile(dir, name, upSQL, downSQL)
 	if err != nil {
 		return fmt.Errorf("failed to create migration file: %w", err)
 	}
 	fmt.Fprintf(out, "✓ Created migration file %s\n", path)
 	return nil
+}
+
+func goPackageName(dir string) string {
+	base := filepath.Base(filepath.Clean(dir))
+	var b strings.Builder
+	for i, r := range strings.ToLower(base) {
+		if unicode.IsLetter(r) || (i > 0 && unicode.IsDigit(r)) || r == '_' {
+			b.WriteRune(r)
+		}
+	}
+	if b.Len() == 0 {
+		return "migrations"
+	}
+	return b.String()
+}
+
+func goMigrationIdent(name string) string {
+	var b strings.Builder
+	upperNext := true
+	for _, r := range name {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			if upperNext {
+				b.WriteRune(unicode.ToUpper(r))
+				upperNext = false
+			} else {
+				b.WriteRune(r)
+			}
+		} else {
+			upperNext = true
+		}
+	}
+	if b.Len() == 0 {
+		return "Migration"
+	}
+	return b.String()
+}
+
+func createGoMigrationFile(dir, name string, withDown bool) (registryPath string, migrationPath string, err error) {
+	if err := validateMigrationName(name); err != nil {
+		return "", "", err
+	}
+	next, err := nextMigrationVersion(dir)
+	if err != nil {
+		return "", "", err
+	}
+	if err := os.MkdirAll(dir, 0750); err != nil {
+		return "", "", err
+	}
+
+	pkg := goPackageName(dir)
+	regFile := filepath.Join(dir, "registry.go")
+	if _, statErr := os.Stat(regFile); os.IsNotExist(statErr) {
+		regContent := fmt.Sprintf(`package %s
+
+import (
+	"embed"
+
+	"github.com/forgego/forge/db/migrate/runner"
+)
+
+//go:embed *
+var sqlFiles embed.FS
+
+var goMigrations []runner.Migration
+
+// Register adds a Go data migration to the package catalog.
+func Register(m runner.Migration) {
+	goMigrations = append(goMigrations, m)
+}
+
+// Source returns the combined SQL and Go migration catalog.
+func Source() runner.Source {
+	return runner.CompositeSource(runner.FSSource(sqlFiles, "."), runner.SliceSource(goMigrations))
+}
+`, pkg)
+		// #nosec G304 -- regFile is under the validated migrations directory.
+		if err := os.WriteFile(regFile, []byte(regContent), 0600); err != nil {
+			return "", "", err
+		}
+		registryPath = regFile
+	}
+
+	ident := fmt.Sprintf("%06d%s", next, goMigrationIdent(name))
+	upFn := "up" + ident
+	downFn := "down" + ident
+	var body strings.Builder
+	fmt.Fprintf(&body, "package %s\n\nimport (\n\t\"context\"\n\n\t\"github.com/forgego/forge/db/migrate/runner\"\n)\n\nfunc init() {\n", pkg)
+	if withDown {
+		fmt.Fprintf(&body, "\tRegister(runner.NewGoMigration(%d, %q, %s, runner.WithGoDown(%s)))\n", next, name, upFn, downFn)
+	} else {
+		fmt.Fprintf(&body, "\tRegister(runner.NewGoMigration(%d, %q, %s))\n", next, name, upFn)
+	}
+	fmt.Fprintf(&body, "}\n\nfunc %s(ctx context.Context, db runner.DBTX) error {\n\t// Data-only migration: keep schema DDL in .sql files.\n\treturn nil\n}\n", upFn)
+	if withDown {
+		fmt.Fprintf(&body, "\nfunc %s(ctx context.Context, db runner.DBTX) error {\n\treturn nil\n}\n", downFn)
+	}
+
+	migFile := filepath.Join(dir, fmt.Sprintf("%06d_%s.go", next, name))
+	// #nosec G304 -- name is validated above to contain no path separators or wildcards.
+	f, err := os.OpenFile(migFile, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return registryPath, "", err
+	}
+	_, writeErr := f.WriteString(body.String())
+	closeErr := f.Close()
+	if writeErr != nil || closeErr != nil {
+		return registryPath, "", errors.Join(writeErr, closeErr, os.Remove(migFile))
+	}
+	return registryPath, migFile, nil
 }
 
 func printGeneratedMigrations(ctx *core.Context, dir string, before []sqlfile.ParsedFile) error {
