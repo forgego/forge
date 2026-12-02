@@ -339,7 +339,7 @@ func BenchmarkReferenceWorkload_ConcurrentMixed(b *testing.B) {
 					return
 				}
 			case 1:
-				if _, err := qs.Filter(idField.Eq((n%1000)+1)).First(ctx); err != nil {
+				if _, err := qs.Filter(idField.Eq((n % 1000) + 1)).First(ctx); err != nil {
 					b.Error(err)
 					return
 				}
