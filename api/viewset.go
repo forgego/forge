@@ -397,11 +397,15 @@ func (vs *BaseViewSet) effectiveRenderers() []renderers.Renderer {
 	return []renderers.Renderer{renderers.NewJSONRenderer()}
 }
 
-func (vs *BaseViewSet) resolveVersion(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
-	scheme := vs.Versioning
-	if scheme == nil {
-		scheme = GetDefaultVersioning()
+func (vs *BaseViewSet) effectiveVersioning() versioning.Version {
+	if vs != nil && vs.Versioning != nil {
+		return vs.Versioning
 	}
+	return GetDefaultVersioning()
+}
+
+func (vs *BaseViewSet) resolveVersion(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
+	scheme := vs.effectiveVersioning()
 	if scheme == nil {
 		return r, true
 	}
@@ -517,7 +521,7 @@ func (vs *BaseViewSet) List(w http.ResponseWriter, r *http.Request) {
 	querysetValue = paginatableQueryset(querysetValue)
 
 	// Apply filtering from query params
-	qs, err := applyFilters(querysetValue, r, vs.Model, vs.Filterable)
+	qs, err := applyFilters(querysetValue, r, vs, vs.Model, vs.Filterable)
 	if err != nil {
 		if _, ok := err.(*exceptions.ValidationError); ok {
 			vs.handleException(w, r, err)
@@ -719,7 +723,7 @@ func (vs *BaseViewSet) decodeRequestBody(w http.ResponseWriter, r *http.Request,
 		return false
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBodySize)
-	if normalizeMediaType(parser.MediaType()) == "application/json" {
+	if _, ok := parser.(*parsers.JSONParser); ok {
 		if err := forgehttp.GetJSONUseNumber(r, data); err != nil {
 			var maxBytesErr *http.MaxBytesError
 			if errors.As(err, &maxBytesErr) {
@@ -732,9 +736,10 @@ func (vs *BaseViewSet) decodeRequestBody(w http.ResponseWriter, r *http.Request,
 		}
 		return true
 	}
+	contentType, _ := resolveRequestContentType(r)
 	reader := contentTypeReader{
 		Reader:      r.Body,
-		contentType: r.Header.Get("Content-Type"),
+		contentType: contentType,
 	}
 	if err := parser.Parse(reader, data); err != nil {
 		var maxBytesErr *http.MaxBytesError
@@ -1592,14 +1597,14 @@ func maybeConvertToQueryset(qs reflect.Value) reflect.Value {
 
 // applyFilters applies only declared, serializable model-field filters. It
 // returns a validation error for unknown fields or lookup names.
-func applyFilters(qs reflect.Value, r *http.Request, model interface{}, filterable []string) (reflect.Value, error) {
+func applyFilters(qs reflect.Value, r *http.Request, vs *BaseViewSet, model interface{}, filterable []string) (reflect.Value, error) {
 	// Get filter parameters from query string
 	query := r.URL.Query()
 	qsType := qs.Type()
 
 	conditionCount := 0
 	for key, values := range query {
-		if len(values) == 0 || listControlParameter(key) {
+		if len(values) == 0 || vs.listControlParameter(key) {
 			continue
 		}
 		conditionCount += len(values)
@@ -1618,7 +1623,7 @@ func applyFilters(qs reflect.Value, r *http.Request, model interface{}, filterab
 	}
 	var filters []filterParam
 	for key, values := range query {
-		if len(values) == 0 || listControlParameter(key) {
+		if len(values) == 0 || vs.listControlParameter(key) {
 			continue
 		}
 		fieldName, lookup := parseLookup(key)

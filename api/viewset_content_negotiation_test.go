@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"encoding/json"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -575,4 +576,133 @@ func TestBaseViewSet_FormBoolCoercionEmbeddedAndDBTagEndToEnd(t *testing.T) {
 	assert.False(t, updated.EmbeddedActive)
 	assert.False(t, updated.DBFlag)
 	assert.False(t, updated.JSONTag)
+}
+
+type envelopeJSONParser struct{}
+
+func (envelopeJSONParser) MediaType() string { return "application/json" }
+
+func (envelopeJSONParser) Parse(r io.Reader, v interface{}) error {
+	var envelope struct {
+		Data map[string]interface{} `json:"data"`
+	}
+	dec := json.NewDecoder(r)
+	dec.UseNumber()
+	if err := dec.Decode(&envelope); err != nil {
+		return err
+	}
+	target, ok := v.(*map[string]interface{})
+	if !ok {
+		return nil
+	}
+	*target = envelope.Data
+	return nil
+}
+
+func TestBaseViewSet_CustomJSONParserUsedOnCreate(t *testing.T) {
+	database, err := db.NewDBWithDriver("sqlite3", filepath.Join(t.TempDir(), "custom_json_parser.sqlite"), db.WithMaxOpenConns(1))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, database.Close()) })
+
+	_, err = database.Exec(`CREATE TABLE cn_items (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL,
+		count INTEGER NOT NULL DEFAULT 0,
+		active INTEGER NOT NULL DEFAULT 0
+	)`)
+	require.NoError(t, err)
+
+	manager, err := orm.NewManagerWithDB[cnTestItem]("cn_items", database)
+	require.NoError(t, err)
+
+	cfg := &ViewSetConfig{
+		Model:      &cnTestItem{},
+		Queryset:   manager,
+		Serializer: newCNTestSerializer(),
+		Parsers:    []parsers.Parser{envelopeJSONParser{}},
+	}
+	router := NewRouter("/api")
+	router.Register("items", cfg)
+	handler := forgehttp.NewRouter()
+	router.RegisterRoutes(handler)
+
+	t.Run("unwraps data envelope on create", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/items/", strings.NewReader(`{"data":{"name":"Unwrapped","count":7,"active":true}}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+		var body map[string]interface{}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		assert.Equal(t, "Unwrapped", body["name"])
+		assert.Equal(t, float64(7), body["count"])
+		assert.Equal(t, true, body["active"])
+	})
+
+	t.Run("malformed body returns 400", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/items/", strings.NewReader(`{"data":`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		assert.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	})
+
+	t.Run("oversized body returns 413", func(t *testing.T) {
+		oversized := `{"data":{"name":"` + strings.Repeat("a", MaxRequestBodySize+1) + `"}}`
+		req := httptest.NewRequest(http.MethodPost, "/api/items/", strings.NewReader(oversized))
+		req.Header.Set("Content-Type", "application/json")
+		req.ContentLength = -1
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code, rec.Body.String())
+	})
+}
+
+func TestBaseViewSet_MultipleAcceptHeaderLinesNegotiateJSON(t *testing.T) {
+	database, err := db.NewDBWithDriver("sqlite3", filepath.Join(t.TempDir(), "multi_accept.sqlite"), db.WithMaxOpenConns(1))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, database.Close()) })
+
+	_, err = database.Exec(`CREATE TABLE cn_items (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL,
+		count INTEGER NOT NULL DEFAULT 0,
+		active INTEGER NOT NULL DEFAULT 0
+	)`)
+	require.NoError(t, err)
+
+	manager, err := orm.NewManagerWithDB[cnTestItem]("cn_items", database)
+	require.NoError(t, err)
+	require.NoError(t, manager.Create(t.Context(), &cnTestItem{Name: "Alpha", Count: 1, Active: true}))
+
+	cfg := &ViewSetConfig{
+		Model:      &cnTestItem{},
+		Queryset:   manager,
+		Serializer: newCNTestSerializer(),
+		Renderers:  []renderers.Renderer{renderers.NewJSONRenderer()},
+	}
+	router := NewRouter("/api")
+	router.Register("items", cfg)
+	handler := forgehttp.NewRouter()
+	router.RegisterRoutes(handler)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/items/", nil)
+	req.Header.Add("Accept", "text/xml")
+	req.Header.Add("Accept", "application/json")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	var body struct {
+		Count   int                      `json:"count"`
+		Results []map[string]interface{} `json:"results"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	assert.Equal(t, 1, body.Count)
+	require.Len(t, body.Results, 1)
+	assert.Equal(t, "Alpha", body.Results[0]["name"])
 }

@@ -129,3 +129,41 @@ func TestProblemError(t *testing.T) {
 		t.Error("Error() should return a non-empty string")
 	}
 }
+
+func TestProblemWrite_MultipleAcceptHeaderLines(t *testing.T) {
+	problem := NewProblem(
+		ErrorTypeBadRequest,
+		CodeValidationError,
+		http.StatusBadRequest,
+		"Bad Request",
+		"Invalid request",
+	)
+
+	t.Run("prefers JSON when text/xml and application/json are on separate Accept lines", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/api/items/", nil)
+		req.Header.Add("Accept", "text/xml")
+		req.Header.Add("Accept", "application/json")
+		rec := httptest.NewRecorder()
+
+		if err := problem.Write(rec, req); err != nil {
+			t.Fatalf("Write failed: %v", err)
+		}
+		if got := rec.Header().Get("Content-Type"); got != "application/problem+json" {
+			t.Errorf("Expected Content-Type 'application/problem+json', got %q", got)
+		}
+	})
+
+	t.Run("writes XML when application/xml is on a subsequent Accept line without JSON", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/api/items/", nil)
+		req.Header.Add("Accept", "text/plain")
+		req.Header.Add("Accept", "application/xml")
+		rec := httptest.NewRecorder()
+
+		if err := problem.Write(rec, req); err != nil {
+			t.Fatalf("Write failed: %v", err)
+		}
+		if got := rec.Header().Get("Content-Type"); got != "application/problem+xml" {
+			t.Errorf("Expected Content-Type 'application/problem+xml', got %q", got)
+		}
+	})
+}

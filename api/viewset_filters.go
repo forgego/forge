@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/forgego/forge/api/exceptions"
+	"github.com/forgego/forge/api/versioning"
 	"github.com/forgego/forge/schema"
 )
 
@@ -30,13 +31,29 @@ func FilterableFields(model interface{}) []string {
 	return result
 }
 
-func listControlParameter(key string) bool {
+func (vs *BaseViewSet) listControlParameter(key string) bool {
 	switch key {
-	case "page", "page_size", "limit", "offset", "cursor", "ordering", "search", "format", "version":
+	case "page", "page_size", "limit", "offset", "cursor", "ordering", "search":
 		return true
-	default:
-		return false
+	case "format":
+		return vs != nil && len(vs.effectiveRenderers()) > 0
 	}
+	if param := queryVersionParam(vs.effectiveVersioning()); param != "" && key == param {
+		return true
+	}
+	return false
+}
+
+func queryVersionParam(scheme versioning.Version) string {
+	qp, ok := scheme.(*versioning.QueryParameterVersioning)
+	if !ok || qp == nil {
+		return ""
+	}
+	param := strings.TrimSpace(qp.VersionParam)
+	if param == "" {
+		return "version"
+	}
+	return param
 }
 
 func filterLookupAllowed(lookup string) bool {

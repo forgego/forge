@@ -51,7 +51,7 @@ func (cn *ContentNegotiator) SelectRenderer(r *http.Request) renderers.Renderer 
 		}
 	}
 
-	accept := strings.TrimSpace(r.Header.Get("Accept"))
+	accept := combinedHeaderValues(r.Header, "Accept")
 	if accept == "" {
 		return cn.Renderers[0]
 	}
@@ -101,9 +101,9 @@ func (cn *ContentNegotiator) SelectParser(r *http.Request) parsers.Parser {
 		return nil
 	}
 
-	contentType := ""
-	if r != nil {
-		contentType = strings.TrimSpace(r.Header.Get("Content-Type"))
+	contentType, ok := resolveRequestContentType(r)
+	if !ok {
+		return nil
 	}
 	if contentType == "" {
 		for _, parser := range cn.Parsers {
@@ -122,6 +122,44 @@ func (cn *ContentNegotiator) SelectParser(r *http.Request) parsers.Parser {
 	}
 
 	return nil
+}
+
+func combinedHeaderValues(h http.Header, key string) string {
+	values := h.Values(key)
+	if len(values) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(values))
+	for _, v := range values {
+		if trimmed := strings.TrimSpace(v); trimmed != "" {
+			parts = append(parts, trimmed)
+		}
+	}
+	return strings.Join(parts, ",")
+}
+
+func resolveRequestContentType(r *http.Request) (string, bool) {
+	if r == nil {
+		return "", true
+	}
+	var resolved string
+	var resolvedMediaType string
+	for _, raw := range r.Header.Values("Content-Type") {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			continue
+		}
+		mt := normalizeMediaType(trimmed)
+		if resolved == "" {
+			resolved = trimmed
+			resolvedMediaType = mt
+			continue
+		}
+		if mt != resolvedMediaType {
+			return "", false
+		}
+	}
+	return resolved, true
 }
 
 func normalizeMediaType(ct string) string {
