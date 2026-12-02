@@ -14,6 +14,7 @@ the change.
 ### Breaking
 
 - The `server.stores` setting is removed. Framework state always lives in the database. Applications must pass `server.WithDatabase(database)` to `server.NewServer`. Upgrade step: run `forge migrate up` before starting the new version.
+- `server.NewServer` now uses Go's origin-based CSRF checks by default. The CSRF signing secret, cookie, and form token helpers are removed. See the [CSRF upgrade guide](/docs/server/security/) for changes to custom middleware and existing path exemptions.
 
 ### Fixed
 

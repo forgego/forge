@@ -128,8 +128,8 @@ current `kid`; API authentication accepts a previous key only until its
 single-key behavior. `security.token_max_lifetime` controls the lifetime of
 login tokens issued by the scaffold.
 
-Changing `security.csrf_secret_key` invalidates outstanding CSRF form tokens;
-users may need to reload forms before submitting them.
+Cookie-authenticated writes through identity middleware must pass Forge's
+[CSRF middleware](/docs/server/security/) before authentication.
 
 ```go
 identitySystem, err := identity.SetupIdentitySystem(db, nil)

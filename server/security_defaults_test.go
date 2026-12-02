@@ -10,7 +10,6 @@ import (
 	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/netutil"
 	"github.com/forgego/forge/stores/storestest"
-	"github.com/gorilla/csrf"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,68 +21,72 @@ func TestSecurityDefaults(t *testing.T) {
 		settings := &config.Settings{
 			App: config.AppSettings{Env: "test"},
 			Security: config.SecuritySettings{
-				SessionSecret: strings.Repeat("s", 32),
-				CSRFSecretKey: strings.Repeat("c", 32),
+				SessionSecret:      strings.Repeat("s", 32),
+				CSRFTrustedOrigins: []string{"https://trusted.example"},
+				CSRFExemptPaths:    []string{"/webhooks/payments"},
 			},
 		}
 		srv, err := NewServer(cfg, settings, nil, WithDatabase(storestest.OpenMemory(t)))
 		require.NoError(t, err)
 
-		var csrfToken string
 		srv.RegisterRoutes(func(r *Router) {
-			r.Get("/login", func(w http.ResponseWriter, req *http.Request) {
+			r.Post("/login", func(w http.ResponseWriter, req *http.Request) {
 				srv.SessionManager().Put(req, "user", "alice")
-				csrfToken = csrf.Token(req)
-				w.Header().Set("X-CSRF-Token", csrfToken)
-				w.WriteHeader(http.StatusOK)
 			})
-			r.Post("/transfer", func(w http.ResponseWriter, req *http.Request) {
-				w.WriteHeader(http.StatusOK)
-			})
+			transfer := func(w http.ResponseWriter, req *http.Request) {
+				if srv.SessionManager().Get(req, "user") != "alice" {
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
+				w.WriteHeader(http.StatusNoContent)
+			}
+			r.Post("/transfer", transfer)
+			r.Get("/transfer", transfer)
+			r.Head("/transfer", transfer)
+			r.Options("/transfer", transfer)
+			r.Post("/webhooks/payments", transfer)
+			r.Post("/webhooks/payments-extra", transfer)
 		})
 
-		// 1. Establish session and get cookies/token
-		rec1 := httptest.NewRecorder()
-		req1 := httptest.NewRequest(http.MethodGet, "https://example.com/login", nil)
-		srv.Handler.ServeHTTP(rec1, req1)
-		require.Equal(t, http.StatusOK, rec1.Code)
+		login := httptest.NewRecorder()
+		srv.Handler.ServeHTTP(login, httptest.NewRequest(http.MethodPost, "https://example.com/login", nil))
+		require.Equal(t, http.StatusOK, login.Code)
+		cookies := login.Result().Cookies()
+		require.Equal(t, 1, len(cookies), "expected only a session cookie")
+		require.Equal(t, "forge_session", cookies[0].Name)
 
-		var sessionCookie *http.Cookie
-		var csrfCookie *http.Cookie
-		for _, c := range rec1.Result().Cookies() {
-			if c.Name == "forge_session" {
-				sessionCookie = c
-			}
-			if c.Name == "_gorilla_csrf" {
-				csrfCookie = c
-			}
+		for _, tc := range []struct {
+			name, method, path, fetchSite, origin string
+			want                                  int
+		}{
+			{"same-origin POST", http.MethodPost, "/transfer", "same-origin", "https://example.com", http.StatusNoContent},
+			{"matching Origin only", http.MethodPost, "/transfer", "", "https://example.com", http.StatusNoContent},
+			{"non-browser POST", http.MethodPost, "/transfer", "", "", http.StatusNoContent},
+			{"cross-site POST", http.MethodPost, "/transfer", "cross-site", "", http.StatusForbidden},
+			{"same-site cross-origin POST", http.MethodPost, "/transfer", "same-site", "https://other.example.com", http.StatusForbidden},
+			{"mismatched Origin only", http.MethodPost, "/transfer", "", "https://other.example.com", http.StatusForbidden},
+			{"trusted origin", http.MethodPost, "/transfer", "cross-site", "https://trusted.example", http.StatusNoContent},
+			{"different port on trusted host", http.MethodPost, "/transfer", "cross-site", "https://trusted.example:8443", http.StatusForbidden},
+			{"cross-site GET", http.MethodGet, "/transfer", "cross-site", "", http.StatusNoContent},
+			{"cross-site HEAD", http.MethodHead, "/transfer", "cross-site", "", http.StatusNoContent},
+			{"cross-site OPTIONS", http.MethodOptions, "/transfer", "cross-site", "", http.StatusNoContent},
+			{"exempt webhook", http.MethodPost, "/webhooks/payments", "cross-site", "", http.StatusNoContent},
+			{"similarly named route", http.MethodPost, "/webhooks/payments-extra", "cross-site", "", http.StatusForbidden},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				req := httptest.NewRequest(tc.method, "https://example.com"+tc.path, nil)
+				req.AddCookie(cookies[0])
+				if tc.fetchSite != "" {
+					req.Header.Set("Sec-Fetch-Site", tc.fetchSite)
+				}
+				if tc.origin != "" {
+					req.Header.Set("Origin", tc.origin)
+				}
+				rec := httptest.NewRecorder()
+				srv.Handler.ServeHTTP(rec, req)
+				assert.Equal(t, tc.want, rec.Code, rec.Body.String())
+			})
 		}
-		require.NotNil(t, sessionCookie, "session cookie must be set")
-		require.NotEmpty(t, csrfToken, "csrf token must be generated")
-
-		// 2. State-changing request with session cookie but WITHOUT CSRF token -> MUST be denied (403)
-		rec2 := httptest.NewRecorder()
-		req2 := httptest.NewRequest(http.MethodPost, "https://example.com/transfer", nil)
-		req2.Header.Set("Referer", "https://example.com/")
-		req2.AddCookie(sessionCookie)
-		if csrfCookie != nil {
-			req2.AddCookie(csrfCookie)
-		}
-		srv.Handler.ServeHTTP(rec2, req2)
-		assert.Equal(t, http.StatusForbidden, rec2.Code, "state-changing request with session cookie and no CSRF token must be rejected")
-
-		// 3. State-changing request with session cookie AND valid CSRF token -> MUST be accepted (200)
-		rec3 := httptest.NewRecorder()
-		req3 := httptest.NewRequest(http.MethodPost, "https://example.com/transfer", nil)
-		req3.Header.Set("Referer", "https://example.com/")
-		req3.AddCookie(sessionCookie)
-		if csrfCookie != nil {
-			req3.AddCookie(csrfCookie)
-		}
-		req3.Header.Set("X-CSRF-Token", csrfToken)
-		srv.Handler.ServeHTTP(rec3, req3)
-		t.Logf("body: %s", rec3.Body.String())
-		assert.Equal(t, http.StatusOK, rec3.Code, "state-changing request with session cookie and valid CSRF token must succeed")
 	})
 
 	// (2) session cookies are Secure (when TLS or production), HttpOnly and SameSite=Lax or Strict
@@ -95,7 +98,6 @@ func TestSecurityDefaults(t *testing.T) {
 				Security: config.SecuritySettings{
 					SecretKey:     strings.Repeat("k", 32),
 					SessionSecret: strings.Repeat("s", 32),
-					CSRFSecretKey: strings.Repeat("c", 32),
 				},
 			}
 			srv, err := NewServer(cfg, settings, nil, WithDatabase(storestest.OpenMemory(t)))
@@ -132,7 +134,6 @@ func TestSecurityDefaults(t *testing.T) {
 				Security: config.SecuritySettings{
 					SecretKey:     strings.Repeat("k", 32),
 					SessionSecret: strings.Repeat("s", 32),
-					CSRFSecretKey: strings.Repeat("c", 32),
 				},
 			}
 			srv, err := NewServer(cfg, settings, nil, WithDatabase(storestest.OpenMemory(t)))
@@ -169,7 +170,6 @@ func TestSecurityDefaults(t *testing.T) {
 				App: config.AppSettings{Env: "development"},
 				Security: config.SecuritySettings{
 					SessionSecret: strings.Repeat("s", 32),
-					CSRFSecretKey: strings.Repeat("c", 32),
 				},
 			}
 			srv, err := NewServer(cfg, settings, nil, WithDatabase(storestest.OpenMemory(t)))
@@ -347,7 +347,6 @@ func TestSecurityDefaults(t *testing.T) {
 			App: config.AppSettings{Env: "test"},
 			Security: config.SecuritySettings{
 				SessionSecret:   strings.Repeat("s", 32),
-				CSRFSecretKey:   strings.Repeat("c", 32),
 				CSRFExemptPaths: []string{"/session"},
 			},
 		}

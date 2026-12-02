@@ -66,9 +66,10 @@ type DatabaseSettings struct {
 type SecuritySettings struct {
 	SecretKey       string
 	SecretKeyID     string
-	CSRFSecretKey   string
 	SessionSecret   string
 	CSRFExemptPaths []string
+	// CSRFTrustedOrigins lists exact browser origins allowed to send cross-origin writes.
+	CSRFTrustedOrigins []string
 	// PreviousSecretKeys are verify-only JWT keys with an RFC3339 verify_until.
 	PreviousSecretKeys []PreviousSecretKeySettings
 	// TokenMaxLifetime bounds issued JWT lifetimes and the rotation overlap.
@@ -135,9 +136,9 @@ func LoadSettings(cfg *Config) *Settings {
 		Security: SecuritySettings{
 			SecretKey:          cfg.GetString("security.secret_key", ""),
 			SecretKeyID:        cfg.GetString("security.secret_key_id", ""),
-			CSRFSecretKey:      cfg.GetString("security.csrf_secret_key", ""),
 			SessionSecret:      cfg.GetString("security.session_secret", ""),
 			CSRFExemptPaths:    cfg.GetStringSlice("security.csrf_exempt_paths", nil),
+			CSRFTrustedOrigins: splitList(cfg.GetStringSlice("security.csrf_trusted_origins", nil)),
 			PreviousSecretKeys: previousSecretKeys(cfg),
 			TokenMaxLifetime:   cfg.GetDuration("security.token_max_lifetime", 24*time.Hour),
 		},

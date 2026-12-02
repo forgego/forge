@@ -12,10 +12,12 @@ import (
 	"time"
 
 	"github.com/forgego/forge/api/core"
+	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/identity/models"
 	"github.com/forgego/forge/identity/repository"
 	"github.com/forgego/forge/identity/service"
-	"github.com/gorilla/csrf"
+	forgehttp "github.com/forgego/forge/server"
+	"github.com/forgego/forge/stores/storestest"
 )
 
 type permissionServiceStub struct {
@@ -368,35 +370,43 @@ func TestAuthenticateRequest_CookiePostWithoutCSRFLogsWarningOnce(t *testing.T) 
 	}
 }
 
-func TestAuthenticateRequest_CookiePostWithCSRFIsAuthenticated(t *testing.T) {
+func TestRequireAuth_CookiePostWithCSRFMiddleware(t *testing.T) {
 	mw := newSessionAuthMiddleware()
-	csrfMiddleware := csrf.Protect([]byte("01234567890123456789012345678901"), csrf.Secure(false), csrf.TrustedOrigins([]string{"example.com"}))
-	getHandler := csrfMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(csrf.Token(r)))
-	}))
-	getRec := httptest.NewRecorder()
-	getHandler.ServeHTTP(getRec, httptest.NewRequest(http.MethodGet, "https://example.com/test", nil))
+	settings := &config.Settings{Security: config.SecuritySettings{CSRFExemptPaths: []string{"/exempt"}}}
+	srv, err := forgehttp.NewServer(config.NewConfig(), settings, nil, forgehttp.WithDatabase(storestest.OpenMemory(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.RegisterRoutes(func(r *forgehttp.Router) {
+		handler := mw.RequireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			user, ok := userFromContext(r.Context())
+			if !ok || user.ID != 1 {
+				t.Errorf("expected authenticated user, got %v", user)
+			}
+			w.WriteHeader(http.StatusNoContent)
+		}))
+		r.Post("/protected", handler.ServeHTTP)
+		r.Post("/exempt", handler.ServeHTTP)
+	})
 
-	csrfToken := getRec.Body.String()
-	if csrfToken == "" {
-		t.Fatal("expected CSRF token from GET request")
-	}
-	postReq := httptest.NewRequest(http.MethodPost, "https://example.com/test", nil)
-	postReq.AddCookie(&http.Cookie{Name: "session_key", Value: "valid-key"})
-	for _, cookie := range getRec.Result().Cookies() {
-		postReq.AddCookie(cookie)
-	}
-	postReq.Header.Set("X-CSRF-Token", csrfToken)
-	postReq.Header.Set("Referer", "https://example.com/")
-	postRec := httptest.NewRecorder()
-	csrfMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		user, err := mw.authenticateRequest(r.Context(), r)
-		if err != nil || user == nil {
-			t.Errorf("expected authenticated request, user=%+v err=%v", user, err)
-		}
-	})).ServeHTTP(postRec, postReq)
-	if postRec.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, postRec.Code, postRec.Body.String())
+	for _, tc := range []struct {
+		name, path, fetchSite string
+		want                  int
+	}{
+		{"same-origin cookie POST", "/protected", "same-origin", http.StatusNoContent},
+		{"cross-site cookie POST", "/protected", "cross-site", http.StatusForbidden},
+		{"cookie POST on exempt route", "/exempt", "same-origin", http.StatusUnauthorized},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "https://example.com"+tc.path, nil)
+			req.AddCookie(&http.Cookie{Name: "session_key", Value: "valid-key"})
+			req.Header.Set("Sec-Fetch-Site", tc.fetchSite)
+			rec := httptest.NewRecorder()
+			srv.Handler.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, tc.want, rec.Body.String())
+			}
+		})
 	}
 }
 

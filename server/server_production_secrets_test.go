@@ -13,10 +13,8 @@ import (
 
 const (
 	testSecureSecretKey   = "test-production-secret-key-that-is-long-and-explicit-001"
-	testSecureCSRFKey     = "test-production-csrf-secret-that-is-long-and-explicit-002"
 	testSecureSessionKey  = "test-production-session-secret-long-and-explicit-003"
 	testExplicitSecretKey = "explicit-config-secret-key-long-and-secure-value-001"
-	testExplicitCSRFKey   = "explicit-config-csrf-secret-long-and-secure-value-002"
 	testExplicitSessKey   = "explicit-config-session-secret-long-secure-value-003"
 )
 
@@ -26,7 +24,6 @@ func withCleanSecretEnv(t *testing.T) {
 	t.Helper()
 	keys := []string{
 		"FORGE_SECURITY_SECRET_KEY",
-		"FORGE_SECURITY_CSRF_SECRET_KEY",
 		"FORGE_SECURITY_SESSION_SECRET",
 	}
 	old := make(map[string]string, len(keys))
@@ -56,7 +53,6 @@ func productionSettingsWith(security config.SecuritySettings) *config.Settings {
 func secureTestSecurity() config.SecuritySettings {
 	return config.SecuritySettings{
 		SecretKey:     testSecureSecretKey,
-		CSRFSecretKey: testSecureCSRFKey,
 		SessionSecret: testSecureSessionKey,
 	}
 }
@@ -76,27 +72,23 @@ func TestProductionWithExplicitSecureSettingsStarts(t *testing.T) {
 // itself holds explicit secrets (the server uses Settings, not Config).
 func TestProductionWithEmptySettingsSecurityFails(t *testing.T) {
 	t.Setenv("FORGE_SECURITY_SECRET_KEY", testExplicitSecretKey)
-	t.Setenv("FORGE_SECURITY_CSRF_SECRET_KEY", testExplicitCSRFKey)
 	t.Setenv("FORGE_SECURITY_SESSION_SECRET", testExplicitSessKey)
 	cfg := config.NewConfig()
 	require.Empty(t, cfg.GeneratedSecrets())
 	_, err := NewServer(cfg, productionSettingsWith(config.SecuritySettings{}), nil)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "security.secret_key")
-	require.Contains(t, err.Error(), "security.csrf_secret_key")
 	require.Contains(t, err.Error(), "security.session_secret")
 }
 
 // Production with placeholder effective security must fail.
 func TestProductionWithPlaceholderSettingsSecurityFails(t *testing.T) {
 	t.Setenv("FORGE_SECURITY_SECRET_KEY", testExplicitSecretKey)
-	t.Setenv("FORGE_SECURITY_CSRF_SECRET_KEY", testExplicitCSRFKey)
 	t.Setenv("FORGE_SECURITY_SESSION_SECRET", testExplicitSessKey)
 	cfg := config.NewConfig()
 	require.Empty(t, cfg.GeneratedSecrets())
 	_, err := NewServer(cfg, productionSettingsWith(config.SecuritySettings{
 		SecretKey:     "change-me-in-production-please",
-		CSRFSecretKey: "change-me-csrf",
 		SessionSecret: "secret",
 	}), nil)
 	require.Error(t, err)
@@ -130,14 +122,20 @@ func TestProductionEnvSecureCookiesIgnoreCase(t *testing.T) {
 			}
 			srv, err := NewServer(config.NewConfig(), settings, nil, WithDatabase(storestest.OpenMemory(t)))
 			require.NoError(t, err)
+			srv.RegisterRoutes(func(r *Router) {
+				r.Post("/session", func(w http.ResponseWriter, r *http.Request) {
+					srv.SessionManager().Put(r, "user", "alice")
+					w.WriteHeader(http.StatusNoContent)
+				})
+			})
 
 			rec := httptest.NewRecorder()
-			srv.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
+			srv.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/session", nil))
+			require.Equal(t, http.StatusNoContent, rec.Code)
 			cookies := rec.Result().Cookies()
-			require.NotEmpty(t, cookies, "expected the CSRF middleware to set a cookie")
-			for _, c := range cookies {
-				require.True(t, c.Secure, "cookie %s is not Secure for app.env %q", c.Name, env)
-			}
+			require.Equal(t, 1, len(cookies), "expected only a session cookie")
+			require.Equal(t, "forge_session", cookies[0].Name)
+			require.True(t, cookies[0].Secure, "session cookie is not Secure for app.env %q", env)
 		})
 	}
 }

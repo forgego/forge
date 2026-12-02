@@ -17,7 +17,6 @@ import (
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/log"
 	"github.com/forgego/forge/netutil"
-	"github.com/gorilla/csrf"
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 )
@@ -48,6 +47,13 @@ func NewServer(cfg *config.Config, settings *config.Settings, logger *log.Logger
 	// invalid production security configuration is the actionable error.
 	if err := (&Server{config: cfg, settings: settings}).validateProductionSecrets(); err != nil {
 		return nil, err
+	}
+
+	csrfProtect := NewCSRF()
+	for _, origin := range settings.Security.CSRFTrustedOrigins {
+		if err := csrfProtect.AddTrustedOrigin(origin); err != nil {
+			return nil, fmt.Errorf("invalid security.csrf_trusted_origins: %w", err)
+		}
 	}
 
 	// Client IP resolution (rate limiting, admin login lockout) honors
@@ -103,24 +109,16 @@ func NewServer(cfg *config.Config, settings *config.Settings, logger *log.Logger
 		router.Use(sessionManager.Middleware())
 	}
 
-	// Add CSRF middleware for non-GET requests
-	if settings.Security.CSRFSecretKey != "" {
-		csrfProtect := NewCSRF(
-			[]byte(settings.Security.CSRFSecretKey),
-			append(DefaultCSRFOptions(), csrf.Secure(secureCookies))...,
-		)
-		csrfMiddleware := csrfProtect.Middleware()
-		router.Use(func(next http.Handler) http.Handler {
-			protected := csrfMiddleware(next)
-			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if isCSRFExemptPath(r.URL.Path, settings.Security.CSRFExemptPaths) {
-					next.ServeHTTP(w, r)
-					return
-				}
-				protected.ServeHTTP(w, r)
-			})
+	router.Use(func(next http.Handler) http.Handler {
+		protected := csrfProtect.Middleware()(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if isCSRFExemptPath(r.URL.Path, settings.Security.CSRFExemptPaths) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			protected.ServeHTTP(w, r)
 		})
-	}
+	})
 
 	// chi requires middleware to be registered before the first route.
 	if settings.Server.EnableProfiling && settings.App.Debug {
@@ -302,11 +300,10 @@ func (s *Server) validateProductionSecrets() error {
 	}
 	// Validate the effective Settings.Security values the server actually
 	// uses: empty or placeholder secrets must fail in production.
-	keys := []string{"security.secret_key", "security.csrf_secret_key", "security.session_secret"}
+	keys := []string{"security.secret_key", "security.session_secret"}
 	effective := map[string]string{
-		"security.secret_key":      s.settings.Security.SecretKey,
-		"security.csrf_secret_key": s.settings.Security.CSRFSecretKey,
-		"security.session_secret":  s.settings.Security.SessionSecret,
+		"security.secret_key":     s.settings.Security.SecretKey,
+		"security.session_secret": s.settings.Security.SessionSecret,
 	}
 	var missing []string
 	flagged := map[string]bool{}

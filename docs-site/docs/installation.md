@@ -355,12 +355,11 @@ export FORGE_DATABASE_PASSWORD=...          # from your secrets manager
 export FORGE_DATABASE_SSLMODE=require
 export FORGE_SECURITY_SECRET_KEY=...        # from your secrets manager
 export FORGE_SECURITY_SESSION_SECRET=...
-export FORGE_SECURITY_CSRF_SECRET_KEY=...
 ```
 
 There is no `DATABASE_URL` setting; set the individual `FORGE_DATABASE_*`
 variables. With `FORGE_APP_ENV=production` the server refuses to start unless
-all three security secrets are set explicitly. The
+both security secrets are set explicitly. The
 [deployment guide](/docs/deployment/) covers the rest.
 
 ## Docker Setup (Optional)

@@ -124,8 +124,8 @@ func (c *NewCommand) Execute(ctx *core.Context, args []string) error {
 	fmt.Printf("  Template: %s\n", templateChoice)
 	fmt.Printf("  Database: %s\n", databaseType)
 	fmt.Printf("\nSecrets: generated into %s/.env (not committed; listed in .gitignore).\n", projectPath)
-	fmt.Printf("  In production, supply FORGE_SECURITY_SECRET_KEY, FORGE_SECURITY_SESSION_SECRET\n")
-	fmt.Printf("  and FORGE_SECURITY_CSRF_SECRET_KEY from the environment or a secrets manager.\n")
+	fmt.Printf("  In production, supply FORGE_SECURITY_SECRET_KEY and FORGE_SECURITY_SESSION_SECRET\n")
+	fmt.Printf("  from the environment or a secrets manager.\n")
 	fmt.Printf("\nNext steps:\n")
 	fmt.Printf("  cd %s\n", projectPath)
 	fmt.Printf("  forge generate\n")
@@ -245,10 +245,6 @@ func createConfigFile(projectPath, databaseType string) error {
 	if err != nil {
 		return fmt.Errorf("failed to generate security.session_secret: %w", err)
 	}
-	csrfSecret, err := generateHexSecret()
-	if err != nil {
-		return fmt.Errorf("failed to generate security.csrf_secret_key: %w", err)
-	}
 
 	configContent := dbConfig + `
 server:
@@ -267,15 +263,11 @@ logging:
   level: info
   format: json
 
-security:
-  # Secrets are NOT stored here. They are generated into .env (local use
-  # only, never committed) and read from the environment:
-  #   FORGE_SECURITY_SECRET_KEY
-  #   FORGE_SECURITY_SESSION_SECRET
-  #   FORGE_SECURITY_CSRF_SECRET_KEY
-  csrf_exempt_paths:
-    - /admin/api
-    - /api
+# Security secrets are generated into .env (local use only, never committed)
+# and read from the environment:
+#   FORGE_SECURITY_SECRET_KEY
+#   FORGE_SECURITY_SESSION_SECRET
+security: {}
 `
 
 	configPath := filepath.Join(projectPath, "config", "config.yaml")
@@ -291,8 +283,7 @@ FORGE_LOGGING_LEVEL=debug
 FORGE_LOGGING_FORMAT=console
 FORGE_SECURITY_SECRET_KEY=%s
 FORGE_SECURITY_SESSION_SECRET=%s
-FORGE_SECURITY_CSRF_SECRET_KEY=%s
-`, secretKey, sessionSecret, csrfSecret)
+`, secretKey, sessionSecret)
 
 	return os.WriteFile(filepath.Join(projectPath, ".env"), []byte(envContent), 0600)
 }
