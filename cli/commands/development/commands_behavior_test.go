@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/cli/core"
+	"github.com/forgego/forge/config"
+	"github.com/spf13/cobra"
 )
 
 // selected checks execute in the requested directory.
@@ -87,6 +89,43 @@ func TestShellStartsInteractiveSessionAndExits(t *testing.T) {
 		if !strings.Contains(output, part) {
 			t.Fatalf("missing %q in %q", part, output)
 		}
+	}
+}
+
+func TestShellUsesBackgroundContextWhenCommandContextIsNil(t *testing.T) {
+	command := &cobra.Command{}
+	command.SetIn(strings.NewReader("quit\n"))
+	var output bytes.Buffer
+	command.SetOut(&output)
+
+	err := NewShellCommand().Execute(&core.Context{Cmd: command}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.String(), "Goodbye!") {
+		t.Fatalf("shell did not exit cleanly: %q", output.String())
+	}
+}
+
+func TestDBInfoHidesSQLiteQueryParametersForPlainPaths(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.Set("database.driver", "sqlite")
+	cfg.Set("database.name", "app.db?_auth&_auth_user=a&_auth_pass=s3cr3t")
+	command := &cobra.Command{}
+	command.SetContext(context.Background())
+	command.SetIn(strings.NewReader("dbinfo\nquit\n"))
+	var output bytes.Buffer
+	command.SetOut(&output)
+
+	err := NewShellCommand().Execute(&core.Context{Cmd: command, Config: cfg}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.String(), "Database: app.db\n") {
+		t.Fatalf("database path was not sanitized: %q", output.String())
+	}
+	if strings.Contains(output.String(), "s3cr3t") {
+		t.Fatalf("database credentials leaked: %q", output.String())
 	}
 }
 

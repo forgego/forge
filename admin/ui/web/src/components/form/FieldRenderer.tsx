@@ -310,7 +310,23 @@ export function FieldRenderer({
             inputMode="numeric"
             pattern="-?[0-9]+"
             value={(typeof value === "object" ? value?.id : value) ?? ""}
-            onChange={(event) => onChange(event.target.value || null)}
+            onChange={(event) => {
+              const rawValue = event.target.value;
+              if (rawValue === "") {
+                onChange(null);
+                return;
+              }
+              const numericValue = Number(rawValue);
+              if (
+                isIntegerField(field) &&
+                /^-?\d+$/.test(rawValue) &&
+                Number.isSafeInteger(numericValue)
+              ) {
+                onChange(numericValue);
+                return;
+              }
+              onChange(rawValue);
+            }}
             className={INPUT_CLS}
             required={field.required}
             disabled={isReadOnly}

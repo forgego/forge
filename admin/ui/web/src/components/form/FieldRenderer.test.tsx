@@ -90,7 +90,7 @@ describe("FieldRenderer", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("accepts a related ID directly and clears an optional relation", () => {
+  it("emits an integer related ID and clears an optional relation", () => {
     const onChange = vi.fn();
     render(
       <FieldRenderer
@@ -103,7 +103,7 @@ describe("FieldRenderer", () => {
 
     const input = screen.getByDisplayValue("9007199254740993");
     fireEvent.change(input, { target: { value: "42" } });
-    expect(onChange).toHaveBeenLastCalledWith("42");
+    expect(onChange).toHaveBeenLastCalledWith(42);
     fireEvent.change(input, { target: { value: "" } });
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
