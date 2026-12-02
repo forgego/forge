@@ -204,7 +204,7 @@ memory option.
 The tables are created by framework migrations embedded in Forge.
 `forge migrate up` always applies them before your own migrations, and records
 them in `forge_framework_migrations`, separately from your
-`schema_migrations`, so they never appear in `migrations/` or in `forge
+`forge_migrations`, so they never appear in `migrations/` or in `forge
 makemigrations` output. Saved filters (`forge_saved_filters`) and idempotency
 keys (`idempotency_keys`) also use framework tables. `forge migrate status`
 shows their version. `forge migrate rollback` does not touch them; to remove
@@ -406,20 +406,20 @@ When a deployment fails, choose the appropriate rollback procedure:
    ```bash
    forge migrate rollback
    ```
-   This executes the `.down.sql` file of the last applied migration
-   (`cli/commands/migrations/rollback.go`). To step back multiple migrations, execute
-   `forge migrate rollback` once for each version.
+   This executes the `-- forge:down` section of the last applied migration
+   (`cli/commands/migrations/rollback.go`). To step back multiple migrations, pass
+   `--steps N` or `--to <version>`.
 2. **Recovering from dirty migration state**:
    If a migration fails midway, `forge migrate status` reports `DIRTY`.
    - If the migration aborted without committing partial changes (PostgreSQL rolls back
-     failed DDL transactions), fix the migration SQL and reset the version pointer:
+     failed DDL transactions), fix the migration SQL and clear the failed ledger entry:
      ```bash
-     forge migrate force <version>
+     forge migrate recover --version <version> --delete-failed
      ```
-     (`cli/commands/migrations/force.go`), then re-run `forge migrate up`.
-   - If the schema changes were completed manually, mark the version clean:
+     (`cli/commands/migrations/recover.go`), then re-run `forge migrate up`.
+   - If the schema changes were completed manually, mark the version applied:
      ```bash
-     forge migrate recover --clean --version <version>
+     forge migrate recover --version <version> --mark-applied
      ```
      (`cli/commands/migrations/recover.go`).
 3. **Binary rollback**:

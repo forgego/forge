@@ -40,8 +40,8 @@ Forge provides a toolkit for building web applications in Go. This page outlines
 - PostgreSQL (supported) and SQLite ([partially tested](./status.md), migration apply is [experimental](./status.md)); both use Go's `database/sql` pool settings. Pool option behavior is covered in-process on SQLite.
 - **AST-Driven Migrations**: Introspects Go AST code to detect model diffs automatically
 - Cryptographic SHA-256 checksums on all migration files to detect drift
-- Recovery with `forge migrate recover --verify`, `forge migrate recover --clean` and `forge migrate force <version>`
-- Reversible migrations as paired `.up.sql` and `.down.sql` files
+- Recovery with `forge migrate recover --verify`, `--mark-applied`, and `--delete-failed`
+- Single-file SQL migrations (`000001_name.sql`) with optional `-- forge:down` rollback sections
 - Lazy QuerySets: nothing runs until you execute the query
 - Raw SQL through the `*sql.DB` embedded in `db.DB`, and transactions with savepoints (`db.WithTx`, `Manager.WithTx`)
 

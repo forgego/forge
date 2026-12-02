@@ -8,7 +8,7 @@
 - `permissions`, `groups`, `user_permissions`, `user_groups`, `group_permissions`
 - `email_verification_tokens`, `password_reset_tokens`
 
-Embedded PostgreSQL and SQLite migrations are tracked in `forge_identity_migrations` (separate from `schema_migrations` and `forge_framework_migrations`):
+Embedded PostgreSQL and SQLite migrations are tracked in `forge_identity_migrations` (separate from `forge_migrations` and `forge_framework_migrations`):
 
 - **CLI**: `forge migrate identity` (and `forge migrate status` reports identity version once `forge_identity_migrations` exists).
 - **Go API**: `identity.Migrate(ctx, database)`, `identity.Version(ctx, database)`, `identity.LatestVersion(driver)`, and `identity.CheckMigrated(ctx, database)`.

@@ -39,7 +39,7 @@ myapp/
 │       └── main.go     # Server entry point (required by `forge runserver`)
 ├── config/
 │   └── config.yaml     # Non-secret configuration
-├── migrations/         # SQL migration files (*_*.up.sql / *_*.down.sql)
+├── migrations/         # SQL migration files (000001_name.sql)
 ├── static/
 ├── templates/
 ├── .env                # Generated FORGE_SECURITY_* secrets (do not commit)

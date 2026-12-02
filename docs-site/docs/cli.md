@@ -45,7 +45,7 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 
 | Command | Description |
 |---|---|
-| `forge makemigrations <name> --auto --models <dir>` | Diff models vs migration SQL history and write `.up.sql` / `.down.sql` |
+| `forge makemigrations <name> --auto --models <dir>` | Diff models vs migration SQL history and write a single `000001_name.sql` file (use `--with-down` for `-- forge:down`) |
 | `forge migrate up` | Apply all pending migrations and framework store tables |
 | `forge migrate to <version>` | Apply application migrations through a target version |
 | `forge migrate identity` | Apply embedded migrations for the built-in identity tables (`forge_identity_migrations`) |
@@ -53,10 +53,10 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 | `forge migrate status` | Show applied, pending, and `DIRTY` versions |
 | `forge migrate show [--sql] [--verbose]` | Preview planned migration changes from current models |
 | `forge migrate lint [--verbose]` | Lint migration files and report state-loader warnings |
-| `forge migrate fake [version]` | Mark pending migrations (or `--fake-initial` existing tables) as applied |
-| `forge migrate force <version>` | Force migration version in the database |
-| `forge migrate recover [--clean] [--verify]` | Inspect/clean dirty state and verify SHA-256 checksums |
-| `forge migrate baseline [--adopt]` | Record a baseline migration version |
+| `forge migrate fake [version]` | Legacy command; returns unavailable error with `forge_migrations` |
+| `forge migrate force <version>` | Legacy command; returns unavailable error with `forge_migrations` |
+| `forge migrate recover [--verify \| --version <n> --mark-applied \| --version <n> --delete-failed]` | Inspect/resolve incomplete state and verify SHA-256 up checksums |
+| `forge migrate baseline` | Verify recorded migration up checksums (`--adopt` is unavailable) |
 | `forge migrate squash` | Registered command; returns `NotImplemented` |
 
 > **Multi-package projects:** Pass the package directory containing your models (e.g., `--models ./app/blog`), or `--models ./app` only when models live directly in that package. Passing a single subpackage when other apps already have migrations causes `makemigrations` to emit `DROP TABLE` for sibling tables.

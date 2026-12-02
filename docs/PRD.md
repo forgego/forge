@@ -265,7 +265,7 @@ FR-MIG-1: Generate up/down migrations based on schema diffs.
 
 FR-MIG-2: Maintain previous state from migration files.
 
-FR-MIG-3: Execute migrations via CLI and golang-migrate.
+FR-MIG-3: Execute migrations via CLI and the native migration runner.
 
 FR-MIG-4: Provide status and recovery tools.
 
@@ -519,8 +519,8 @@ This appendix is a practical snapshot of the command surface. It intentionally m
 - `forge migrate rollback` (rolls back the last applied migration; there is no `migrate down`)
 - `forge migrate status`
 - `forge migrate show`, `forge migrate lint`
-- `forge migrate force <version>`, `forge migrate recover [--verify|--clean]`,
-  `forge migrate baseline [--adopt]`, `forge migrate fake`
+- `forge migrate recover [--verify | --version <n> --mark-applied | --version <n> --delete-failed]`,
+  `forge migrate baseline`
 - `forge migrate squash` (registered, returns NotImplemented)
 
 ### A.4 Development
@@ -553,5 +553,5 @@ This appendix ties acceptance gates to packages.
 - **QuerySet**: chainable query builder API (`orm/queryset.go`).
 - **Filter AST**: serialized boolean expression tree for filters (`filter/ast.go`).
 - **Migration state**: in-memory schema reconstructed from migration SQL (`db/migrate/state`).
-- **Bookkeeping table**: `schema_migrations` used to track versions.
+- **Bookkeeping table**: `forge_migrations` used to track versions.
 
