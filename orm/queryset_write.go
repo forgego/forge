@@ -2,9 +2,12 @@ package orm
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/forgego/forge/db"
 )
 
 // columnFor resolves a field or column key to the database column name.
@@ -116,10 +119,10 @@ func (qs *BaseQuerySet[T]) Update(ctx context.Context, updates UpdateMap) (int64
 	return rowsAffected, nil
 }
 
-// BulkUpdate performs bulk updates by applying each UpdateMap entry sequentially.
-// Each entry in the updates slice is applied as a separate UPDATE statement against
-// the current QuerySet filters. For true single-statement bulk updates with
-// different values per row, use raw SQL.
+// BulkUpdate performs bulk updates by applying each UpdateMap entry sequentially
+// inside a single transaction when the QuerySet is bound to a *db.DB or *sql.DB.
+// If the QuerySet is already bound to a transaction (*db.Tx or *sql.Tx), it
+// executes directly within that transaction.
 func (qs *BaseQuerySet[T]) BulkUpdate(ctx context.Context, updates []UpdateMap) error {
 	if qs.err != nil {
 		return qs.err
@@ -127,12 +130,47 @@ func (qs *BaseQuerySet[T]) BulkUpdate(ctx context.Context, updates []UpdateMap) 
 	if len(updates) == 0 {
 		return nil
 	}
-	for i, update := range updates {
-		if _, err := qs.Update(ctx, update); err != nil {
-			return fmt.Errorf("BulkUpdate failed at index %d: %w", i, err)
+
+	applyAll := func(target *BaseQuerySet[T]) error {
+		for i, update := range updates {
+			if _, err := target.Update(ctx, update); err != nil {
+				return fmt.Errorf("BulkUpdate failed at index %d: %w", i, err)
+			}
 		}
+		return nil
 	}
-	return nil
+
+	switch conn := qs.db.(type) {
+	case *db.DB:
+		if conn == nil || conn.DB == nil {
+			return fmt.Errorf("database connection is nil")
+		}
+		return conn.WithTx(ctx, func(tx *db.Tx) error {
+			txQS := qs.clone()
+			txQS.db = tx
+			return applyAll(txQS)
+		})
+	case *sql.DB:
+		if conn == nil {
+			return fmt.Errorf("database connection is nil")
+		}
+		tx, err := conn.BeginTx(ctx, nil)
+		if err != nil {
+			return fmt.Errorf("failed to begin BulkUpdate transaction: %w", err)
+		}
+		txQS := qs.clone()
+		txQS.db = tx
+		if err := applyAll(txQS); err != nil {
+			_ = tx.Rollback()
+			return err
+		}
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("failed to commit BulkUpdate transaction: %w", err)
+		}
+		return nil
+	default:
+		return applyAll(qs)
+	}
 }
 
 // Delete performs a bulk delete
