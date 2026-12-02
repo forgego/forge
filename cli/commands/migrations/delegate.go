@@ -18,7 +18,7 @@ import (
 const (
 	// ProtocolBanner is printed by `appcli.Handle` for `migrate __protocol`.
 	ProtocolBanner   = "forge-migrate-protocol=1"
-	handshakeTimeout = 30 * time.Second
+	handshakeTimeout = 120 * time.Second
 )
 
 const mainGoSnippet = `  // At the top of main(), after loading config and before DB/server setup:
@@ -106,7 +106,7 @@ func maybeDelegateToApp(ctx *core.Context, cmd *cobra.Command, opts SourceOption
 		return false, err
 	}
 	if cmd.Flags().Changed("path") && dir != "./migrations" && dir != "migrations" {
-		return false, fmt.Errorf("Go migrations in %s cannot be delegated with a custom --path; run your application binary or place Go migrations in ./migrations", dir)
+		return false, fmt.Errorf("go migrations in %s cannot be delegated with a custom --path; run your application binary or place Go migrations in ./migrations", dir)
 	}
 
 	root := findProjectRoot(dir)
@@ -122,8 +122,7 @@ func maybeDelegateToApp(ctx *core.Context, cmd *cobra.Command, opts SourceOption
 	probe.Stderr = &probeErr
 	if err := probe.Run(); err != nil || !strings.Contains(probeOut.String(), ProtocolBanner) {
 		return true, fmt.Errorf(
-			"Go migrations detected in %s, but %s did not respond to the migrate protocol handshake (%v).\n"+
-				"Wire appcli.Handle at the top of %s/main.go (after config load, before DB/server setup):\n\n%s\n",
+			"go migrations detected in %s, but %s did not respond to the migrate protocol handshake (%v); wire appcli.Handle at the top of %s/main.go (after config load, before DB/server setup):\n\n%s",
 			dir, appCmd, handshakeFailureDetail(err, probeErr.String()), appCmd, mainGoSnippet,
 		)
 	}

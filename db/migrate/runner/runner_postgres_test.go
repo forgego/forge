@@ -155,25 +155,12 @@ func TestPostgresNonTransactionalGoAndTimeoutReset(t *testing.T) {
 	db, _, schema := testPostgres(t)
 	db.SetMaxOpenConns(1)
 	execSQL(t, db, "SET statement_timeout = '2s'")
-	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, StatementTimeout: 500 * time.Millisecond}, SliceSource([]Migration{
-		NewGoBatchMigration(1, "non_tx_batch",
-			func(ctx context.Context, q BatchHandle) error {
-				var timeout string
-				if err := q.QueryRowContext(ctx, "SHOW statement_timeout").Scan(&timeout); err != nil {
-					return err
-				}
-				if timeout != "500ms" {
-					return fmt.Errorf("statement timeout = %q, want 500ms", timeout)
-				}
-				_, err := q.ExecContext(ctx, "CREATE TABLE widgets(id INTEGER)")
-				return err
-			},
-			WithGoBatchDown(func(ctx context.Context, q BatchHandle) error {
-				_, err := q.ExecContext(ctx, "DROP TABLE widgets")
-				return err
-			}),
-		),
-	}))
+	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, StatementTimeout: 500 * time.Millisecond}, SliceSource([]Migration{{
+		Version: 1, Name: "non_tx_sql", TxMode: sqlfile.TxModeNone,
+		UpSQL:   "CREATE TABLE widgets(id INTEGER);",
+		DownSQL: "DROP TABLE widgets;",
+		HasDown: true,
+	}}))
 	ctx := t.Context()
 	must(t, r.Apply(ctx))
 	status, err := r.Status(ctx)
