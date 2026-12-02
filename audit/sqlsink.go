@@ -16,10 +16,13 @@ type SQLSink struct{ database *db.DB }
 
 func NewSQLSink(database *db.DB) *SQLSink { return &SQLSink{database: database} }
 
-// EnsureSchema creates the audit table and target lookup index for SQLite or PostgreSQL.
+// EnsureSchema verifies or applies the audit table migration for SQLite or PostgreSQL.
 func (s *SQLSink) EnsureSchema(ctx context.Context) error {
 	if s == nil || s.database == nil || s.database.DB == nil {
 		return fmt.Errorf("audit database is nil")
+	}
+	if err := migrations.CheckMigrated(ctx, s.database); err == nil {
+		return nil
 	}
 	return migrations.Migrate(ctx, s.database)
 }

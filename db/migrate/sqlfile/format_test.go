@@ -53,6 +53,9 @@ func TestParseFileOnlyRecognizesStandaloneTopLevelDirectives(t *testing.T) {
 func TestParseFileRejectsInvalidDirectivesOrSQL(t *testing.T) {
 	for _, tt := range []struct{ content, want string }{
 		{"-- forge:unknown\nSELECT 1;", "unknown"},
+		{"-- forge:txmod none\nSELECT 1;", "unknown"},
+		{"-- forge txmode none\nSELECT 1;", "malformed forge directive"},
+		{"-- forge down\nSELECT 1;", "malformed forge directive"},
 		{"-- forge:txmode session\nSELECT 1;", "txmode"},
 		{"-- forge:txmode file\n-- forge:txmode none\nSELECT 1;", "duplicate"},
 		{"SELECT 1\n-- forge:txmode none", "header"},

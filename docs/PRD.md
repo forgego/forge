@@ -127,7 +127,7 @@ Success:
 
 Evidence:
 
-- `db/migrate/*`, `db/migrations.go`, and `tests/integration/migrate/*`.
+- `db/migrate/*`, `db/migrate/runner/*`, and `tests/integration/migrate/*`.
 
 ### 5.4 Use admin for CRUD
 

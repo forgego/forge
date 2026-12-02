@@ -99,7 +99,7 @@ func testCompetingWriters(t *testing.T, first, second *sql.DB, cfg Config) {
 	}}})
 	r1 := newRunner(t, first, cfg, source)
 	r2 := newRunner(t, second, cfg, source)
-	cfg.LockTimeout = 100 * time.Millisecond
+	cfg.LockWait = 100 * time.Millisecond
 	blocked := newRunner(t, second, cfg, source)
 	done, competing := make(chan error, 1), make(chan error, 1)
 	go func() { done <- r1.Apply(ctx) }()
@@ -311,5 +311,24 @@ func TestSQLiteDownFailurePreservesAppliedMigration(t *testing.T) {
 	}
 	if _, err := New(db, Config{Driver: "sqlite", Table: "invalid table"}, SliceSource(nil)); err == nil {
 		t.Fatal("expected unsafe ledger name to be rejected")
+	}
+}
+
+func TestLedgerFormatVersionAndSharedSchemaMigrations(t *testing.T) {
+	db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
+	// A non-golang-migrate schema_migrations table (no dirty column) must not block Forge.
+	execSQL(t, db, "CREATE TABLE schema_migrations(version TEXT PRIMARY KEY)")
+	r := newRunner(t, db, Config{Driver: "sqlite"}, SliceSource([]Migration{{Version: 1, UpSQL: "CREATE TABLE widgets(id);"}}))
+	must(t, r.Apply(t.Context()))
+
+	var ver string
+	must(t, db.QueryRowContext(t.Context(), "SELECT value FROM forge_migrations_meta WHERE key = 'format_version'").Scan(&ver))
+	if ver != "1" {
+		t.Fatalf("format_version = %q, want 1", ver)
+	}
+
+	execSQL(t, db, "UPDATE forge_migrations_meta SET value = '99' WHERE key = 'format_version'")
+	if err := r.Apply(t.Context()); err == nil || !strings.Contains(err.Error(), "newer than this binary supports") {
+		t.Fatalf("expected newer format_version error, got %v", err)
 	}
 }

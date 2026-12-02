@@ -15,6 +15,7 @@ const (
 	statusFailed        = "failed"
 	directionUp         = "up"
 	directionDown       = "down"
+	currentFormatVer    = 1
 	requiredColumnCount = 11
 	requiredColumns     = `('version', 'applied_seq', 'name', 'direction', 'status', 'up_sha256',
 		'applied_statements', 'total_statements', 'error_message', 'execution_ms', 'applied_at')`
@@ -28,7 +29,9 @@ type ledger struct {
 	table  string
 }
 
-func (l ledger) qualified() string { return quoteIdent(l.schema) + "." + quoteIdent(l.table) }
+func (l ledger) qualified() string     { return quoteIdent(l.schema) + "." + quoteIdent(l.table) }
+func (l ledger) metaTable() string     { return l.table + "_meta" }
+func (l ledger) qualifiedMeta() string { return quoteIdent(l.schema) + "." + quoteIdent(l.metaTable()) }
 
 func quoteIdent(s string) string { return `"` + strings.ReplaceAll(s, `"`, `""`) + `"` }
 
@@ -68,22 +71,84 @@ SELECT type FROM main.sqlite_master WHERE name = ? COLLATE NOCASE AND type <> 't
 	return kind, nil
 }
 
+func (l ledger) hasColumns(ctx context.Context, q DBTX, table string, names ...string) (bool, error) {
+	quoted := make([]string, len(names))
+	for i, n := range names {
+		quoted[i] = "'" + strings.ReplaceAll(n, "'", "''") + "'"
+	}
+	inClause := "(" + strings.Join(quoted, ", ") + ")"
+	var count int
+	var err error
+	if l.driver == DriverPostgres {
+		err = q.QueryRowContext(ctx, `
+SELECT count(*) FROM pg_catalog.pg_attribute a
+JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = $1 AND c.relname = $2 AND NOT a.attisdropped
+AND a.attname IN `+inClause, l.schema, table).Scan(&count)
+	} else {
+		err = q.QueryRowContext(ctx, `
+SELECT count(*) FROM pragma_table_info(?, 'main')
+WHERE name COLLATE NOCASE IN `+inClause, table).Scan(&count)
+	}
+	if err != nil {
+		return false, err
+	}
+	return count == len(names), nil
+}
+
 func (l ledger) inspect(ctx context.Context, q DBTX) (bool, error) {
-	for _, legacy := range legacyTables {
-		kind, err := l.tableKind(ctx, q, legacy)
+	kind, err := l.tableKind(ctx, q, l.table)
+	if err != nil {
+		return false, err
+	}
+	if kind == "" {
+		// Only treat schema_migrations as legacy if Forge's ledger doesn't exist yet
+		// AND schema_migrations has golang-migrate's (version, dirty) columns.
+		smKind, err := l.tableKind(ctx, q, "schema_migrations")
 		if err != nil {
 			return false, err
 		}
-		if kind != "" {
-			return false, l.legacyError(legacy)
+		if smKind != "" {
+			isGoMigrate, err := l.hasColumns(ctx, q, "schema_migrations", "version", "dirty")
+			if err != nil {
+				return false, fmt.Errorf("inspect schema_migrations columns: %w", err)
+			}
+			if isGoMigrate {
+				return false, l.legacyError("schema_migrations")
+			}
 		}
-	}
-	kind, err := l.tableKind(ctx, q, l.table)
-	if err != nil || kind == "" {
-		return false, err
+		csKind, err := l.tableKind(ctx, q, "forge_migration_checksums")
+		if err != nil {
+			return false, err
+		}
+		if csKind != "" {
+			return false, l.legacyError("forge_migration_checksums")
+		}
+		return false, nil
 	}
 	if kind != "table" {
 		return false, l.legacyError(l.table)
+	}
+	metaKind, err := l.tableKind(ctx, q, l.metaTable())
+	if err != nil {
+		return false, err
+	}
+	if metaKind == "table" {
+		var raw string
+		err := q.QueryRowContext(ctx, `SELECT value FROM `+l.qualifiedMeta()+` WHERE key = 'format_version'`).Scan(&raw)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return false, fmt.Errorf("read migration ledger format_version: %w", err)
+		}
+		if raw != "" {
+			v, parseErr := strconv.Atoi(raw)
+			if parseErr != nil {
+				return false, fmt.Errorf("invalid migration ledger format_version %q: %w", raw, parseErr)
+			}
+			if v > currentFormatVer {
+				return false, fmt.Errorf("ledger format version %d is newer than this binary supports (%d)", v, currentFormatVer)
+			}
+		}
 	}
 	var columns int
 	if l.driver == DriverPostgres {
@@ -125,7 +190,7 @@ func (l ledger) create(ctx context.Context, q DBTX) error {
 	_, err := q.ExecContext(ctx, fmt.Sprintf(`
 CREATE TABLE IF NOT EXISTS %s (
 	version %s PRIMARY KEY,
-	applied_seq %s NOT NULL,
+	applied_seq %s NOT NULL UNIQUE,
 	name TEXT NOT NULL,
 	direction TEXT NOT NULL DEFAULT 'up',
 	status TEXT NOT NULL,
@@ -138,6 +203,23 @@ CREATE TABLE IF NOT EXISTS %s (
 )`, l.qualified(), version, integer, checksum, integer, timestamp))
 	if err != nil {
 		return fmt.Errorf("create migration ledger: %w", err)
+	}
+	return l.ensureMeta(ctx, q)
+}
+
+func (l ledger) ensureMeta(ctx context.Context, q DBTX) error {
+	if _, err := q.ExecContext(ctx, fmt.Sprintf(`
+CREATE TABLE IF NOT EXISTS %s (
+	key TEXT PRIMARY KEY,
+	value TEXT NOT NULL
+)`, l.qualifiedMeta())); err != nil {
+		return fmt.Errorf("create migration ledger metadata: %w", err)
+	}
+	_, err := q.ExecContext(ctx, fmt.Sprintf(`
+INSERT INTO %s (key, value) VALUES ('format_version', '%d')
+ON CONFLICT (key) DO NOTHING`, l.qualifiedMeta(), currentFormatVer))
+	if err != nil {
+		return fmt.Errorf("seed migration ledger metadata: %w", err)
 	}
 	return nil
 }

@@ -33,7 +33,7 @@ forge migrate recover
 forge migrate recover --verify
 ```
 
-`migrate up` executes three streams in order: embedded framework migrations, identity migrations when `identity.enabled` is true, then application migrations. They maintain separate migration state. `--direct-dsn` supplies a direct PostgreSQL connection for all streams; PostgreSQL write checks reject recovery/read-only targets and application migrations use an advisory lock.
+`migrate up` (and `migrate to <version>`) executes four streams in order: embedded framework migrations, identity migrations when `identity.enabled` is true, audit migrations, then application migrations. They maintain separate migration state (pinned to `--schema` / `public` on PostgreSQL). `--direct-dsn`, `--lock-wait`, `--ddl-lock-timeout`, and `--statement-timeout` apply across all streams; PostgreSQL write checks reject recovery/read-only targets and each stream uses a database/schema/table-keyed advisory lock.
 
 The app ledger records progress, status, execution order, and up checksums in `forge_migrations`. On failure, inspect the database and incomplete ledger entry. Use `recover --version N --mark-applied` only after verifying all up changes are present; use `--delete-failed` only when they are absent. Non-transactional migrations may have partial effects. Rollback requires down SQL and runs in reverse application order.
 

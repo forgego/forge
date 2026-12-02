@@ -205,37 +205,6 @@ func (g *MigrationGenerator) GenerateMigrationsWithOptions(name string, opts Gen
 		)
 	}
 
-	// Auto-detect dependencies from foreign keys and SQL references
-	dependencyDetector := NewDependencyDetector(g.migrationsDir, g.stateManager)
-	dependencies, err := dependencyDetector.DetectDependencies(changes, upSQL)
-	if err != nil {
-		return core.NewMigrationError(core.ErrInvalidChange,
-			"failed to detect migration dependencies", err)
-	}
-
-	// Validate dependencies exist
-	if err := dependencyDetector.ValidateDependencies(dependencies); err != nil {
-		return core.NewMigrationError(
-			core.ErrInvalidChange,
-			"dependency validation failed",
-			err,
-		)
-	}
-
-	// Add dependency comments to SQL if dependencies were detected
-	if len(dependencies) > 0 {
-		var depComments []string
-		depComments = append(depComments, "-- Auto-detected dependencies:")
-		for _, dep := range dependencies {
-			if dep.App != "" {
-				depComments = append(depComments, fmt.Sprintf("-- DEPENDS: %s:%s", dep.App, dep.Version))
-			} else {
-				depComments = append(depComments, fmt.Sprintf("-- DEPENDS: %s", dep.Version))
-			}
-		}
-		upSQL = strings.Join(depComments, "\n") + "\n\n" + upSQL
-	}
-
 	path := filepath.Join(g.migrationsDir, fmt.Sprintf("%s_%s.sql", version, name))
 	if err := os.MkdirAll(g.migrationsDir, 0755); err != nil {
 		return core.NewMigrationError(core.ErrInvalidChange, "failed to create migrations directory", err)
@@ -294,18 +263,15 @@ func validateChanges(changes []core.Change, defs []*codegen.ModelDefinition) err
 	return nil
 }
 
-func migrationTxMode(upSQL, downSQL string) (sqlfile.TxMode, error) {
-	mode := sqlfile.TxModeFile
-	for _, direction := range []string{upSQL, downSQL} {
-		statements, err := sqlfile.SplitStatements(direction)
-		if err != nil {
-			return "", err
-		}
-		if _, found := sqlfile.ContainsNonTxDDL(statements); found {
-			mode = sqlfile.TxModeNone
-		}
+func migrationTxMode(upSQL, _ string) (sqlfile.TxMode, error) {
+	statements, err := sqlfile.SplitStatements(upSQL)
+	if err != nil {
+		return "", err
 	}
-	return mode, nil
+	if _, found := sqlfile.ContainsNonTxDDL(statements); found {
+		return sqlfile.TxModeNone, nil
+	}
+	return sqlfile.TxModeFile, nil
 }
 
 func readCatalog(dir string) ([]sqlfile.ParsedFile, error) {

@@ -33,7 +33,6 @@ func (c *MakeMigrationsCommand) Definition() *cobra.Command {
 	cmd.Flags().Bool("with-down", false, "Include a rollback section")
 	cmd.Flags().Bool("auto", false, "Generate SQL from models automatically")
 	cmd.Flags().Bool("empty", false, "Create an empty migration file")
-	cmd.Flags().Bool("merge", false, "Create a merge template for a version gap")
 	cmd.Flags().Bool("verbose", false, "Reserved for future diagnostic output")
 	return cmd
 }
@@ -44,7 +43,6 @@ func (c *MakeMigrationsCommand) Execute(ctx *core.Context, args []string) error 
 	dir := migrationPath(cmd)
 	out := cmd.OutOrStdout()
 	withDown, _ := cmd.Flags().GetBool("with-down")
-	merge, _ := cmd.Flags().GetBool("merge")
 	auto, _ := cmd.Flags().GetBool("auto")
 
 	before, err := loadCatalog(dir)
@@ -53,16 +51,7 @@ func (c *MakeMigrationsCommand) Execute(ctx *core.Context, args []string) error 
 	}
 	name := args[0]
 	var upSQL, downSQL string
-	switch {
-	case merge:
-		left, right := migrationGap(before)
-		if left == 0 {
-			fmt.Fprintln(out, "No migration conflicts detected")
-			return nil
-		}
-		name = fmt.Sprintf("merge_%06d_%06d", left, right)
-		upSQL = fmt.Sprintf("-- Merge migration for versions %06d and %06d\n\n-- Add your merge logic here\n", left, right)
-	case auto:
+	if auto {
 		models, _ := cmd.Flags().GetString("models")
 		if models == "" {
 			models = "./models"

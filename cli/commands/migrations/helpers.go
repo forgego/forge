@@ -75,16 +75,6 @@ func printLedgerRecord(out io.Writer, record runner.AppliedRecord) {
 	}
 }
 
-// migrationGap returns the first pair of versions separated by a gap.
-func migrationGap(files []sqlfile.ParsedFile) (left, right uint64) {
-	for i := 1; i < len(files); i++ {
-		if files[i].Version-files[i-1].Version > 1 {
-			return files[i-1].Version, files[i].Version
-		}
-	}
-	return 0, 0
-}
-
 func createMigrationFile(dir, name, upSQL, downSQL string, files []sqlfile.ParsedFile) (string, error) {
 	var last uint64
 	if len(files) > 0 {

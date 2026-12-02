@@ -48,11 +48,14 @@ func LatestVersion(driver string) (uint64, error) {
 	return embeddedmigrate.LatestVersion(driver, migrationSet)
 }
 
-// Migrate applies the pending framework store migrations to database. It
-// is what `forge migrate up` runs, and it is safe to run again: applied
-// migrations are skipped.
+// Migrate applies the pending framework store migrations to database.
 func Migrate(ctx context.Context, database *db.DB) error {
 	return embeddedmigrate.Migrate(ctx, database, migrationSet)
+}
+
+// MigrateWithOptions applies pending framework store migrations using opts.
+func MigrateWithOptions(ctx context.Context, database *db.DB, opts embeddedmigrate.Options) error {
+	return embeddedmigrate.MigrateWithOptions(ctx, database, migrationSet, opts)
 }
 
 // Version reports the applied framework store migration version (0 when

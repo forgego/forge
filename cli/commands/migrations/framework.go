@@ -7,6 +7,7 @@ import (
 
 	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/db"
+	"github.com/forgego/forge/internal/embeddedmigrate"
 	"github.com/forgego/forge/stores"
 )
 
@@ -14,12 +15,16 @@ import (
 // They are embedded in Forge and tracked in their own table
 // (forge_framework_migrations), so they never mix with the
 // application's migrations directory or versions.
-func applyFrameworkMigrations(ctx context.Context, _ *config.Config, database *db.DB, out io.Writer) error {
+func applyFrameworkMigrations(ctx context.Context, _ *config.Config, database *db.DB, out io.Writer, opts ...embeddedmigrate.Options) error {
 	before, _, err := stores.Version(ctx, database)
 	if err != nil {
 		return fmt.Errorf("framework store migrations: %w", err)
 	}
-	if err := stores.Migrate(ctx, database); err != nil {
+	var opt embeddedmigrate.Options
+	if len(opts) > 0 {
+		opt = opts[0]
+	}
+	if err := stores.MigrateWithOptions(ctx, database, opt); err != nil {
 		return err
 	}
 	after, _, err := stores.Version(ctx, database)

@@ -87,7 +87,7 @@ func (Product) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -192,7 +192,7 @@ func (Article) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -300,7 +300,7 @@ func (Employee) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -405,7 +405,7 @@ func (Task) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 

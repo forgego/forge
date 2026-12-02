@@ -108,7 +108,7 @@ func (Post) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -225,7 +225,7 @@ func (Post) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 

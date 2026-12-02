@@ -70,7 +70,7 @@ func TestMigrationUpDown(t *testing.T) {
 	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000002_create_posts.sql"), createMigration2Up, createMigration2Down)
 
 	// Apply first migration
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -181,7 +181,7 @@ func TestMigrationRollbackSequence(t *testing.T) {
 	}
 
 	// Apply all migrations
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -259,7 +259,7 @@ func TestMigrationReapplyAfterRollback(t *testing.T) {
 	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_create_users.sql"), createMigrationUp, createMigrationDown)
 
 	// Apply migration
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -337,7 +337,7 @@ func TestMigrationDownWithData(t *testing.T) {
 	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000001_create_users.sql"), createMigrationUp, createMigrationDown)
 
 	// Apply migration
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -429,7 +429,7 @@ func TestMigrationPartialRollback(t *testing.T) {
 	}
 
 	// Apply all migrations
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 

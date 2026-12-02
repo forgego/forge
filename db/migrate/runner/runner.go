@@ -253,7 +253,7 @@ func (r *Runner) prepareApply(ctx context.Context, conn *sql.Conn, l ledger, cat
 		if !status.LedgerExists {
 			return l.create(ctx, q)
 		}
-		return nil
+		return l.ensureMeta(ctx, q)
 	})
 	return status, steps, err
 }

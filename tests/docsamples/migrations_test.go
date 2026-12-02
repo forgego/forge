@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/db"
+	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/stretchr/testify/require"
 )
 
@@ -22,9 +23,9 @@ func TestSingleFileMigrationExample(t *testing.T) {
 DROP TABLE books;
 `
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "000001_create_books.sql"), []byte(migration), 0o644))
-	migrations, err := db.NewMigrationRunner(database, dir)
+	migrations, err := runner.New(database.DB, runner.Config{Driver: database.Driver}, runner.DirSource(dir))
 	require.NoError(t, err)
-	require.NoError(t, migrations.Up(ctx))
+	require.NoError(t, migrations.Apply(ctx))
 
 	var status string
 	require.NoError(t, database.QueryRowContext(ctx, "SELECT status FROM forge_migrations WHERE version = 1").Scan(&status))
@@ -32,7 +33,7 @@ DROP TABLE books;
 	_, err = database.ExecContext(ctx, "INSERT INTO books (title) VALUES (?)", "The Go Programming Language")
 	require.NoError(t, err)
 
-	require.NoError(t, migrations.Rollback(ctx))
+	require.NoError(t, migrations.Rollback(ctx, 1))
 	var count int
 	require.NoError(t, database.QueryRowContext(ctx, "SELECT count(*) FROM forge_migrations").Scan(&count))
 	require.Zero(t, count)

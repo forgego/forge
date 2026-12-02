@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"time"
 
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate/runner"
@@ -58,7 +59,15 @@ func sourceFor(driver string, set Set) (runner.Source, error) {
 	return runner.FSSource(set.FS, dir), nil
 }
 
-func newRunner(database *db.DB, set Set) (*runner.Runner, error) {
+// Options configures runner timeouts and schema pinning for embedded streams.
+type Options struct {
+	Schema           string
+	LockWait         time.Duration
+	DDLLockTimeout   time.Duration
+	StatementTimeout time.Duration
+}
+
+func newRunner(database *db.DB, set Set, opts Options) (*runner.Runner, error) {
 	if database == nil || database.DB == nil {
 		return nil, fmt.Errorf("%s: database is nil", set.Name)
 	}
@@ -69,7 +78,14 @@ func newRunner(database *db.DB, set Set) (*runner.Runner, error) {
 	if err != nil {
 		return nil, err
 	}
-	native, err := runner.New(database.DB, runner.Config{Driver: database.Driver, Table: set.Table}, source)
+	native, err := runner.New(database.DB, runner.Config{
+		Driver:           database.Driver,
+		Table:            set.Table,
+		Schema:           opts.Schema,
+		LockWait:         opts.LockWait,
+		DDLLockTimeout:   opts.DDLLockTimeout,
+		StatementTimeout: opts.StatementTimeout,
+	}, source)
 	if err != nil {
 		return nil, fmt.Errorf("%s: prepare migrations: %w", set.Name, err)
 	}
@@ -94,7 +110,12 @@ func LatestVersion(driver string, set Set) (uint64, error) {
 
 // Migrate applies pending migrations from set to database.
 func Migrate(ctx context.Context, database *db.DB, set Set) error {
-	native, err := newRunner(database, set)
+	return MigrateWithOptions(ctx, database, set, Options{})
+}
+
+// MigrateWithOptions applies pending migrations from set using the given runner options.
+func MigrateWithOptions(ctx context.Context, database *db.DB, set Set, opts Options) error {
+	native, err := newRunner(database, set, opts)
 	if err != nil {
 		return err
 	}
@@ -110,7 +131,7 @@ func Migrate(ctx context.Context, database *db.DB, set Set) error {
 
 // Version reports the highest applied version and whether the ledger is dirty.
 func Version(ctx context.Context, database *db.DB, set Set) (uint64, bool, error) {
-	native, err := newRunner(database, set)
+	native, err := newRunner(database, set, Options{})
 	if err != nil {
 		return 0, false, err
 	}
@@ -123,7 +144,7 @@ func Version(ctx context.Context, database *db.DB, set Set) (uint64, bool, error
 
 // CheckMigrated checks startup readiness without modifying the database.
 func CheckMigrated(ctx context.Context, database *db.DB, set Set) error {
-	native, err := newRunner(database, set)
+	native, err := newRunner(database, set, Options{})
 	if err != nil {
 		return err
 	}

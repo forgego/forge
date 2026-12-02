@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // TxMode controls how a migration is applied.
@@ -78,13 +79,17 @@ func (p *sectionParser) parse(content string) error {
 			}
 			return nil
 		case t.kind == lineComment && scan.topLevel():
-			directive, ok := strings.CutPrefix(strings.TrimSpace(content[t.start+2:t.end]), "forge:")
-			if !ok {
+			trimmed := strings.TrimSpace(content[t.start+2 : t.end])
+			if !isForgeDirectiveComment(trimmed) {
 				continue
 			}
 			lineStart := strings.LastIndexAny(content[:t.start], "\r\n") + 1
 			if strings.TrimSpace(content[lineStart:t.start]) != "" {
 				continue
+			}
+			directive, ok := strings.CutPrefix(trimmed, "forge:")
+			if !ok {
+				return sqlError(content, t.start, "malformed forge directive (expected -- forge:<name>)")
 			}
 			hadDown := p.file.HasDown
 			if err := p.applyDirective(directive); err != nil {
@@ -101,6 +106,17 @@ func (p *sectionParser) parse(content string) error {
 			p.sawSQL = true
 		}
 	}
+}
+
+func isForgeDirectiveComment(trimmed string) bool {
+	if len(trimmed) < len("forge") || !strings.EqualFold(trimmed[:len("forge")], "forge") {
+		return false
+	}
+	if len(trimmed) == len("forge") {
+		return true
+	}
+	next := trimmed[len("forge")]
+	return next == ':' || unicode.IsSpace(rune(next))
 }
 
 func (p *sectionParser) applyDirective(directive string) error {

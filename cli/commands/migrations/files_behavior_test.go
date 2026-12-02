@@ -102,24 +102,6 @@ func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
 	}
 }
 
-// --merge writes a template for a detected version gap.
-func TestMakeMigrationsMergeCreatesTemplateForVersionGap(t *testing.T) {
-	dir := t.TempDir()
-	writeTableMigration(t, dir, "000001", "first")
-	writeTableMigration(t, dir, "000003", "third")
-	_, err := createMigrationCommand(t, dir, []string{"--merge"}, "resolve")
-	if err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(filepath.Join(dir, "000004_merge_000001_000003.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(data), "000001") || !strings.Contains(string(data), "000003") {
-		t.Fatalf("merge file: %q", data)
-	}
-}
-
 // lint reports issues from the selected migration directory.
 func TestLintChecksFilesInChosenMigrationDirectory(t *testing.T) {
 	dir := t.TempDir()

@@ -41,28 +41,13 @@ func destructiveFindings(sql string) []destructiveFinding {
 
 // CheckDangerousOperations checks for operations that should be reviewed
 func CheckDangerousOperations(sql string) error {
-	upperSQL := strings.ToUpper(sql)
-
-	// List of dangerous operations that require explicit confirmation
-	dangerousOps := []struct {
-		op      string
-		message string
-	}{
-		{"DROP DATABASE", "DROP DATABASE operations are extremely destructive"},
-		{"DROP SCHEMA", "DROP SCHEMA operations are destructive"},
-		{"TRUNCATE", "TRUNCATE operations delete all data"},
-		{"DELETE FROM", "DELETE FROM operations modify data"},
-		{"DROP TABLE", "DROP TABLE operations are destructive"},
-		{"DROP COLUMN", "DROP COLUMN operations are destructive"},
+	ops, err := sqlfile.DestructiveOperations(sql)
+	if err != nil {
+		return err
 	}
-
-	for _, op := range dangerousOps {
-		if strings.Contains(upperSQL, op.op) {
-			// In production, you might want to require a flag or confirmation
-			return fmt.Errorf("%s: %s", op.message, op.op)
-		}
+	if len(ops) > 0 {
+		return fmt.Errorf("destructive operation detected: %s", ops[0])
 	}
-
 	return nil
 }
 

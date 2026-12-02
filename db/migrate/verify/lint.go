@@ -51,14 +51,13 @@ func (l *Linter) lintFile(path string, file sqlfile.ParsedFile) ([]LintResult, e
 		if err != nil {
 			return nil, fmt.Errorf("%s (%s): %w", path, direction.name, err)
 		}
-		if file.TxMode != sqlfile.TxModeFile {
-			continue
-		}
-		if _, found := sqlfile.ContainsNonTxDDL(statements); found {
-			results = append(results, LintResult{File: path, Level: "error", Message: direction.name + " SQL requires -- forge:txmode none"})
-		}
 		if _, found := sqlfile.ContainsTxControl(statements); found {
-			results = append(results, LintResult{File: path, Level: "error", Message: direction.name + " SQL contains explicit transaction control in file mode"})
+			results = append(results, LintResult{File: path, Level: "error", Message: direction.name + " SQL contains explicit transaction control (managed by runner)"})
+		}
+		if file.TxMode == sqlfile.TxModeFile {
+			if _, found := sqlfile.ContainsNonTxDDL(statements); found {
+				results = append(results, LintResult{File: path, Level: "error", Message: direction.name + " SQL requires -- forge:txmode none"})
+			}
 		}
 	}
 

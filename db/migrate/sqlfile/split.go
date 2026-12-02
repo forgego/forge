@@ -88,13 +88,13 @@ func ContainsTxControl(stmts []string) (string, bool) {
 	for _, stmt := range stmts {
 		l := lexer{sql: stmt, opts: defaultScanOptions}
 		switch l.nextKeyword() {
-		case "COMMIT", "END", "ROLLBACK":
+		case "COMMIT", "END", "ROLLBACK", "ABORT":
 			return stmt, true
 		case "BEGIN":
 			if l.nextKeyword() != "ATOMIC" {
 				return stmt, true
 			}
-		case "START":
+		case "START", "PREPARE":
 			if l.nextKeyword() == "TRANSACTION" {
 				return stmt, true
 			}

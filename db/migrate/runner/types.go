@@ -98,13 +98,14 @@ func SliceSource(migrations []Migration) Source {
 // Config controls the ledger, database lock, and migration policy.
 type Config struct {
 	Table              string // Defaults to forge_migrations.
+	Schema             string // PostgreSQL schema for ledger and lock key (defaults to public).
 	Driver             string
-	LockTimeout        time.Duration // Defaults to five seconds for lock acquisition.
+	LockWait           time.Duration // Advisory lock / SQLite busy wait timeout (defaults to 15m).
+	DDLLockTimeout     time.Duration // PostgreSQL SET LOCAL lock_timeout per migration (0 keeps session default).
 	StatementTimeout   time.Duration // PostgreSQL only. Zero keeps the connection setting.
 	AllowOutOfOrder    bool
 	AllowDestructive   bool
-	DestructiveChecker func(upSQL string) ([]string, error)
-	DirectDSN          string // Optional PostgreSQL DSN for write operations.
+	DestructiveChecker func(upSQL string) ([]string, error) // Defaults to sqlfile.DestructiveOperations.
 }
 
 // AppliedRecord is a ledger row, including progress for an incomplete migration.
@@ -167,8 +168,19 @@ func New(db *sql.DB, cfg Config, source Source) (*Runner, error) {
 	if !tableIdentifier.MatchString(cfg.Table) {
 		return nil, fmt.Errorf("invalid migration ledger table %q: expected an ASCII identifier", cfg.Table)
 	}
-	if cfg.LockTimeout < 0 || cfg.StatementTimeout < 0 {
+	if cfg.Driver == DriverPostgres {
+		if cfg.Schema == "" {
+			cfg.Schema = "public"
+		}
+		if !tableIdentifier.MatchString(cfg.Schema) {
+			return nil, fmt.Errorf("invalid migration ledger schema %q: expected an ASCII identifier", cfg.Schema)
+		}
+	}
+	if cfg.LockWait < 0 || cfg.DDLLockTimeout < 0 || cfg.StatementTimeout < 0 {
 		return nil, errors.New("migration timeouts cannot be negative")
+	}
+	if cfg.DestructiveChecker == nil {
+		cfg.DestructiveChecker = sqlfile.DestructiveOperations
 	}
 	return &Runner{db: db, cfg: cfg, source: source}, nil
 }

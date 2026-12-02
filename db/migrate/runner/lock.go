@@ -59,35 +59,29 @@ func (r *Runner) ledgerFor(ctx context.Context, q DBTX) (ledger, string, error) 
 	if l.driver == DriverSQLite {
 		return l, "", nil
 	}
-	var database string
-	var schema sql.NullString
-	var maxIdentLen int
-	err := q.QueryRowContext(ctx, `SELECT current_database(), current_schema(), current_setting('max_identifier_length')::int`).
-		Scan(&database, &schema, &maxIdentLen)
-	if err != nil {
-		return l, "", fmt.Errorf("locate migration ledger schema: %w", err)
+	l.schema = r.cfg.Schema
+	if l.schema == "" {
+		l.schema = "public"
 	}
-	if !schema.Valid {
-		return l, "", errors.New("no current PostgreSQL schema for migration ledger")
+	var database string
+	var maxIdentLen int
+	err := q.QueryRowContext(ctx, `SELECT current_database(), current_setting('max_identifier_length')::int`).
+		Scan(&database, &maxIdentLen)
+	if err != nil {
+		return l, "", fmt.Errorf("locate migration ledger database: %w", err)
+	}
+	if len(l.schema) > maxIdentLen {
+		return l, "", fmt.Errorf("migration ledger schema %q exceeds PostgreSQL's %d-byte identifier limit", l.schema, maxIdentLen)
 	}
 	if len(l.table) > maxIdentLen {
 		return l, "", fmt.Errorf("migration ledger table %q exceeds PostgreSQL's %d-byte identifier limit", l.table, maxIdentLen)
 	}
-	l.schema = schema.String
 	return l, database, nil
 }
 
 func (r *Runner) withWriter(ctx context.Context, fn func(*sql.Conn, ledger) error) (err error) {
-	db := r.db
-	if r.cfg.Driver == DriverPostgres && r.cfg.DirectDSN != "" {
-		db, err = sql.Open(DriverPostgres, r.cfg.DirectDSN)
-		if err != nil {
-			return fmt.Errorf("open direct PostgreSQL connection: %w", err)
-		}
-		defer func() { joinError(&err, db.Close(), "close direct PostgreSQL pool") }()
-	}
-	connectCtx, cancel := context.WithTimeout(ctx, r.lockTimeout())
-	conn, err := db.Conn(connectCtx)
+	connectCtx, cancel := context.WithTimeout(ctx, r.lockWait())
+	conn, err := r.db.Conn(connectCtx)
 	cancel()
 	if err != nil {
 		return fmt.Errorf("pin migration connection: %w", err)
@@ -153,15 +147,15 @@ func (r *Runner) withAdvisoryLock(ctx context.Context, conn *sql.Conn, database 
 	return fn()
 }
 
-func (r *Runner) lockTimeout() time.Duration {
-	if r.cfg.LockTimeout == 0 {
-		return 5 * time.Second
+func (r *Runner) lockWait() time.Duration {
+	if r.cfg.LockWait == 0 {
+		return 15 * time.Minute
 	}
-	return r.cfg.LockTimeout
+	return r.cfg.LockWait
 }
 
 func (r *Runner) acquireAdvisoryLock(ctx context.Context, conn *sql.Conn, key int64) error {
-	ctx, cancel := context.WithTimeout(ctx, r.lockTimeout())
+	ctx, cancel := context.WithTimeout(ctx, r.lockWait())
 	defer cancel()
 	for {
 		var locked bool
@@ -202,7 +196,7 @@ func withSQLiteBusyTimeout(ctx context.Context, conn *sql.Conn, fn func() error)
 }
 
 func (r *Runner) execSQLiteBoundary(ctx context.Context, conn *sql.Conn, command string) error {
-	ctx, cancel := context.WithTimeout(ctx, r.lockTimeout())
+	ctx, cancel := context.WithTimeout(ctx, r.lockWait())
 	defer cancel()
 	for {
 		_, err := conn.ExecContext(ctx, command)
@@ -290,7 +284,7 @@ func (r *Runner) postgresTimeouts() []timeoutSetting {
 		name     string
 		duration time.Duration
 	}{
-		{"lock_timeout", r.cfg.LockTimeout},
+		{"lock_timeout", r.cfg.DDLLockTimeout},
 		{"statement_timeout", r.cfg.StatementTimeout},
 	} {
 		if timeout.duration > 0 {

@@ -12,8 +12,47 @@ import (
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate/core"
 	"github.com/forgego/forge/db/migrate/generate"
+	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/forgego/forge/db/migrate/sqlfile"
 )
+
+// MigrationRunner wraps runner.Runner for integration test helpers.
+type MigrationRunner struct {
+	native *runner.Runner
+}
+
+// NewMigrationRunner creates a native runner over database and migrationsPath.
+func NewMigrationRunner(database *db.DB, migrationsPath string) (*MigrationRunner, error) {
+	if database == nil || database.DB == nil {
+		return nil, fmt.Errorf("database connection is nil")
+	}
+	r, err := runner.New(database.DB, runner.Config{Driver: database.Driver}, runner.DirSource(migrationsPath))
+	if err != nil {
+		return nil, err
+	}
+	return &MigrationRunner{native: r}, nil
+}
+
+func (mr *MigrationRunner) Migrate(ctx context.Context) error { return mr.native.Apply(ctx) }
+func (mr *MigrationRunner) Up(ctx context.Context) error      { return mr.native.Apply(ctx) }
+func (mr *MigrationRunner) MigrateTo(ctx context.Context, version uint) error {
+	return mr.native.ApplyTo(ctx, uint64(version))
+}
+func (mr *MigrationRunner) Rollback(ctx context.Context) error { return mr.native.Rollback(ctx, 1) }
+func (mr *MigrationRunner) RollbackSteps(ctx context.Context, steps int) error {
+	return mr.native.Rollback(ctx, steps)
+}
+func (mr *MigrationRunner) RollbackTo(ctx context.Context, version uint) error {
+	return mr.native.RollbackTo(ctx, uint64(version))
+}
+func (mr *MigrationRunner) Version(ctx context.Context) (uint, bool, error) {
+	status, err := mr.native.Status(ctx)
+	if err != nil {
+		return 0, false, err
+	}
+	return uint(status.MaxAppliedVersion), status.Dirty, nil
+}
+func (mr *MigrationRunner) Close() error { return nil }
 
 // MigrationInfo represents information about a migration
 type MigrationInfo struct {
@@ -54,7 +93,7 @@ func CreateMigrationFromModels(t *testing.T, modelsDir, migrationsDir, migration
 }
 
 // ApplyMigrationSequence applies pending migrations through the supplied runner or a new one.
-func ApplyMigrationSequence(ctx context.Context, t *testing.T, database *db.DB, migrationsPath string, runner ...*db.MigrationRunner) error {
+func ApplyMigrationSequence(ctx context.Context, t *testing.T, database *db.DB, migrationsPath string, runner ...*MigrationRunner) error {
 	mr, err := migrationRunner(database, migrationsPath, runner)
 	if err != nil {
 		return err
@@ -63,7 +102,7 @@ func ApplyMigrationSequence(ctx context.Context, t *testing.T, database *db.DB, 
 }
 
 // RollbackMigrationSequence rolls back migrations in reverse application order.
-func RollbackMigrationSequence(ctx context.Context, t *testing.T, database *db.DB, migrationsPath string, steps int, runner ...*db.MigrationRunner) error {
+func RollbackMigrationSequence(ctx context.Context, t *testing.T, database *db.DB, migrationsPath string, steps int, runner ...*MigrationRunner) error {
 	mr, err := migrationRunner(database, migrationsPath, runner)
 	if err != nil {
 		return err
@@ -71,11 +110,11 @@ func RollbackMigrationSequence(ctx context.Context, t *testing.T, database *db.D
 	return mr.RollbackSteps(ctx, steps)
 }
 
-func migrationRunner(database *db.DB, migrationsPath string, runner []*db.MigrationRunner) (*db.MigrationRunner, error) {
-	if len(runner) > 0 && runner[0] != nil {
-		return runner[0], nil
+func migrationRunner(database *db.DB, migrationsPath string, runners []*MigrationRunner) (*MigrationRunner, error) {
+	if len(runners) > 0 && runners[0] != nil {
+		return runners[0], nil
 	}
-	return db.NewMigrationRunner(database, migrationsPath)
+	return NewMigrationRunner(database, migrationsPath)
 }
 
 // AssertMigrationState verifies migration state matches expected
@@ -86,17 +125,17 @@ func AssertMigrationState(ctx context.Context, t *testing.T, database *db.DB, mi
 
 // AssertMigrationStateWithRunner verifies migration state matches expected using an optional runner
 // If runner is nil, a new runner will be created (and closed after use)
-func AssertMigrationStateWithRunner(ctx context.Context, t *testing.T, database *db.DB, migrationsPath string, expectedVersion uint, expectedDirty bool, runner *db.MigrationRunner) {
+func AssertMigrationStateWithRunner(ctx context.Context, t *testing.T, database *db.DB, migrationsPath string, expectedVersion uint, expectedDirty bool, mr *MigrationRunner) {
 	var err error
 	shouldClose := false
 
-	if runner == nil {
+	if mr == nil {
 		// Ensure database connection is still valid
 		if err := database.Ping(ctx); err != nil {
 			t.Fatalf("database connection is closed or invalid: %v", err)
 		}
 
-		runner, err = db.NewMigrationRunner(database, migrationsPath)
+		mr, err = NewMigrationRunner(database, migrationsPath)
 		if err != nil {
 			t.Fatalf("failed to create migration runner: %v", err)
 		}
@@ -104,10 +143,10 @@ func AssertMigrationStateWithRunner(ctx context.Context, t *testing.T, database 
 	}
 
 	if shouldClose {
-		defer runner.Close()
+		defer mr.Close()
 	}
 
-	version, dirty, err := runner.Version(ctx)
+	version, dirty, err := mr.Version(ctx)
 	if err != nil {
 		t.Fatalf("failed to get migration version: %v", err)
 	}
@@ -194,7 +233,7 @@ func ValidateMigrationFiles(t *testing.T, migrationsDir string) error {
 
 // AssertMigrationCanRollback verifies that a migration can be rolled back successfully
 func AssertMigrationCanRollback(ctx context.Context, t *testing.T, database *db.DB, migrationsPath string) {
-	runner, err := db.NewMigrationRunner(database, migrationsPath)
+	runner, err := NewMigrationRunner(database, migrationsPath)
 	if err != nil {
 		t.Fatalf("failed to create migration runner: %v", err)
 	}
@@ -236,7 +275,7 @@ func AssertMigrationCanRollback(ctx context.Context, t *testing.T, database *db.
 
 // AssertMigrationSequence validates that migrations can be applied and rolled back in sequence
 func AssertMigrationSequence(ctx context.Context, t *testing.T, database *db.DB, migrationsPath string, expectedFinalVersion uint) {
-	runner, err := db.NewMigrationRunner(database, migrationsPath)
+	runner, err := NewMigrationRunner(database, migrationsPath)
 	if err != nil {
 		t.Fatalf("failed to create migration runner: %v", err)
 	}

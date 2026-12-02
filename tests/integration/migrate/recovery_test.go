@@ -54,7 +54,7 @@ func TestTransactionalMigrationRetry(t *testing.T) {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -148,7 +148,7 @@ func TestMigrationStatus(t *testing.T) {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -224,7 +224,7 @@ func TestVersionMethod(t *testing.T) {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 

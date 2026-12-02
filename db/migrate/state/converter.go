@@ -22,7 +22,7 @@ func (s *SchemaState) ToModelDefinitions() []*generator.ModelDefinition {
 	var defs []*generator.ModelDefinition
 	for _, tableName := range sortedKeys(s.Tables) {
 		tableState := s.Tables[tableName]
-		if tableState.Name == "schema_migrations" {
+		if tableState.Name == "forge_migrations" || tableState.Name == "forge_migrations_meta" {
 			continue
 		}
 		def := &generator.ModelDefinition{

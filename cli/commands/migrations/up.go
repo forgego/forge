@@ -8,17 +8,30 @@ import (
 	"path/filepath"
 	"strings"
 
+	auditmigrations "github.com/forgego/forge/audit/migrations"
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate/parse"
 	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/forgego/forge/internal/embeddedmigrate"
 	"github.com/spf13/cobra"
 )
 
-// UpCommand applies pending framework, identity, and application migrations.
+// UpCommand applies pending framework, identity, audit, and application migrations.
 type UpCommand struct{}
 
 func NewUpCommand() *UpCommand { return &UpCommand{} }
+
+func addApplyFlags(cmd *cobra.Command) {
+	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
+	cmd.Flags().String("schema", "", "PostgreSQL schema for migration ledger and advisory lock (default public)")
+	cmd.Flags().Bool("allow-destructive", false, "Apply migrations that delete data")
+	cmd.Flags().Bool("allow-out-of-order", false, "Apply pending versions lower than an applied version")
+	cmd.Flags().String("direct-dsn", "", "Use a direct PostgreSQL connection for all migration streams")
+	cmd.Flags().Duration("lock-wait", 0, "Advisory lock wait timeout across all streams (default 15m)")
+	cmd.Flags().Duration("ddl-lock-timeout", 0, "PostgreSQL SET LOCAL lock_timeout per migration")
+	cmd.Flags().Duration("statement-timeout", 0, "PostgreSQL statement timeout per migration (default connection setting)")
+	cmd.Flags().Bool("identity", false, "Include built-in identity migrations (defaults to identity.enabled)")
+}
 
 func (c *UpCommand) Definition() *cobra.Command {
 	cmd := &cobra.Command{
@@ -32,25 +45,25 @@ func (c *UpCommand) Definition() *cobra.Command {
 			return c.Execute(ctx, args)
 		},
 	}
-	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
+	addApplyFlags(cmd)
 	cmd.Flags().Bool("dry-run", false, "Preview migrations without applying them")
-	cmd.Flags().Bool("allow-destructive", false, "Apply migrations that delete data")
-	cmd.Flags().Bool("allow-out-of-order", false, "Apply pending versions lower than an applied version")
-	cmd.Flags().String("direct-dsn", "", "Use a direct PostgreSQL connection for all migration streams")
-	cmd.Flags().Duration("lock-timeout", 0, "Application migration lock timeout (default 5s)")
-	cmd.Flags().Duration("statement-timeout", 0, "PostgreSQL application statement timeout (default connection setting)")
-	cmd.Flags().Bool("identity", false, "Include built-in identity migrations (defaults to identity.enabled)")
 	return cmd
 }
 
 func (c *UpCommand) Execute(ctx *core.Context, args []string) error {
+	dryRun, _ := ctx.Cmd.Flags().GetBool("dry-run")
+	return executeApply(ctx, dryRun, nil)
+}
+
+func executeApply(ctx *core.Context, dryRun bool, target *uint64) error {
 	cmd := ctx.Cmd
 	cmdCtx := commandContext(cmd)
-	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	directDSN, _ := cmd.Flags().GetString("direct-dsn")
+	schema, _ := cmd.Flags().GetString("schema")
 	allowDestructive, _ := cmd.Flags().GetBool("allow-destructive")
 	allowOutOfOrder, _ := cmd.Flags().GetBool("allow-out-of-order")
-	lockTimeout, _ := cmd.Flags().GetDuration("lock-timeout")
+	lockWait, _ := cmd.Flags().GetDuration("lock-wait")
+	ddlLockTimeout, _ := cmd.Flags().GetDuration("ddl-lock-timeout")
 	statementTimeout, _ := cmd.Flags().GetDuration("statement-timeout")
 	includeIdentity := ctx.Config.Viper.GetBool("identity.enabled")
 	if cmd.Flags().Changed("identity") {
@@ -60,7 +73,7 @@ func (c *UpCommand) Execute(ctx *core.Context, args []string) error {
 	if directDSN != "" && driver != "postgres" && driver != "postgresql" {
 		return fmt.Errorf("--direct-dsn requires PostgreSQL")
 	}
-	if lockTimeout < 0 || statementTimeout < 0 {
+	if lockWait < 0 || ddlLockTimeout < 0 || statementTimeout < 0 {
 		return fmt.Errorf("migration timeouts cannot be negative")
 	}
 
@@ -68,6 +81,11 @@ func (c *UpCommand) Execute(ctx *core.Context, args []string) error {
 	files, err := loadMigrations(path)
 	if err != nil {
 		return err
+	}
+	if target != nil {
+		if err := ensureTargetExists(files, *target); err != nil {
+			return err
+		}
 	}
 
 	out := cmd.OutOrStdout()
@@ -83,8 +101,9 @@ func (c *UpCommand) Execute(ctx *core.Context, args []string) error {
 	defer database.Close()
 
 	app, err := runner.New(database.DB, runner.Config{
-		Driver: database.Driver, AllowDestructive: allowDestructive, AllowOutOfOrder: allowOutOfOrder,
-		LockTimeout: lockTimeout, StatementTimeout: statementTimeout, DestructiveChecker: parse.DestructiveOperations,
+		Driver: database.Driver, Schema: schema, AllowDestructive: allowDestructive,
+		AllowOutOfOrder: allowOutOfOrder, LockWait: lockWait,
+		DDLLockTimeout: ddlLockTimeout, StatementTimeout: statementTimeout,
 	}, runner.SliceSource(files))
 	if err != nil {
 		return err
@@ -94,30 +113,58 @@ func (c *UpCommand) Execute(ctx *core.Context, args []string) error {
 		printDryRun(out, plan.Pending, includeIdentity)
 	}
 	if planErr != nil {
-		return applyPlanError(plan, planErr)
+		// For `migrate to <target>`, only fail if a destructive migration is within target.
+		if target == nil || !errors.Is(planErr, runner.ErrDestructiveBlocked) {
+			return applyPlanError(plan, planErr)
+		}
 	}
 	if dryRun {
 		return nil
 	}
+	if target != nil && *target < plan.MaxAppliedVersion {
+		return fmt.Errorf("target version %d is below current version %d; use 'forge migrate rollback --to %d'", *target, plan.MaxAppliedVersion, *target)
+	}
 
-	if err := applyFrameworkMigrations(cmdCtx, ctx.Config, database, out); err != nil {
+	streamOpts := embeddedmigrate.Options{
+		Schema: schema, LockWait: lockWait, DDLLockTimeout: ddlLockTimeout, StatementTimeout: statementTimeout,
+	}
+	if err := applyFrameworkMigrations(cmdCtx, ctx.Config, database, out, streamOpts); err != nil {
 		return err
 	}
 	if includeIdentity {
-		if err := applyIdentityMigrations(cmdCtx, database, out); err != nil {
+		if err := applyIdentityMigrations(cmdCtx, database, out, streamOpts); err != nil {
 			return err
 		}
+	}
+	if err := auditmigrations.MigrateWithOptions(cmdCtx, database, streamOpts); err != nil {
+		return fmt.Errorf("audit migrations: %w", err)
 	}
 	if len(files) == 0 {
 		fmt.Fprintf(out, "No application migrations in %s\n", path)
 		return nil
 	}
+	if target != nil {
+		if err := app.ApplyTo(cmdCtx, *target); err != nil {
+			return applyPlanError(plan, fmt.Errorf("application migration failed: %w", err))
+		}
+		fmt.Fprintf(out, "✓ Application migrations at version %d\n", *target)
+		return nil
+	}
 	if err := app.Apply(cmdCtx); err != nil {
-		return fmt.Errorf("application migration failed: %w", err)
+		return applyPlanError(plan, fmt.Errorf("application migration failed: %w", err))
 	}
 
 	fmt.Fprintln(out, "✓ Migrations applied successfully")
 	return nil
+}
+
+func ensureTargetExists(files []runner.Migration, target uint64) error {
+	for _, f := range files {
+		if f.Version == target {
+			return nil
+		}
+	}
+	return fmt.Errorf("target version %d does not exist in migration files", target)
 }
 
 func openUpDatabase(ctx *core.Context, directDSN string, dryRun bool) (*db.DB, error) {
@@ -178,6 +225,7 @@ func printDryRun(out io.Writer, pending []runner.Migration, includeIdentity bool
 	if includeIdentity {
 		fmt.Fprintln(out, "  Identity tables are migrated next if pending")
 	}
+	fmt.Fprintln(out, "  Audit log tables are migrated before application tables if pending")
 	if len(pending) == 0 {
 		fmt.Fprintln(out, "  No pending application migrations")
 	}

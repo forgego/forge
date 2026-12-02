@@ -26,7 +26,8 @@ metadata:
 | `forge auth` | Scaffold `app/auth` and wire auth routes in root `main.go` (silently skipped if root `main.go` is absent) | — |
 | `forge generate` | AST-parse models and emit `gen.go` (and `api_gen.go` with `--api`) | `--models`, `--output`, `--api`, `--strict` |
 | `forge makemigrations <name>` | Diff models vs migration history and write a single `<version>_<name>.sql` file | `--auto`, `--models`, `--path`, `--with-down`, `--empty` |
-| `forge migrate up` | Apply framework, enabled identity, then app migrations | `--path`, `--dry-run`, `--allow-destructive`, `--allow-out-of-order`, `--direct-dsn` |
+| `forge migrate up` | Apply framework, enabled identity, audit, then app migrations | `--path`, `--schema`, `--dry-run`, `--allow-destructive`, `--allow-out-of-order`, `--direct-dsn`, `--lock-wait`, `--ddl-lock-timeout`, `--statement-timeout` |
+| `forge migrate to <version>` | Apply migrations through a target version | Same flags as `migrate up` |
 | `forge migrate rollback` | Roll back application migrations | `--path`, `--steps`, `--to` |
 | `forge migrate status` | Show migration files and framework, identity, and app state | `--path` |
 | `forge migrate show` | Preview planned migration SQL from current models | `--sql`, `--verbose` |

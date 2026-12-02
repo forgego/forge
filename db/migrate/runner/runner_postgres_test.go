@@ -26,7 +26,7 @@ func postgresDB(t *testing.T, dsn string) *sql.DB {
 	return db
 }
 
-func testPostgres(t *testing.T) (*sql.DB, string) {
+func testPostgres(t *testing.T) (*sql.DB, string, string) {
 	t.Helper()
 	dsn := os.Getenv("FORGE_TEST_DATABASE_URL")
 	if dsn == "" {
@@ -45,7 +45,7 @@ func testPostgres(t *testing.T) (*sql.DB, string) {
 		must(t, err)
 	})
 	dsn = withPostgresParam(t, dsn, "search_path", schema)
-	return postgresDB(t, dsn), dsn
+	return postgresDB(t, dsn), dsn, schema
 }
 
 func withPostgresParam(t *testing.T, dsn, key, value string) string {
@@ -62,14 +62,14 @@ func withPostgresParam(t *testing.T, dsn, key, value string) string {
 }
 
 func TestPostgresCompetingWriters(t *testing.T) {
-	db, dsn := testPostgres(t)
-	testCompetingWriters(t, db, postgresDB(t, dsn), Config{Driver: "postgresql"})
+	db, dsn, schema := testPostgres(t)
+	testCompetingWriters(t, db, postgresDB(t, dsn), Config{Driver: "postgresql", Schema: schema})
 }
 
 func TestPostgresTransactionalFailure(t *testing.T) {
-	db, _ := testPostgres(t)
+	db, _, schema := testPostgres(t)
 	failure := errors.New("stop after creating the table")
-	cfg := Config{Driver: DriverPostgres, LockTimeout: 250 * time.Millisecond, StatementTimeout: 500 * time.Millisecond}
+	cfg := Config{Driver: DriverPostgres, Schema: schema, DDLLockTimeout: 250 * time.Millisecond, StatementTimeout: 500 * time.Millisecond}
 	r := newRunner(t, db, cfg, SliceSource([]Migration{{Version: 1, UpFunc: func(ctx context.Context, tx DBTX) error {
 		if _, ok := tx.(*sql.Tx); !ok {
 			return fmt.Errorf("Go migration received %T, want *sql.Tx", tx)
@@ -95,8 +95,8 @@ func TestPostgresTransactionalFailure(t *testing.T) {
 }
 
 func TestPostgresNonTransactionalProgressAndRecovery(t *testing.T) {
-	db, _ := testPostgres(t)
-	cfg := Config{Driver: DriverPostgres, StatementTimeout: 5 * time.Second}
+	db, _, schema := testPostgres(t)
+	cfg := Config{Driver: DriverPostgres, Schema: schema, StatementTimeout: 5 * time.Second}
 	m := Migration{
 		Version: 1, Name: "widgets", TxMode: sqlfile.TxModeNone,
 		UpSQL: `CREATE TABLE widgets(id INTEGER);
@@ -152,10 +152,10 @@ INSERT INTO late VALUES (1);`,
 }
 
 func TestPostgresNonTransactionalGoAndTimeoutReset(t *testing.T) {
-	db, _ := testPostgres(t)
+	db, _, schema := testPostgres(t)
 	db.SetMaxOpenConns(1)
 	execSQL(t, db, "SET statement_timeout = '2s'")
-	r := newRunner(t, db, Config{Driver: DriverPostgres, StatementTimeout: 500 * time.Millisecond}, SliceSource([]Migration{{
+	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, StatementTimeout: 500 * time.Millisecond}, SliceSource([]Migration{{
 		Version: 1, TxMode: sqlfile.TxModeNone,
 		UpFunc: func(ctx context.Context, q DBTX) error {
 			if _, ok := q.(*sql.Conn); !ok {
@@ -191,26 +191,25 @@ func TestPostgresNonTransactionalGoAndTimeoutReset(t *testing.T) {
 	}
 }
 
-func TestPostgresReadOnlyAndDirectDSN(t *testing.T) {
-	_, dsn := testPostgres(t)
+func TestPostgresReadOnlyGuard(t *testing.T) {
+	rw, dsn, schema := testPostgres(t)
 	readOnly := postgresDB(t, withPostgresParam(t, dsn, "default_transaction_read_only", "on"))
-	cfg := Config{Driver: DriverPostgres, Table: "Test_Migration"}
+	cfg := Config{Driver: DriverPostgres, Schema: schema, Table: "Test_Migration"}
 	source := SliceSource([]Migration{{Version: 1, UpSQL: "SELECT 1"}})
 	r := newRunner(t, readOnly, cfg, source)
 	ctx := t.Context()
 	wantError(t, r.Apply(ctx), ErrReadOnlyDatabase)
 	wantError(t, r.CheckMigrated(ctx), ErrNotMigrated)
-	cfg.DirectDSN = dsn
-	must(t, newRunner(t, readOnly, cfg, source).Apply(ctx))
+	must(t, newRunner(t, rw, cfg, source).Apply(ctx))
 	must(t, r.CheckMigrated(ctx))
 }
 
 func TestPostgresLegacyLedgers(t *testing.T) {
 	for _, legacy := range []string{"schema_migrations", "forge_identity_migrations"} {
 		t.Run(legacy, func(t *testing.T) {
-			db, _ := testPostgres(t)
+			db, _, schema := testPostgres(t)
 			execSQL(t, db, "CREATE TABLE "+legacy+"(version BIGINT, dirty BOOLEAN)")
-			cfg := Config{Driver: DriverPostgres}
+			cfg := Config{Driver: DriverPostgres, Schema: schema}
 			if legacy != "schema_migrations" {
 				cfg.Table = legacy
 			}
@@ -224,13 +223,13 @@ func TestPostgresLegacyLedgers(t *testing.T) {
 }
 
 func TestPostgresCancellationDiscardsSession(t *testing.T) {
-	db, _ := testPostgres(t)
+	db, _, schema := testPostgres(t)
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	var pid int
-	r := newRunner(t, db, Config{Driver: DriverPostgres}, SliceSource([]Migration{{
+	r := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{{
 		Version: 1, TxMode: sqlfile.TxModeNone,
 		UpFunc: func(ctx context.Context, q DBTX) error {
 			if err := q.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&pid); err != nil {

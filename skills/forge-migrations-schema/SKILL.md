@@ -1,6 +1,6 @@
 ---
 name: forge-migrations-schema
-description: Generate, apply, inspect, roll back, and recover Forge SQL migrations with `forge makemigrations` and `forge migrate`. Use for schema evolution, migration ledger problems, transaction mode, migration ordering, or `db.NewMigrationRunner`. Do NOT use for writing model structs/fields (use `forge-models`) or ORM queries (use `forge-orm`).
+description: Generate, apply, inspect, roll back, and recover Forge SQL migrations with `forge makemigrations` and `forge migrate`. Use for schema evolution, migration ledger problems, transaction mode, migration ordering, or `db/migrate/runner`. Do NOT use for writing model structs/fields (use `forge-models`) or ORM queries (use `forge-orm`).
 license: MIT
 compatibility: Go 1.26.10+, PostgreSQL 15 (SQLite migration apply is experimental)
 metadata:

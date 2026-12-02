@@ -22,3 +22,13 @@ var migrationSet = embeddedmigrate.Set{
 func Migrate(ctx context.Context, database *db.DB) error {
 	return embeddedmigrate.Migrate(ctx, database, migrationSet)
 }
+
+// MigrateWithOptions applies the built-in audit migrations using opts.
+func MigrateWithOptions(ctx context.Context, database *db.DB, opts embeddedmigrate.Options) error {
+	return embeddedmigrate.MigrateWithOptions(ctx, database, migrationSet, opts)
+}
+
+// CheckMigrated verifies read-only that the built-in audit migrations are applied.
+func CheckMigrated(ctx context.Context, database *db.DB) error {
+	return embeddedmigrate.CheckMigrated(ctx, database, migrationSet)
+}

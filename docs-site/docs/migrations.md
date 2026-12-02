@@ -42,7 +42,7 @@ For multi-package applications, point `--models` at the package containing the c
 
 `forge migrate up --direct-dsn "$MIGRATION_DSN"` uses the supplied PostgreSQL connection for all three migration streams. This is intended for deployments where the application's normal DSN targets a read replica or a connection pooler that should not run schema changes. The flag is PostgreSQL-only. Before PostgreSQL writes, the runner checks that the target is not in recovery and is not transaction-read-only; PostgreSQL application migrations are serialized with an advisory lock. These checks do not replace selecting the intended primary database and verifying the target.
 
-The application ledger is `forge_migrations`. It records the version, application sequence, name, direction, status, up checksum, statement progress, errors, and timing. Applied up checksums are checked before further application or rollback. Do not edit an applied migration; add a new one instead. `forge migrate status` reports files, ledger state and pending work. `forge migrate recover --verify` verifies recorded up checksums.
+The application ledger is `forge_migrations` (with format metadata in `forge_migrations_meta`, pinned to `--schema` / `public` on PostgreSQL). It records the version, application sequence, name, direction, status, up checksum, statement progress, errors, and timing. Applied up checksums are checked before further application or rollback. Do not edit an applied migration; add a new one instead. `forge migrate status` reports files, ledger state and pending work. `forge migrate recover --verify` verifies recorded up checksums.
 
 ### Pre-v1 ledger reset
 

@@ -99,7 +99,7 @@ func TestSplitStatementsLexicalErrors(t *testing.T) {
 
 func TestContainsTxControl(t *testing.T) {
 	for _, stmt := range []string{
-		"BEGIN ISOLATION LEVEL SERIALIZABLE", "start /* mode */ transaction", "COMMIT", "END", "ROLLBACK TO point",
+		"BEGIN ISOLATION LEVEL SERIALIZABLE", "start /* mode */ transaction", "COMMIT", "END", "ROLLBACK TO point", "ABORT", "PREPARE TRANSACTION 'tx1'",
 	} {
 		if got, ok := ContainsTxControl([]string{"SELECT 1", stmt, "COMMIT"}); !ok || got != stmt {
 			t.Errorf("ContainsTxControl() = %q, %t; want %q, true", got, ok, stmt)

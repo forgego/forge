@@ -11,6 +11,8 @@ import (
 
 	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/db/dialect"
+	_ "github.com/lib/pq"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 // DB wraps database/sql.DB with additional functionality

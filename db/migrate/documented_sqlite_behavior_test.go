@@ -8,7 +8,9 @@ import (
 
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate/core"
+	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/forgego/forge/schema"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 func applyDocumentedSQLiteMigration(t *testing.T, up string) *db.DB {
@@ -22,12 +24,11 @@ func applyDocumentedSQLiteMigration(t *testing.T, up string) *db.DB {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	runner, err := db.NewMigrationRunner(database, dir)
+	r, err := runner.New(database.DB, runner.Config{Driver: database.Driver}, runner.DirSource(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = runner.Close() })
-	if err := runner.Migrate(context.Background()); err != nil {
+	if err := r.Apply(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	return database
@@ -66,12 +67,11 @@ func (Product) Meta() schema.Meta { return schema.Meta{
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	runner, err := db.NewMigrationRunner(database, migrations)
+	r, err := runner.New(database.DB, runner.Config{Driver: database.Driver}, runner.DirSource(migrations))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = runner.Close() })
-	if err := runner.Migrate(context.Background()); err != nil {
+	if err := r.Apply(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := database.Exec(`INSERT INTO inventory_products (sku, slug, price) VALUES ('k1', 'same', 10)`); err != nil {

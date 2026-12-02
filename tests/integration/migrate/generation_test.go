@@ -89,7 +89,7 @@ func (User) Relations() []schema.Relation {
 	require.NoError(t, err)
 	defer database.Close()
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -169,7 +169,7 @@ func (User) Relations() []schema.Relation {
 	err = gen.GenerateMigrations("create_users")
 	require.NoError(t, err)
 
-	runner, err := db.NewMigrationRunner(database, migrationsDir)
+	runner, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner.Close()
 
@@ -218,7 +218,7 @@ func (User) Relations() []schema.Relation {
 	require.GreaterOrEqual(t, len(migrationFiles), 2, "should have at least 2 migration files")
 
 	// Apply second migration
-	runner2, err := db.NewMigrationRunner(database, migrationsDir)
+	runner2, err := testhelpers.NewMigrationRunner(database, migrationsDir)
 	require.NoError(t, err)
 	defer runner2.Close()
 

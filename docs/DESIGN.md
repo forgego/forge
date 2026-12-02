@@ -434,7 +434,7 @@ SQL generation is separated by driver to avoid "lowest common denominator" outpu
 
 Dirty-state recovery is built into the system.
 
-- `db/migrate/execute/recover.go` provides tools to inspect and recover.
+- `db/migrate/runner` provides transactional apply/rollback, `txmode none` statement progress tracking, and explicit `Resolve` recovery (`forge migrate recover`).
 - `db/migrate/verify/*` provides lint/safety checks.
 
 The design is to fail loudly on dirty state by default, but provide force/recovery mechanisms that are test-covered.

@@ -121,8 +121,7 @@ func CleanupDB(t *testing.T, database *sql.DB) {
 		SELECT tablename 
 		FROM pg_tables 
 		WHERE schemaname = 'public' 
-		AND tablename != 'schema_migrations'
-		AND tablename != 'forge_migration_checksums'
+		AND tablename NOT IN ('forge_migrations', 'forge_migrations_meta')
 	`)
 	if err != nil {
 		t.Fatalf("Failed to list tables: %v", err)

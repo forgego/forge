@@ -32,10 +32,14 @@ func LatestVersion(driver string) (uint64, error) {
 	return embeddedmigrate.LatestVersion(driver, migrationSet)
 }
 
-// Migrate applies pending built-in identity migrations to database. It is safe
-// to run again: already-applied migrations are skipped.
+// Migrate applies pending built-in identity migrations to database.
 func Migrate(ctx context.Context, database *db.DB) error {
 	return embeddedmigrate.Migrate(ctx, database, migrationSet)
+}
+
+// MigrateWithOptions applies pending built-in identity migrations using opts.
+func MigrateWithOptions(ctx context.Context, database *db.DB, opts embeddedmigrate.Options) error {
+	return embeddedmigrate.MigrateWithOptions(ctx, database, migrationSet, opts)
 }
 
 // Version reports the applied built-in identity migration version (0 when none
