@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { adminAPI } from "../../api/client";
 import { FieldRenderer } from "./FieldRenderer";
 import type { FieldMetadata } from "../../api/types";
 import { ForgeAdmin, clearRegisteredFieldEditors } from "../../lib/extensions/api";
@@ -87,6 +88,51 @@ describe("FieldRenderer", () => {
         "File uploads are not supported by the admin. Set this value in code or through your own upload endpoint."
       )
     ).not.toBeInTheDocument();
+  });
+
+  it("accepts a related ID directly and clears an optional relation", () => {
+    const onChange = vi.fn();
+    render(
+      <FieldRenderer
+        field={{ ...charField, name: "owner_id", label: "Owner", type: "int64", widget: "raw_id" }}
+        value="9007199254740993"
+        onChange={onChange}
+        mode="edit"
+      />
+    );
+
+    const input = screen.getByDisplayValue("9007199254740993");
+    fireEvent.change(input, { target: { value: "42" } });
+    expect(onChange).toHaveBeenLastCalledWith("42");
+    fireEvent.change(input, { target: { value: "" } });
+    expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("waits for a search term before requesting autocomplete suggestions", async () => {
+    const autocomplete = vi.spyOn(adminAPI, "autocomplete").mockResolvedValue({
+      results: [{ value: 42, label: "Ada Lovelace" }],
+    });
+    try {
+      const onChange = vi.fn();
+      render(
+        <FieldRenderer
+          field={{ ...charField, name: "owner_id", label: "Owner", type: "foreign_key", widget: "autocomplete" }}
+          relation={{ related_model: "users" }}
+          value={null}
+          onChange={onChange}
+          mode="create"
+        />
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Select Owner..." }));
+      expect(screen.getByText("Type to search.")).toBeInTheDocument();
+      expect(autocomplete).not.toHaveBeenCalled();
+      fireEvent.change(screen.getByPlaceholderText("Search..."), { target: { value: "Ada" } });
+      fireEvent.click(await screen.findByRole("button", { name: "Ada Lovelace" }));
+      expect(autocomplete).toHaveBeenCalledExactlyOnceWith("users", "", "Ada", 10);
+      expect(onChange).toHaveBeenCalledWith(42);
+    } finally {
+      autocomplete.mockRestore();
+    }
   });
 
   it("renders a registered custom extension field editor when available", () => {

@@ -170,6 +170,7 @@ func (s *savedViewStore) upsert(userID, model string, request SavedViewRequest) 
 	for i, view := range views {
 		if strings.EqualFold(view.Name, request.Name) {
 			updated := view
+			updated.Search = request.Search
 			updated.Filters = request.Filters
 			updated.Ordering = request.Ordering
 			updated.Display = request.Display
@@ -183,6 +184,7 @@ func (s *savedViewStore) upsert(userID, model string, request SavedViewRequest) 
 	newView := SavedView{
 		ID:        fmt.Sprintf("%d", time.Now().UnixNano()),
 		Name:      request.Name,
+		Search:    request.Search,
 		Filters:   request.Filters,
 		Ordering:  request.Ordering,
 		Display:   request.Display,

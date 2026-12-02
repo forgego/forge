@@ -108,7 +108,7 @@ var (
 // ListSavedViews implements rest.SavedViewStore, oldest first.
 func (v *SavedViews) ListSavedViews(ctx context.Context, userKey, model string) ([]rest.SavedView, error) {
 	rows, err := v.stores.DB().QueryContext(ctx,
-		`SELECT id, name, filters, ordering, display, created_at, updated_at
+		`SELECT id, name, search, filters, ordering, display, created_at, updated_at
 		FROM forge_admin_saved_views WHERE user_key = $1 AND model = $2
 		ORDER BY created_at, id`,
 		userKey, model,
@@ -134,7 +134,7 @@ type scanner interface{ Scan(dest ...any) error }
 func scanView(row scanner) (rest.SavedView, error) {
 	var view rest.SavedView
 	var filters, ordering, display string
-	if err := row.Scan(&view.ID, &view.Name, &filters, &ordering, &display, &view.CreatedAt, &view.UpdatedAt); err != nil {
+	if err := row.Scan(&view.ID, &view.Name, &view.Search, &filters, &ordering, &display, &view.CreatedAt, &view.UpdatedAt); err != nil {
 		return rest.SavedView{}, err
 	}
 	for _, field := range []struct {
@@ -168,14 +168,14 @@ func (v *SavedViews) SaveView(ctx context.Context, userKey, model string, reques
 	now := v.stores.Now().UTC()
 	row := v.stores.DB().QueryRowContext(ctx,
 		`INSERT INTO forge_admin_saved_views
-			(id, user_key, model, name, name_key, filters, ordering, display, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
+			(id, user_key, model, name, name_key, search, filters, ordering, display, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
 		ON CONFLICT (user_key, model, name_key) DO UPDATE SET
-			filters = excluded.filters, ordering = excluded.ordering,
+			search = excluded.search, filters = excluded.filters, ordering = excluded.ordering,
 			display = excluded.display, updated_at = excluded.updated_at
-		RETURNING id, name, filters, ordering, display, created_at, updated_at`,
+		RETURNING id, name, search, filters, ordering, display, created_at, updated_at`,
 		id, userKey, model, request.Name, strings.ToLower(request.Name),
-		string(filters), string(ordering), string(display), now,
+		request.Search, string(filters), string(ordering), string(display), now,
 	)
 	view, err := scanView(row)
 	if err != nil {

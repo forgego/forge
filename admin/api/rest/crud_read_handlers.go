@@ -194,9 +194,8 @@ func (r *Router) handleAutocomplete(admin core.AdminInterface) http.HandlerFunc 
 
 func parseListParams(req *http.Request) core.ListParams {
 	params := core.ListParams{
-		Page:     1,
-		PageSize: 25,
-		Filters:  make(map[string]interface{}),
+		Page:    1,
+		Filters: make(map[string]interface{}),
 	}
 
 	if pageStr := req.URL.Query().Get("page"); pageStr != "" {

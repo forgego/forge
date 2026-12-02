@@ -1,4 +1,4 @@
-import type { useNavigate } from "@tanstack/react-router";
+import { Link, type useNavigate } from "@tanstack/react-router";
 import type { FieldMetadata, RelationMetadata, Metadata } from "../../api/types";
 import { TableCell } from "../ui/table";
 import { EmptyValue } from "../ui/empty-state";
@@ -77,7 +77,7 @@ export type ListCellProps = {
   isSelected?: boolean;
   isOpen?: boolean;
   metadata?: Metadata;
-  modelName?: string;
+  recordLinkModel?: string;
   display?: Record<string, Record<string, string>>;
 };
 
@@ -90,6 +90,7 @@ export function ListCell({
   navigate,
   isSelected = false,
   isOpen = false,
+  recordLinkModel,
   display,
 }: ListCellProps) {
   const val = obj[fieldName];
@@ -110,6 +111,99 @@ export function ListCell({
   const hasLabel = typeof label === "string" && label.trim() !== "";
   const isEmpty = val === null || val === undefined || val === "";
 
+  const content = isEmpty ? (
+    <EmptyValue />
+  ) : fieldName === "active" || typeof val === "boolean" ? (
+    val ? (
+      <StatusBadge tone="success">
+        <CheckCircle className="h-3 w-3" aria-hidden /> Yes
+      </StatusBadge>
+    ) : (
+      <StatusBadge tone="danger">
+        <XCircle className="h-3 w-3" aria-hidden /> No
+      </StatusBadge>
+    )
+  ) : matchedChoice ? (
+    <StatusBadge tone={choiceTone(val)} dot>
+      {matchedChoice.label}
+    </StatusBadge>
+  ) : isDate && val ? (
+    <span className="font-mono text-meta tabular-nums text-muted-foreground">
+      {(() => {
+        try {
+          const d = new Date(val);
+          return isNaN(d.getTime())
+            ? String(val)
+            : d.toLocaleDateString(undefined, {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              });
+        } catch {
+          return String(val);
+        }
+      })()}
+    </span>
+  ) : relation && recordLinkModel ? (
+    hasLabel ? label : `#${String(val)}`
+  ) : relation ? (
+    hasLabel ? (
+      <button
+        type="button"
+        data-testid={`fk-${fieldName}-${obj.id}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          navigate({
+            to: "/$model/$id/view",
+            params: {
+              model: relation.related_model,
+              id: String(val),
+            },
+          });
+        }}
+        title={label}
+        className="text-body truncate max-w-[16rem] transition-colors duration-fast ease-out hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+      >
+        {label}
+        <span className="ml-1.5 font-mono text-meta text-muted-foreground tabular-nums">
+          #{String(val)}
+        </span>
+      </button>
+    ) : (
+      <button
+        type="button"
+        data-testid={`fk-${fieldName}-${obj.id}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          navigate({
+            to: "/$model/$id/view",
+            params: {
+              model: relation.related_model,
+              id: String(val),
+            },
+          });
+        }}
+        title={`View related ${relation.label ?? relation.related_model}`}
+        className="font-mono text-meta tabular-nums text-muted-foreground transition-colors duration-fast ease-out hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+      >
+        #{String(val)}
+      </button>
+    )
+  ) : isPrimary ? (
+    <span
+      className={cn(
+        "font-semibold text-foreground",
+        isNumeric && "font-mono tabular-nums"
+      )}
+    >
+      {val?.toString() || `#${obj.id}`}
+    </span>
+  ) : isNumeric ? (
+    <span className="font-mono tabular-nums">{String(val)}</span>
+  ) : (
+    String(val)
+  );
+
   return (
     <TableCell
       className={cn(
@@ -119,96 +213,18 @@ export function ListCell({
         isPrimary && (isSelected || isOpen ? "bg-inherit" : "bg-surface-2")
       )}
     >
-      {isEmpty ? (
-        <EmptyValue />
-      ) : fieldName === "active" || typeof val === "boolean" ? (
-        val ? (
-          <StatusBadge tone="success">
-            <CheckCircle className="h-3 w-3" aria-hidden /> Yes
-          </StatusBadge>
-        ) : (
-          <StatusBadge tone="danger">
-            <XCircle className="h-3 w-3" aria-hidden /> No
-          </StatusBadge>
-        )
-      ) : matchedChoice ? (
-        <StatusBadge tone={choiceTone(val)} dot>
-          {matchedChoice.label}
-        </StatusBadge>
-      ) : isDate && val ? (
-        <span className="font-mono text-meta tabular-nums text-muted-foreground">
-          {(() => {
-            try {
-              const d = new Date(val);
-              return isNaN(d.getTime())
-                ? String(val)
-                : d.toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  });
-            } catch {
-              return String(val);
-            }
-          })()}
-        </span>
-      ) : relation ? (
-        hasLabel ? (
-          <button
-            type="button"
-            data-testid={`fk-${fieldName}-${obj.id}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate({
-                to: "/$model/$id/view",
-                params: {
-                  model: relation.related_model,
-                  id: String(val),
-                },
-              });
-            }}
-            title={label}
-            className="text-body truncate max-w-[16rem] transition-colors duration-fast ease-out hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-          >
-            {label}
-            <span className="ml-1.5 font-mono text-meta text-muted-foreground tabular-nums">
-              #{String(val)}
-            </span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            data-testid={`fk-${fieldName}-${obj.id}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate({
-                to: "/$model/$id/view",
-                params: {
-                  model: relation.related_model,
-                  id: String(val),
-                },
-              });
-            }}
-            title={`View related ${relation.label ?? relation.related_model}`}
-            className="font-mono text-meta tabular-nums text-muted-foreground transition-colors duration-fast ease-out hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-          >
-            #{String(val)}
-          </button>
-        )
-      ) : isPrimary ? (
-        <span
-          className={cn(
-            "font-semibold text-foreground",
-            isNumeric && "font-mono tabular-nums"
-          )}
+      {recordLinkModel ? (
+        <Link
+          to="/$model/$id"
+          params={{ model: recordLinkModel, id: String(obj.id) }}
+          aria-label={isEmpty ? `Open record ${obj.id}` : undefined}
+          onClick={(event) => event.stopPropagation()}
+          onAuxClick={(event) => event.stopPropagation()}
+          className="rounded-sm hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {val?.toString() || `#${obj.id}`}
-        </span>
-      ) : isNumeric ? (
-        <span className="font-mono tabular-nums">{String(val)}</span>
-      ) : (
-        String(val)
-      )}
+          {content}
+        </Link>
+      ) : content}
     </TableCell>
   );
 }

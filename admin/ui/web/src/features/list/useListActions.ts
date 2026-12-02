@@ -27,6 +27,7 @@ export interface UseListActionsOptions {
   openId: string | null;
   closeInspector: () => void;
   activeFilters: Record<string, any>;
+  searchInput: string;
   debouncedSearch: string;
   ordering?: string;
   selectedSavedView: string;
@@ -46,6 +47,7 @@ export function useListActions({
   openId,
   closeInspector,
   activeFilters,
+  searchInput,
   debouncedSearch,
   ordering,
   selectedSavedView,
@@ -258,6 +260,7 @@ export function useListActions({
     if (!name) return;
     await saveView({
       name,
+      search: searchInput,
       filters: activeFilters,
       ordering: ordering ? [ordering] : [],
       display: displayFields,

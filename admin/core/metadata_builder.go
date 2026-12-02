@@ -2,7 +2,9 @@ package core
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/forgego/forge/schema"
@@ -21,6 +23,7 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 
 	// Build relations metadata
 	relationsMetadata := buildRelationsMetadata(s, config)
+	configureRelationWidgets(fieldsMetadata, relationsMetadata, config.RawIDFields, config.AutocompleteFields)
 
 	// Build actions metadata
 	actionsMetadata := buildActionsMetadata(config)
@@ -29,12 +32,20 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 	filtersMetadata := buildFiltersMetadata(s, config)
 
 	// Build fieldsets metadata
-	fieldsetsMetadata := buildFieldsetsMetadata(s, config, fieldsMetadata)
+	formFields := selectFormFields(fieldsMetadata, config.Fields, config.Exclude)
+	fieldsetsMetadata := buildFieldsetsMetadata(s, config, formFields)
 
 	// Determine list display
 	listDisplay := config.ListDisplay
 	if len(listDisplay) == 0 {
 		listDisplay = toFieldSlice(inferListDisplay(fieldsMetadata))
+	}
+
+	display := toStringSlice(listDisplay)
+	var links []string
+	if config.ListDisplayLinks != nil {
+		// Keep configured links by name so a saved view can reorder its columns.
+		links = toStringSlice(config.ListDisplayLinks)
 	}
 
 	// Determine search fields
@@ -49,6 +60,8 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 		group = defaultGroupForType(reflect.TypeOf(zero))
 	}
 
+	sortable := append([]string{}, slices.Sorted(maps.Keys(orderableFields(s, config.SortableBy)))...)
+
 	// Build metadata
 	metadata := &Metadata{
 		ContractVersion:   AdminContractVersion,
@@ -58,13 +71,16 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 		Description:       config.Description,
 		Icon:              getOrDefault(config.Icon, "", "file"),
 		Group:             group,
-		Fields:            fieldsMetadata,
+		Fields:            formFields,
+		ListFields:        additionalListFields(fieldsMetadata, formFields, display),
 		Fieldsets:         fieldsetsMetadata,
 		Relations:         relationsMetadata,
 		Permissions:       PermissionMetadata{}, // Set by GetMetadata based on user
 		Actions:           actionsMetadata,
 		Filters:           filtersMetadata,
-		ListDisplay:       toStringSlice(listDisplay),
+		ListDisplay:       display,
+		ListDisplayLinks:  links,
+		SortableBy:        sortable,
 		ListFilter:        toStringSlice(config.ListFilter),
 		SearchFields:      toStringSlice(searchFields),
 		Ordering:          toStringSlice(config.Ordering),
@@ -76,6 +92,97 @@ func buildMetadata[T any](s schema.Schema, config *Config[T], name string) (*Met
 	}
 
 	return metadata, nil
+}
+
+// selectFormFields applies the static field allowlist and exclusions.
+func selectFormFields(fields []FieldMetadata, included, excluded []string) []FieldMetadata {
+	if len(included) == 0 && len(excluded) == 0 {
+		return fields
+	}
+	result := make([]FieldMetadata, 0, len(fields))
+	if len(included) == 0 {
+		for _, field := range fields {
+			if !slices.Contains(excluded, field.Name) {
+				result = append(result, field)
+			}
+		}
+		return result
+	}
+
+	byName := make(map[string]FieldMetadata, len(fields))
+	for _, field := range fields {
+		byName[field.Name] = field
+	}
+	for _, name := range included {
+		if field, ok := byName[name]; ok && !slices.Contains(excluded, name) {
+			result = append(result, field)
+			delete(byName, name)
+		}
+	}
+	return result
+}
+
+// additionalListFields preserves column labels and types for display fields
+// omitted from the form.
+func additionalListFields(fields, formFields []FieldMetadata, display []string) []FieldMetadata {
+	if len(fields) == len(formFields) {
+		return nil
+	}
+	inForm := make(map[string]bool, len(formFields))
+	for _, field := range formFields {
+		inForm[field.Name] = true
+	}
+	var result []FieldMetadata
+	for _, field := range fields {
+		if !inForm[field.Name] && slices.Contains(display, field.Name) {
+			result = append(result, field)
+		}
+	}
+	return result
+}
+
+// configureRelationWidgets accepts the schema relation name or the FK column
+// name, including for schemas that describe the column as a plain integer.
+func configureRelationWidgets(fields []FieldMetadata, relations []RelationMetadata, rawIDs, autocomplete []string) {
+	if len(rawIDs) == 0 && len(autocomplete) == 0 {
+		return
+	}
+	relationName := func(name string) string {
+		return strings.TrimSuffix(strings.ToLower(name), "_id")
+	}
+	for i := range fields {
+		field := &fields[i]
+		name := relationName(field.Name)
+		isConfigured := func(names []string) bool {
+			return slices.ContainsFunc(names, func(configured string) bool {
+				return relationName(configured) == name
+			})
+		}
+		raw, suggest := isConfigured(rawIDs), isConfigured(autocomplete)
+		if !raw && !suggest {
+			continue
+		}
+		for _, relation := range relations {
+			if relationName(relation.Name) != name {
+				continue
+			}
+			switch strings.ToLower(relation.Type) {
+			case "foreign_key", "foreignkey", "one_to_one", "onetoone":
+				if raw {
+					field.Widget = "raw_id"
+				} else {
+					field.Widget = "autocomplete"
+				}
+				field.RelatedModel = relation.RelatedModel
+			case "many_to_many", "manytomany":
+				if suggest && strings.EqualFold(field.Type, schema.TypeManyToMany.String()) {
+					field.Widget = "autocomplete"
+					field.RelatedModel = relation.RelatedModel
+				}
+			}
+			break
+		}
+	}
 }
 
 // staticDefault returns a field's Default for the create form to prefill.
@@ -479,7 +586,7 @@ func inferFilterType(field schema.Field) string {
 		return "number"
 	case schema.TypeBool:
 		return "boolean"
-	case schema.TypeDate, schema.TypeDateTime:
+	case schema.TypeDate, schema.TypeDateTime, schema.TypeTime:
 		return "date_range"
 	case schema.TypeForeignKey:
 		return "relation"

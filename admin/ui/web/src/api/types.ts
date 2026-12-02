@@ -19,6 +19,7 @@ export interface FieldMetadata {
   accept?: string;
   max_size?: number;
   multiple?: boolean;
+  related_model?: string;
   allow_create?: boolean;
   upload_supported?: boolean;
 }
@@ -107,6 +108,9 @@ export interface Metadata {
   actions: ActionMetadata[];
   filters: FilterMetadata[];
   list_display: string[];
+  list_fields?: FieldMetadata[];
+  list_display_links?: string[];
+  sortable_by?: string[];
   list_filter?: string[];
   search_fields?: string[];
   ordering?: string[];
@@ -254,6 +258,7 @@ export interface ActivityResponse {
 export interface SavedView {
   id: string;
   name: string;
+  search?: string;
   filters: Record<string, any>;
   ordering: string[];
   display: string[];
@@ -263,6 +268,7 @@ export interface SavedView {
 
 export interface SavedViewRequest {
   name: string;
+  search?: string;
   filters: Record<string, any>;
   ordering: string[];
   display: string[];

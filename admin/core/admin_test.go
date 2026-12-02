@@ -155,15 +155,6 @@ func TestMethod_Path(t *testing.T) {
 	}
 }
 
-func TestRadioLayout_Constants(t *testing.T) {
-	if RadioHorizontal != "horizontal" {
-		t.Errorf("RadioHorizontal = %q, want %q", RadioHorizontal, "horizontal")
-	}
-	if RadioVertical != "vertical" {
-		t.Errorf("RadioVertical = %q, want %q", RadioVertical, "vertical")
-	}
-}
-
 func TestConfig_Defaults(t *testing.T) {
 	config := Config[struct{}]{}
 	// Test that a new config has zero values

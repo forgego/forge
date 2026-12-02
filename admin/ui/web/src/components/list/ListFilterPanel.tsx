@@ -29,6 +29,16 @@ export function ListFilterPanel({
   className,
   onClose,
 }: ListFilterPanelProps) {
+  const setDateBound = (key: string, value: string) => {
+    setActiveFilters((previous) => {
+      const next = { ...previous };
+      if (value) next[key] = value;
+      else delete next[key];
+      return next;
+    });
+    resetPage();
+  };
+
   return (
     <div className={cn("p-4 bg-background rounded-lg border border-border-subtle", className)}>
       <div className="flex items-center justify-between gap-2 mb-4">
@@ -88,7 +98,8 @@ export function ListFilterPanel({
                   ))}
                 </SelectContent>
               </Select>
-            ) : filter.type === "date" ||
+            ) : filter.type === "date_range" ||
+              filter.type === "date" ||
               filter.type === "datetime" ? (
               <div className="flex gap-2">
                 <div className="flex-1 space-y-1">
@@ -103,13 +114,7 @@ export function ListFilterPanel({
                     type="date"
                     className="h-9 text-meta"
                     value={activeFilters[`${filter.name}__gte`] || ""}
-                    onChange={(e) => {
-                      setActiveFilters((prev) => ({
-                        ...prev,
-                        [`${filter.name}__gte`]: e.target.value,
-                      }));
-                      resetPage();
-                    }}
+                    onChange={(event) => setDateBound(`${filter.name}__gte`, event.target.value)}
                   />
                 </div>
                 <div className="flex-1 space-y-1">
@@ -124,13 +129,7 @@ export function ListFilterPanel({
                     type="date"
                     className="h-9 text-meta"
                     value={activeFilters[`${filter.name}__lte`] || ""}
-                    onChange={(e) => {
-                      setActiveFilters((prev) => ({
-                        ...prev,
-                        [`${filter.name}__lte`]: e.target.value,
-                      }));
-                      resetPage();
-                    }}
+                    onChange={(event) => setDateBound(`${filter.name}__lte`, event.target.value)}
                   />
                 </div>
               </div>

@@ -10,6 +10,7 @@ export type ListTableHeaderProps = {
   onSelectAll: (checked: boolean) => void;
   displayFields: string[];
   fieldsByName: Map<string, FieldMetadata>;
+  sortableBy?: string[];
   sortField: string | null;
   sortDir: "asc" | "desc" | null;
   onToggleSort: (fieldName: string) => void;
@@ -21,6 +22,7 @@ export function ListTableHeader({
   onSelectAll,
   displayFields,
   fieldsByName,
+  sortableBy,
   sortField,
   sortDir,
   onToggleSort,
@@ -48,7 +50,8 @@ export function ListTableHeader({
         </TableHead>
         {displayFields.map((fieldName, colIdx) => {
           const field = fieldsByName.get(fieldName);
-          const active = sortField === fieldName;
+          const sortable = sortableBy?.includes(fieldName) ?? true;
+          const active = sortable && sortField === fieldName;
           const isNumeric =
             colIdx > 0 &&
             (field?.type === "integer" ||
@@ -63,7 +66,7 @@ export function ListTableHeader({
                   ? sortDir === "asc"
                     ? "ascending"
                     : "descending"
-                  : "none"
+                  : sortable ? "none" : undefined
               }
               className={cn(
                 "h-9 py-0 min-w-[120px] whitespace-nowrap",
@@ -72,22 +75,28 @@ export function ListTableHeader({
                   "sticky left-[var(--sticky-id-offset)] z-30 bg-surface-sunken"
               )}
             >
-              <button
-                type="button"
-                data-testid={`sort-${fieldName}`}
-                onClick={() => onToggleSort(fieldName)}
-                title={`Sort by ${field?.label || fieldName}`}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded px-1 py-0.5 -ml-1 text-meta font-semibold",
-                  isNumeric && "ml-0 -mr-1",
-                  active
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {field?.label || fieldName}
-                {sortIcon(fieldName)}
-              </button>
+              {sortable ? (
+                <button
+                  type="button"
+                  data-testid={`sort-${fieldName}`}
+                  onClick={() => onToggleSort(fieldName)}
+                  title={`Sort by ${field?.label || fieldName}`}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded px-1 py-0.5 -ml-1 text-meta font-semibold",
+                    isNumeric && "ml-0 -mr-1",
+                    active
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {field?.label || fieldName}
+                  {sortIcon(fieldName)}
+                </button>
+              ) : (
+                <span className="text-meta font-semibold text-muted-foreground">
+                  {field?.label || fieldName}
+                </span>
+              )}
             </TableHead>
           );
         })}
