@@ -5,12 +5,16 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"regexp"
 	"strings"
+	"time"
 
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
 	"github.com/forgego/forge/utils"
 )
+
+var bareDatePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
 // Data operations
 
@@ -116,10 +120,45 @@ func (a *Admin[T]) applyLookupFilters(ctx context.Context, qs orm.QuerySet[T], f
 		}
 		if !applied {
 			field, lookup := parseLookup(key)
+			lookup, value = a.normalizeTemporalDateLookup(field, lookup, value)
 			qs = qs.Filter(buildLookupExpression(field, lookup, value))
 		}
 	}
 	return qs
+}
+
+func (a *Admin[T]) normalizeTemporalDateLookup(fieldName, lookup string, value interface{}) (string, interface{}) {
+	date, ok := value.(string)
+	if !ok || !bareDatePattern.MatchString(date) {
+		return lookup, value
+	}
+
+	var fieldType schema.FieldType
+	found := false
+	for _, field := range a.schema.Fields() {
+		if field.Name == fieldName {
+			fieldType = field.Type
+			found = true
+			break
+		}
+	}
+	if !found || (fieldType != schema.TypeDateTime && fieldType != schema.TypeTime) {
+		return lookup, value
+	}
+
+	parsed, err := time.Parse("2006-01-02", date)
+	if err != nil {
+		return lookup, value
+	}
+	nextDay := parsed.AddDate(0, 0, 1).Format("2006-01-02")
+	switch lookup {
+	case "lte":
+		return "lt", nextDay
+	case "gt":
+		return "gte", nextDay
+	default:
+		return lookup, value
+	}
 }
 
 func buildLookupExpression(field, lookup string, value interface{}) orm.Expression {

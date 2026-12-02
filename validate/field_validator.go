@@ -1,8 +1,11 @@
 package validation
 
 import (
+	"encoding/json"
 	"fmt"
 	"reflect"
+	"strconv"
+	"strings"
 
 	"github.com/forgego/forge/schema"
 )
@@ -127,6 +130,10 @@ func (fv *FieldValidator) validateLength(field schema.Field, value interface{}) 
 
 // validateNumericRange validates numeric value constraints
 func (fv *FieldValidator) validateNumericRange(field schema.Field, value interface{}) error {
+	if !schema.SupportsNumericOperations(field.Type) {
+		return nil
+	}
+
 	var numValue float64
 
 	switch v := value.(type) {
@@ -140,6 +147,18 @@ func (fv *FieldValidator) validateNumericRange(field schema.Field, value interfa
 		numValue = float64(v)
 	case float64:
 		numValue = v
+	case json.Number:
+		parsed, err := strconv.ParseFloat(strings.TrimSpace(v.String()), 64)
+		if err != nil {
+			return fmt.Errorf("%s: must be a number", field.Name)
+		}
+		numValue = parsed
+	case string:
+		parsed, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+		if err != nil {
+			return fmt.Errorf("%s: must be a number", field.Name)
+		}
+		numValue = parsed
 	default:
 		// Try to convert via reflection
 		rv := reflect.ValueOf(value)

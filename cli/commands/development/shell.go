@@ -39,7 +39,9 @@ func (c *ShellCommand) Execute(ctx *core.Context, args []string) error {
 	fmt.Fprintln(shell.out)
 	runCtx := context.Background()
 	if ctx.Cmd != nil {
-		runCtx = ctx.Cmd.Context()
+		if commandCtx := ctx.Cmd.Context(); commandCtx != nil {
+			runCtx = commandCtx
+		}
 	}
 	return shell.Run(runCtx)
 }
@@ -218,10 +220,8 @@ func (s *InteractiveShell) cmdDBInfo(args []string) error {
 		fmt.Fprintf(s.out, "  SSL mode: %s\n", cfg.GetString("database.sslmode", "disable"))
 	case "sqlite", "sqlite3":
 		// URI parameters can include credentials, so show only the database path.
-		if strings.HasPrefix(name, "file:") {
-			if end := strings.IndexAny(name, "?#"); end >= 0 {
-				name = name[:end]
-			}
+		if end := strings.IndexAny(name, "?#"); end >= 0 {
+			name = name[:end]
 		}
 		fmt.Fprintf(s.out, "  Database: %s\n", name)
 	}
