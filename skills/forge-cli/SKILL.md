@@ -27,6 +27,7 @@ metadata:
 | `forge generate` | AST-parse models and emit `gen.go` (and `api_gen.go` with `--api`) | `--models`, `--output`, `--api`, `--strict` |
 | `forge makemigrations <name>` | Diff models vs migration SQL history and write `.up.sql`/`.down.sql` | `--auto`, `--models`, `--migrations` |
 | `forge migrate up` | Apply all pending migrations and framework store tables | `--migrations` |
+| `forge migrate to <version>` | Apply application migrations through a target version | `--path`, `--allow-destructive` |
 | `forge migrate rollback` | Roll back the last applied migration | `--migrations` |
 | `forge migrate status` | Show applied, pending, and dirty migrations | `--migrations` |
 | `forge migrate show` | Preview planned migration SQL from current models | `--sql`, `--verbose` |
@@ -56,10 +57,10 @@ go run ./cmd/server
 
 - **Version command**: Use `forge version` (there is no `--version` flag).
 - **`makemigrations` requires `<name>`**: Always pass a migration name (e.g., `forge makemigrations initial --auto`).
-- **`migrate up` requires `up`**: Always run `forge migrate up` (not bare `forge migrate`). There is no `migrate down` or target-version flag; `forge migrate squash` returns `NotImplemented`.
+- **`migrate up` requires `up`**: Always run `forge migrate up` (not bare `forge migrate`). Use `forge migrate to <version>` to apply migrations through a target version; `forge migrate squash` returns `NotImplemented`.
 - **Pass `--models` and `--output` together**: `forge generate` defaults `--models` to `./app` if it exists (else `./models`) and `--output` to `./models`. When targeting an app directory, pass both: `forge generate --models ./app/blog --output ./app/blog`.
 - **`--api` PK rule**: `forge generate --api` rejects any model whose primary key is not a single auto-increment `int64` named `id`.
-- **`forge shell`**: Currently a minimal 5-command loop (`help`, `history`, `clear`, `models`, `dbinfo` where `models`/`dbinfo` print `"pending"`); do not rely on it as a Go REPL.
+- **`forge shell`**: Interactive shell with `help`, `history`, `clear`, `models` (lists project models from AST), `dbinfo` (shows database config); not a Go REPL.
 
 ## References
 

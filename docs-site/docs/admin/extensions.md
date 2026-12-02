@@ -107,7 +107,7 @@ The `ForgeAdminAPI` interface (`window.ForgeAdmin`) provides:
 - `react`: The host admin's shared React 19 instance.
 - `ui`: A frozen dictionary of design-system UI primitives (`Button`, `Card`, `Table`, `Dialog`, `Select`, `Input`, `Badge`, and more).
 
-### Option Types
+### Option & Component Prop Types
 
 ```typescript
 export interface RegisterPageOptions {
@@ -127,6 +127,25 @@ export interface PageNavConfig {
 export interface FieldEditorTarget {
   model: string;
   field: string;
+}
+
+export interface ActionFormProps {
+  model: string;
+  ids: Readonly<Array<string | number>>;
+  pending: boolean;
+  onSubmit: (params: Record<string, any>) => void;
+}
+
+export interface WidgetProps {
+  data: any;
+  config: {
+    id: string;
+    type: string;
+    title: string;
+    description?: string;
+    size?: "sm" | "md" | "lg" | "full";
+    params?: Record<string, any>;
+  };
 }
 ```
 
@@ -196,7 +215,7 @@ The extension architecture operates under the following security model:
 
 ## Limits & Constraints
 
-- **Parameterized action forms:** Custom action forms registered via `registerActionForm` wait on parameterized actions (T021 adapter).
+- **Parameterized action forms:** Custom action forms registered via `registerActionForm` pass submitted `params` in the bulk-action request, but the default `Admin[T].ExecuteAction` implementation currently discards `params` unless a custom `core.AdminInterface` is implemented.
 - **UI only:** Extensions cannot define new backend database tables, alter server routes, or introduce unauthenticated endpoints. Server-side behavior and workflow transitions must use existing backend APIs and hooks.
 - **No hot reload or marketplace:** Extensions do not support runtime hot-reloading, untrusted iframe sandboxing, dynamic third-party marketplaces, or server-side rendering.
 

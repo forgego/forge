@@ -93,7 +93,14 @@ describe("Admin UI Extensions", () => {
 
       const actionForm = getActionForm("bulk_archive");
       expect(actionForm).toBeDefined();
-      const renderedForm = render(React.createElement(actionForm!));
+      const renderedForm = render(
+        React.createElement(actionForm!, {
+          model: "products",
+          ids: [],
+          pending: false,
+          onSubmit: () => {},
+        })
+      );
       expect(renderedForm.getByText("Custom Action Form")).toBeInTheDocument();
     });
   });

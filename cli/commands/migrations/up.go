@@ -210,7 +210,7 @@ func (c *UpCommand) Execute(ctx *core.Context, args []string) error {
 			return fmt.Errorf("database is in a dirty state (version %d)", version)
 		}
 		if !allowDestructive {
-			if err := checkPendingDestructive(migrationsPath, version); err != nil {
+			if err := checkPendingDestructive(migrationsPath, version, math.MaxUint); err != nil {
 				return err
 			}
 		}
@@ -247,7 +247,7 @@ func (c *UpCommand) Execute(ctx *core.Context, args []string) error {
 	return nil
 }
 
-func checkPendingDestructive(dir string, currentVersion uint) error {
+func checkPendingDestructive(dir string, currentVersion, targetVersion uint) error {
 	files, err := filepath.Glob(filepath.Join(dir, "*_*.up.sql"))
 	if err != nil {
 		return fmt.Errorf("failed to scan migrations directory: %w", err)
@@ -255,8 +255,8 @@ func checkPendingDestructive(dir string, currentVersion uint) error {
 	var found []string
 	for _, file := range files {
 		versionText := strings.SplitN(filepath.Base(file), "_", 2)[0]
-		version, err := strconv.ParseUint(versionText, 10, strconv.IntSize-1)
-		if err != nil || version > math.MaxUint || uint(version) <= currentVersion {
+		version, err := parseUintVersion(versionText)
+		if err != nil || version <= currentVersion || version > targetVersion {
 			continue
 		}
 		content, err := safepath.ReadFile(dir, file)

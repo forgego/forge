@@ -1,5 +1,8 @@
-import type { ActionMetadata, Metadata } from "../../api/types";
+import { createElement } from "react";
+import type { ActionMetadata, BulkActionRequest, Metadata } from "../../api/types";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../components/ui/dialog";
+import { getActionForm } from "../../lib/extensions/api";
 import { SaveViewDialog } from "../../components/list/SaveViewDialog";
 
 export interface ListDialogsProps {
@@ -16,7 +19,10 @@ export interface ListDialogsProps {
   onDeleteConfirm: () => void;
   bulkAction: ActionMetadata | null;
   setBulkAction: (action: ActionMetadata | null) => void;
-  onBulkActionConfirm: () => void;
+  onBulkActionConfirm: (params?: BulkActionRequest["params"]) => void;
+  bulkActionPending: boolean;
+  modelName: string;
+  selectedIds: BulkActionRequest["ids"];
   bulkDeleteConfirmOpen: boolean;
   setBulkDeleteConfirmOpen: (open: boolean) => void;
   onBulkDeleteConfirm: () => void;
@@ -40,11 +46,23 @@ export function ListDialogs({
   bulkAction,
   setBulkAction,
   onBulkActionConfirm,
+  bulkActionPending,
+  modelName,
+  selectedIds,
   bulkDeleteConfirmOpen,
   setBulkDeleteConfirmOpen,
   onBulkDeleteConfirm,
 }: ListDialogsProps) {
   const countNoun = selectedCount === 1 ? "record" : "records";
+
+  const ActionForm = bulkAction && getActionForm(bulkAction.name);
+  const actionTitle = `Confirm ${bulkAction?.label}`;
+  const actionDescription = bulkAction?.confirmation
+    ? `${bulkAction.confirmation} (${selectedCount} ${countNoun} selected)`
+    : `Are you sure you want to run "${bulkAction?.label}" on ${selectedCount} selected ${countNoun}?`;
+  const onActionOpenChange = (open: boolean) => {
+    if (!open) setBulkAction(null);
+  };
 
   return (
     <>
@@ -68,20 +86,33 @@ export function ListDialogs({
         onConfirm={onDeleteConfirm}
       />
 
-      <ConfirmationDialog
-        open={!!bulkAction}
-        onOpenChange={(open) => !open && setBulkAction(null)}
-        testId="bulk-action-dialog"
-        title={`Confirm ${bulkAction?.label}`}
-        description={
-          bulkAction?.confirmation
-            ? `${bulkAction.confirmation} (${selectedCount} ${countNoun} selected)`
-            : `Are you sure you want to run "${bulkAction?.label}" on ${selectedCount} selected ${countNoun}?`
-        }
-        variant={bulkAction?.dangerous ? "destructive" : "default"}
-        confirmLabel="Confirm"
-        onConfirm={onBulkActionConfirm}
-      />
+      {ActionForm ? (
+        <Dialog open onOpenChange={onActionOpenChange}>
+          <DialogContent data-testid="bulk-action-dialog">
+            <DialogHeader>
+              <DialogTitle>{actionTitle}</DialogTitle>
+              <DialogDescription>{actionDescription}</DialogDescription>
+            </DialogHeader>
+            {createElement(ActionForm, {
+              model: modelName,
+              ids: selectedIds,
+              pending: bulkActionPending,
+              onSubmit: onBulkActionConfirm,
+            })}
+          </DialogContent>
+        </Dialog>
+      ) : (
+        <ConfirmationDialog
+          open={!!bulkAction}
+          onOpenChange={onActionOpenChange}
+          testId="bulk-action-dialog"
+          title={actionTitle}
+          description={actionDescription}
+          variant={bulkAction?.dangerous ? "destructive" : "default"}
+          confirmLabel="Confirm"
+          onConfirm={() => onBulkActionConfirm()}
+        />
+      )}
 
       <ConfirmationDialog
         open={bulkDeleteConfirmOpen}

@@ -283,8 +283,13 @@ function ModelListPageContent({ modelName }: { modelName: string }) {
         onDeleteConfirm={actions.handleDelete}
         bulkAction={actions.bulkAction}
         setBulkAction={actions.setBulkAction}
-        onBulkActionConfirm={() => {
-          if (actions.bulkAction) actions.runAction({ action: actions.bulkAction.name, ids: state.selectedIds });
+        bulkActionPending={actions.actionLoading}
+        modelName={modelName}
+        selectedIds={state.selectedIds}
+        onBulkActionConfirm={(params) => {
+          if (actions.bulkAction && !actions.actionLoading) {
+            actions.runAction({ action: actions.bulkAction.name, ids: state.selectedIds, params });
+          }
         }}
         bulkDeleteConfirmOpen={actions.bulkDeleteConfirmOpen}
         setBulkDeleteConfirmOpen={actions.setBulkDeleteConfirmOpen}

@@ -4,10 +4,13 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os"
+	"sort"
 	"strings"
 
 	"github.com/forgego/forge/cli/core"
+	generator "github.com/forgego/forge/codegen"
 	"github.com/spf13/cobra"
 )
 
@@ -30,12 +33,15 @@ func (c *ShellCommand) Definition() *cobra.Command {
 
 // Execute runs the command logic
 func (c *ShellCommand) Execute(ctx *core.Context, args []string) error {
-	fmt.Println("forge Interactive Shell")
-	fmt.Println("Type 'help' for available commands, 'exit' or 'quit' to exit")
-	fmt.Println()
-
 	shell := NewInteractiveShell(ctx)
-	return shell.Run(context.Background())
+	fmt.Fprintln(shell.out, "forge Interactive Shell")
+	fmt.Fprintln(shell.out, "Type 'help' for available commands, 'exit' or 'quit' to exit")
+	fmt.Fprintln(shell.out)
+	runCtx := context.Background()
+	if ctx.Cmd != nil {
+		runCtx = ctx.Cmd.Context()
+	}
+	return shell.Run(runCtx)
 }
 
 // InteractiveShell represents an interactive shell session
@@ -43,6 +49,8 @@ type InteractiveShell struct {
 	ctx      *core.Context
 	commands map[string]ShellCommandFunc
 	history  []string
+	in       io.Reader
+	out      io.Writer
 }
 
 // ShellCommandFunc is a function that handles a shell command
@@ -53,7 +61,13 @@ func NewInteractiveShell(ctx *core.Context) *InteractiveShell {
 	shell := &InteractiveShell{
 		ctx:      ctx,
 		commands: make(map[string]ShellCommandFunc),
-		history:  make([]string, 0),
+		in:       os.Stdin,
+		out:      os.Stdout,
+	}
+
+	if ctx.Cmd != nil {
+		shell.in = ctx.Cmd.InOrStdin()
+		shell.out = ctx.Cmd.OutOrStdout()
 	}
 
 	// Register built-in commands
@@ -73,10 +87,13 @@ func (s *InteractiveShell) RegisterCommand(name string, fn ShellCommandFunc) {
 
 // Run runs the interactive shell
 func (s *InteractiveShell) Run(ctx context.Context) error {
-	scanner := bufio.NewScanner(os.Stdin)
+	scanner := bufio.NewScanner(s.in)
 
 	for {
-		fmt.Print("forge> ")
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		fmt.Fprint(s.out, "forge> ")
 
 		if !scanner.Scan() {
 			break
@@ -92,7 +109,7 @@ func (s *InteractiveShell) Run(ctx context.Context) error {
 
 		// Check for exit commands
 		if line == "exit" || line == "quit" {
-			fmt.Println("Goodbye!")
+			fmt.Fprintln(s.out, "Goodbye!")
 			break
 		}
 
@@ -108,10 +125,10 @@ func (s *InteractiveShell) Run(ctx context.Context) error {
 		// Execute command
 		if cmd, exists := s.commands[cmdName]; exists {
 			if err := cmd(args); err != nil {
-				fmt.Printf("Error: %v\n", err)
+				fmt.Fprintf(s.out, "Error: %v\n", err)
 			}
 		} else {
-			fmt.Printf("Unknown command: %s. Type 'help' for available commands.\n", cmdName)
+			fmt.Fprintf(s.out, "Unknown command: %s. Type 'help' for available commands.\n", cmdName)
 		}
 	}
 
@@ -124,46 +141,89 @@ func (s *InteractiveShell) Run(ctx context.Context) error {
 
 // cmdHelp shows help for available commands
 func (s *InteractiveShell) cmdHelp(args []string) error {
-	fmt.Println("Available commands:")
-	fmt.Println("  help      - Show this help message")
-	fmt.Println("  history   - Show command history")
-	fmt.Println("  clear     - Clear the screen")
-	fmt.Println("  models    - List registered models")
-	fmt.Println("  dbinfo    - Show database information")
-	fmt.Println("  exit/quit - Exit the shell")
+	fmt.Fprintln(s.out, "Available commands:")
+	fmt.Fprintln(s.out, "  help      - Show this help message")
+	fmt.Fprintln(s.out, "  history   - Show command history")
+	fmt.Fprintln(s.out, "  clear     - Clear the screen")
+	fmt.Fprintln(s.out, "  models    - List project model definitions")
+	fmt.Fprintln(s.out, "  dbinfo    - Show database information")
+	fmt.Fprintln(s.out, "  exit/quit - Exit the shell")
 	return nil
 }
 
 // cmdHistory shows command history
 func (s *InteractiveShell) cmdHistory(args []string) error {
 	if len(s.history) == 0 {
-		fmt.Println("No command history")
+		fmt.Fprintln(s.out, "No command history")
 		return nil
 	}
 
-	fmt.Println("Command history:")
+	fmt.Fprintln(s.out, "Command history:")
 	for i, cmd := range s.history {
-		fmt.Printf("%4d  %s\n", i+1, cmd)
+		fmt.Fprintf(s.out, "%4d  %s\n", i+1, cmd)
 	}
 	return nil
 }
 
 // cmdClear clears the screen
 func (s *InteractiveShell) cmdClear(args []string) error {
-	fmt.Print("\033[H\033[2J")
+	fmt.Fprint(s.out, "\033[H\033[2J")
 	return nil
 }
 
-// cmdModels lists registered models
+// cmdModels lists project schemas using the same parser as code generation.
 func (s *InteractiveShell) cmdModels(args []string) error {
-	fmt.Println("Registered models:")
-	fmt.Println("  (Model registry integration pending)")
+	modelsDir := "app"
+	if _, err := os.Stat(modelsDir); os.IsNotExist(err) {
+		modelsDir = "models"
+	}
+
+	models, err := generator.NewASTParser().ParseDirectory(modelsDir)
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("discover models in %s: %w", modelsDir, err)
+	}
+	if len(models) == 0 {
+		fmt.Fprintln(s.out, "No model definitions found")
+		return nil
+	}
+
+	rows := make([]string, 0, len(models))
+	for _, model := range models {
+		rows = append(rows, fmt.Sprintf("%s.%s (%s)", model.Package, model.Name, model.Meta.TableName))
+	}
+	sort.Strings(rows)
+	fmt.Fprintln(s.out, "Project models:")
+	for _, row := range rows {
+		fmt.Fprintln(s.out, "  "+row)
+	}
 	return nil
 }
 
-// cmdDBInfo shows database information
+// cmdDBInfo shows the configured database without opening a connection.
 func (s *InteractiveShell) cmdDBInfo(args []string) error {
-	fmt.Println("Database information:")
-	fmt.Println("  (Database connection info integration pending)")
+	cfg := s.ctx.Config
+	if cfg == nil {
+		return fmt.Errorf("database configuration is unavailable")
+	}
+
+	driver := cfg.GetDriver()
+	name := cfg.GetString("database.name", "forge")
+	fmt.Fprintln(s.out, "Database configuration:")
+	fmt.Fprintf(s.out, "  Driver: %s\n", driver)
+	switch driver {
+	case "postgres", "postgresql":
+		fmt.Fprintf(s.out, "  Database: %s\n", name)
+		fmt.Fprintf(s.out, "  Host: %s\n", cfg.GetString("database.host", "localhost"))
+		fmt.Fprintf(s.out, "  Port: %d\n", cfg.GetInt("database.port", 5432))
+		fmt.Fprintf(s.out, "  SSL mode: %s\n", cfg.GetString("database.sslmode", "disable"))
+	case "sqlite", "sqlite3":
+		// URI parameters can include credentials, so show only the database path.
+		if strings.HasPrefix(name, "file:") {
+			if end := strings.IndexAny(name, "?#"); end >= 0 {
+				name = name[:end]
+			}
+		}
+		fmt.Fprintf(s.out, "  Database: %s\n", name)
+	}
 	return nil
 }

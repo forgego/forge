@@ -47,6 +47,7 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 |---|---|
 | `forge makemigrations <name> --auto --models <dir>` | Diff models vs migration SQL history and write `.up.sql` / `.down.sql` |
 | `forge migrate up` | Apply all pending migrations and framework store tables |
+| `forge migrate to <version>` | Apply application migrations through a target version |
 | `forge migrate identity` | Apply embedded migrations for the built-in identity tables (`forge_identity_migrations`) |
 | `forge migrate rollback` | Roll back the last applied migration |
 | `forge migrate status` | Show applied, pending, and `DIRTY` versions |
@@ -68,5 +69,5 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 | `forge createsuperuser` | Create an admin/superuser account |
 | `forge check` | Run `go vet` and optional Go linters (`--staticcheck`, `--golangci-lint`) |
 | `forge test` | Run project Go tests |
-| `forge shell` | Minimal command loop (`help`, `history`, `clear`, `models`, `dbinfo`) |
+| `forge shell` | Interactive shell with `help`, `history`, `clear`, `models` (lists project models from AST), `dbinfo` (shows database config) |
 | `forge version` | Print CLI version |
