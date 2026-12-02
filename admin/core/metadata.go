@@ -20,21 +20,23 @@ type Metadata struct {
 	Icon              string          `json:"icon,omitempty"`
 	Group             string          `json:"group,omitempty"`
 	Fields            []FieldMetadata `json:"fields"`
-	// Fieldsets reflects the static Config.Fieldsets; GetFieldsets is a
-	// per-object hook not reflected in metadata.
-	Fieldsets    []FieldsetMetadata    `json:"fieldsets,omitempty"`
-	Relations    []RelationMetadata    `json:"relations,omitempty"`
-	Permissions  PermissionMetadata    `json:"permissions"`
-	Actions      []ActionMetadata      `json:"actions"`
-	Filters      []FilterMetadata      `json:"filters"`
-	ListDisplay  []string              `json:"list_display"`
-	ListFilter   []string              `json:"list_filter,omitempty"`
-	SearchFields []string              `json:"search_fields,omitempty"`
-	Ordering     []string              `json:"ordering,omitempty"`
-	Pagination   PaginationConfig      `json:"pagination"`
-	PageType     string                `json:"page_type,omitempty"` // "list", "form", "list-form", "detail"
-	UIOverrides  map[string]string     `json:"ui_overrides,omitempty"`
-	Layout       *components.Component `json:"layout,omitempty"` // Server-Driven UI Layout
+	// Fieldsets reflects the configured form sections.
+	Fieldsets        []FieldsetMetadata    `json:"fieldsets,omitempty"`
+	Relations        []RelationMetadata    `json:"relations,omitempty"`
+	Permissions      PermissionMetadata    `json:"permissions"`
+	Actions          []ActionMetadata      `json:"actions"`
+	Filters          []FilterMetadata      `json:"filters"`
+	ListDisplay      []string              `json:"list_display"`
+	ListDisplayLinks []string              `json:"list_display_links,omitzero"`
+	SortableBy       []string              `json:"sortable_by"`
+	ListFields       []FieldMetadata       `json:"list_fields,omitempty"`
+	ListFilter       []string              `json:"list_filter,omitempty"`
+	SearchFields     []string              `json:"search_fields,omitempty"`
+	Ordering         []string              `json:"ordering,omitempty"`
+	Pagination       PaginationConfig      `json:"pagination"`
+	PageType         string                `json:"page_type,omitempty"` // "list", "form", "list-form", "detail"
+	UIOverrides      map[string]string     `json:"ui_overrides,omitempty"`
+	Layout           *components.Component `json:"layout,omitempty"` // Server-Driven UI Layout
 }
 
 // FieldMetadata represents metadata for a single field
@@ -58,9 +60,10 @@ type FieldMetadata struct {
 	Unique          bool        `json:"unique,omitempty"`
 	MaxValue        interface{} `json:"max_value,omitempty"`
 	MinValue        interface{} `json:"min_value,omitempty"`
-	Accept          string      `json:"accept,omitempty"`       // For file uploads
-	MaxSize         int64       `json:"max_size,omitempty"`     // For file uploads
-	Multiple        bool        `json:"multiple,omitempty"`     // For file uploads
+	Accept          string      `json:"accept,omitempty"`   // For file uploads
+	MaxSize         int64       `json:"max_size,omitempty"` // For file uploads
+	Multiple        bool        `json:"multiple,omitempty"` // For file uploads
+	RelatedModel    string      `json:"related_model,omitempty"`
 	AllowCreate     bool        `json:"allow_create,omitempty"` // For relations
 	UploadSupported *bool       `json:"upload_supported,omitempty"`
 }

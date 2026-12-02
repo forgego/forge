@@ -91,6 +91,8 @@ export function ListTableSection({
   const someSelected =
     !allSelected && objects.some((o) => selectedIds.includes(o.id));
 
+  const linkFields = metadata.list_display_links ?? displayFields.slice(0, 1);
+
   const handleRowNavigate = (id: string | number) =>
     navigate({ to: "/$model/$id", params: { model: modelName, id: String(id) } });
 
@@ -107,6 +109,7 @@ export function ListTableSection({
             onSelectAll={onSelectAll}
             displayFields={displayFields}
             fieldsByName={fieldsByName}
+            sortableBy={metadata.sortable_by}
             sortField={sortField}
             sortDir={sortDir}
             onToggleSort={onToggleSort}
@@ -218,6 +221,7 @@ export function ListTableSection({
                         field={fieldsByName.get(fieldName)}
                         relation={relationByField.get(fieldName)}
                         navigate={navigate}
+                        recordLinkModel={linkFields.includes(fieldName) ? modelName : undefined}
                         isSelected={isSelected}
                         isOpen={isOpen}
                         display={display}

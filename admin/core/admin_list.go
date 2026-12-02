@@ -4,9 +4,12 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"reflect"
 	"strings"
 
 	"github.com/forgego/forge/orm"
+	"github.com/forgego/forge/schema"
+	"github.com/forgego/forge/utils"
 )
 
 // Data operations
@@ -26,7 +29,66 @@ func (a *Admin[T]) ListObjects(ctx context.Context, params ListParams) (*Paginat
 		return nil, err
 	}
 
+	if len(a.config.ListSelectRelated) > 0 {
+		pagedQs = pagedQs.SelectRelated(queryArgs(a.config.ListSelectRelated)...)
+	}
+	if len(a.config.ListPrefetchRelated) > 0 {
+		pagedQs = pagedQs.PrefetchRelated(queryArgs(a.config.ListPrefetchRelated)...)
+	}
 	return a.serializeListRows(ctx, pagedQs, pagination)
+}
+
+// ListResponseHiddenFields identifies preloaded association payloads. Parent
+// row access does not imply access to the related rows. The REST layer keeps
+// the scalar foreign keys and resolves related labels through their own admin.
+func (a *Admin[T]) ListResponseHiddenFields() []string {
+	if a.modelSchema == nil || (len(a.config.ListSelectRelated) == 0 && len(a.config.ListPrefetchRelated) == 0) {
+		return nil
+	}
+	var hidden []string
+	model := a.ModelType()
+	for _, path := range a.config.ListSelectRelated {
+		relation := a.modelSchema.GetRelation(path)
+		if relation == nil {
+			continue
+		}
+		trimmed := strings.TrimSuffix(strings.TrimSuffix(relation.Name, "_id"), "ID")
+		names := []string{
+			relation.Name, utils.ToPascal(relation.Name),
+			relation.TargetModel, utils.ToPascal(relation.TargetModel),
+			utils.ToPascal(trimmed),
+		}
+		for _, name := range names {
+			if field, ok := model.FieldByName(name); ok && isAssociationField(field) {
+				hidden = append(hidden, jsonFieldName(field))
+				break
+			}
+		}
+	}
+	for _, path := range a.config.ListPrefetchRelated {
+		if relation := a.modelSchema.GetRelation(path); relation != nil {
+			if field, ok := model.FieldByName(relation.Name); ok && isAssociationField(field) {
+				hidden = append(hidden, jsonFieldName(field))
+			}
+		}
+	}
+	return hidden
+}
+
+func isAssociationField(field reflect.StructField) bool {
+	typ := field.Type
+	for typ.Kind() == reflect.Slice || typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	return typ.Kind() == reflect.Struct
+}
+
+func jsonFieldName(field reflect.StructField) string {
+	name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+	if name == "" {
+		return field.Name
+	}
+	return name
 }
 
 func (a *Admin[T]) applySearchFilter(qs orm.QuerySet[T], search string) orm.QuerySet[T] {
@@ -137,19 +199,22 @@ func (a *Admin[T]) applyOrdering(qs orm.QuerySet[T], reqOrdering []string) orm.Q
 	// Request ordering wins; unknown fields are dropped so a bad `ordering`
 	// param can never produce a SQL error.
 	if validOrdering := sanitizeOrdering(reqOrdering, a.orderableFields()); len(validOrdering) > 0 {
-		ordering := make([]any, len(validOrdering))
-		for i, v := range validOrdering {
-			ordering[i] = v
-		}
-		return qs.OrderBy(ordering...)
-	} else if len(a.config.Ordering) > 0 {
-		ordering := make([]any, len(a.config.Ordering))
-		for i, v := range a.config.Ordering {
-			ordering[i] = v
-		}
-		return qs.OrderBy(ordering...)
+		return qs.OrderBy(queryArgs(validOrdering)...)
+	}
+	if len(a.config.Ordering) > 0 {
+		// The ORM parses the leading "-" on strings. Passing an admin.Field
+		// directly makes the ORM treat that prefix as part of the column name.
+		return qs.OrderBy(queryArgs(toStringSlice(a.config.Ordering))...)
 	}
 	return qs
+}
+
+func queryArgs(paths []string) []any {
+	args := make([]any, len(paths))
+	for i, path := range paths {
+		args[i] = path
+	}
+	return args
 }
 
 type listPagination struct {
@@ -212,17 +277,28 @@ func (a *Admin[T]) serializeListRows(ctx context.Context, qs orm.QuerySet[T], p 
 // orderableFields returns the set of schema field names that may be used
 // for ordering (plus the conventional "id"/"pk" aliases).
 func (a *Admin[T]) orderableFields() map[string]bool {
-	fields := make(map[string]bool)
-	if a.schema != nil {
-		for _, f := range a.schema.Fields() {
-			if f.Name != "" {
-				fields[f.Name] = true
+	return orderableFields(a.schema, a.config.SortableBy)
+}
+
+func orderableFields(s schema.Schema, sortableBy []Field) map[string]bool {
+	fields := map[string]bool{"id": true, "pk": true}
+	if s != nil {
+		for _, field := range s.Fields() {
+			if isSafeOrderField(field.Name) {
+				fields[field.Name] = true
 			}
 		}
 	}
-	fields["id"] = true
-	fields["pk"] = true
-	return fields
+	if sortableBy == nil {
+		return fields
+	}
+	allowed := make(map[string]bool, len(sortableBy))
+	for _, field := range sortableBy {
+		if name := field.Path(); fields[name] {
+			allowed[name] = true
+		}
+	}
+	return allowed
 }
 
 // sanitizeOrdering drops ordering keys that reference unknown fields or

@@ -302,10 +302,26 @@ export function FieldRenderer({
       );
 
     case "fk":
+      if (field.widget === "raw_id") {
+        return (
+          <Input
+            id={field.name}
+            type="text"
+            inputMode="numeric"
+            pattern="-?[0-9]+"
+            value={(typeof value === "object" ? value?.id : value) ?? ""}
+            onChange={(event) => onChange(event.target.value || null)}
+            className={INPUT_CLS}
+            required={field.required}
+            disabled={isReadOnly}
+          />
+        );
+      }
       return (
         <SearchableSelect
           id={field.name}
-          model={relation?.related_model || field.related_model}
+          model={field.related_model || relation?.related_model}
+          requireSearch={field.widget === "autocomplete"}
           value={value}
           onChange={(val) => onChange(val)}
           placeholder={`Select ${field.label}...`}
@@ -352,7 +368,8 @@ export function FieldRenderer({
           )}
           {!isReadOnly && (
             <SearchableSelect
-              model={relation?.related_model || field.related_model}
+              model={field.related_model || relation?.related_model}
+              requireSearch={field.widget === "autocomplete"}
               value={null}
               onChange={(val) => {
                 if (!val) return;

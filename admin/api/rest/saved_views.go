@@ -13,11 +13,12 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// SavedView is a named list view (filters, ordering, displayed columns) a
+// SavedView is a named list view (search, filters, ordering, displayed columns) a
 // user saved for a model.
 type SavedView struct {
 	ID        string                 `json:"id"`
 	Name      string                 `json:"name"`
+	Search    string                 `json:"search,omitempty"`
 	Filters   map[string]interface{} `json:"filters"`
 	Ordering  []string               `json:"ordering"`
 	Display   []string               `json:"display"`
@@ -28,6 +29,7 @@ type SavedView struct {
 // SavedViewRequest is the body of a save request.
 type SavedViewRequest struct {
 	Name     string                 `json:"name"`
+	Search   string                 `json:"search,omitempty"`
 	Filters  map[string]interface{} `json:"filters"`
 	Ordering []string               `json:"ordering"`
 	Display  []string               `json:"display"`
@@ -35,7 +37,7 @@ type SavedViewRequest struct {
 
 // SavedViewStore keeps saved views per user and model. Saving a view under
 // the name (compared case-insensitively) of an existing view of the same
-// user and model replaces its filters, ordering and display.
+// user and model replaces its search, filters, ordering and display.
 // stores/adminstore keeps them in the database.
 type SavedViewStore interface {
 	ListSavedViews(ctx context.Context, userKey, model string) ([]SavedView, error)

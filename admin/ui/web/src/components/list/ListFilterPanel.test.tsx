@@ -28,11 +28,16 @@ describe("ListFilterPanel", () => {
     expect(screen.getByTestId("active-filters")).toHaveTextContent('"active":"false"');
   });
 
-  it("offers date range inputs that set lower and upper bounds", () => {
-    renderFilters([{ name: "created_at", type: "date", label: "Created" }]);
+  it.each(["date_range", "date", "datetime"])("sets lower and upper date bounds for %s", (type) => {
+    renderFilters([{ name: "created_at", type, label: "Created" }]);
+    expect(screen.getByLabelText("From")).toHaveAttribute("type", "date");
+    expect(screen.getByLabelText("To")).toHaveAttribute("type", "date");
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-01-01" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-01-31" } });
     expect(screen.getByTestId("active-filters")).toHaveTextContent('"created_at__gte":"2026-01-01"');
+    expect(screen.getByTestId("active-filters")).toHaveTextContent('"created_at__lte":"2026-01-31"');
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "" } });
+    expect(screen.getByTestId("active-filters")).not.toHaveTextContent("created_at__gte");
     expect(screen.getByTestId("active-filters")).toHaveTextContent('"created_at__lte":"2026-01-31"');
   });
 

@@ -1,7 +1,6 @@
 package core
 
 import (
-	"context"
 	"encoding/json"
 	"testing"
 
@@ -163,23 +162,6 @@ func TestBuildMetadata_Fieldsets(t *testing.T) {
 				{Name: "SecondVisible", Fields: []string{"id"}},
 			},
 		},
-		{
-			name: "GetFieldsets hook is not invoked and static Fieldsets are used",
-			config: &Config[fieldsetTestModel]{
-				Fieldsets: []Fieldset[fieldsetTestModel]{
-					NewFieldset[fieldsetTestModel]("Static", "name", "email"),
-				},
-				GetFieldsets: func(ctx context.Context, instance *fieldsetTestModel, isNew bool) []Fieldset[fieldsetTestModel] {
-					// Dereference instance; would panic if called with nil.
-					return []Fieldset[fieldsetTestModel]{
-						NewFieldset[fieldsetTestModel](instance.Name, "id"),
-					}
-				},
-			},
-			expected: []FieldsetMetadata{
-				{Name: "Static", Fields: []string{"name", "email"}},
-			},
-		},
 	}
 
 	for _, tc := range tests {
@@ -195,4 +177,79 @@ func TestBuildMetadata_Fieldsets(t *testing.T) {
 			assert.Equal(t, tc.expected, decoded.Fieldsets)
 		})
 	}
+}
+
+func TestBuildMetadata_FormSelectionAndListOptions(t *testing.T) {
+	meta, err := buildMetadata(fieldsetTestModel{}, &Config[fieldsetTestModel]{
+		Fields:           []string{"email", "name", "internal"},
+		Exclude:          []string{"internal"},
+		ListDisplay:      []Field{Computed("id"), Computed("name"), Computed("internal")},
+		ListDisplayLinks: []Field{Computed("name")},
+		SortableBy:       []Field{Computed("name"), Computed("missing")},
+		Fieldsets:        []Fieldset[fieldsetTestModel]{NewFieldset[fieldsetTestModel]("Main", "name", "id", "internal")},
+	}, "fieldset_test_model")
+	require.NoError(t, err)
+	var names []string
+	for _, field := range meta.Fields {
+		names = append(names, field.Name)
+	}
+	assert.Equal(t, []string{"email", "name"}, names)
+	assert.Equal(t, []FieldsetMetadata{{Name: "Main", Fields: []string{"name"}}}, meta.Fieldsets)
+	assert.Equal(t, []string{"id", "name", "internal"}, meta.ListDisplay)
+	require.Len(t, meta.ListFields, 2)
+	assert.Equal(t, "id", meta.ListFields[0].Name)
+	assert.Equal(t, "Internal", meta.ListFields[1].Label)
+	raw, err := json.Marshal(meta)
+	require.NoError(t, err)
+	var client struct {
+		Links    []string `json:"list_display_links"`
+		Sortable []string `json:"sortable_by"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &client))
+	assert.Equal(t, []string{"name"}, client.Links)
+	assert.Equal(t, []string{"name"}, client.Sortable)
+}
+
+func TestBuildMetadata_EmptyListOptionsDisableLinksAndSorting(t *testing.T) {
+	meta, err := buildMetadata(fieldsetTestModel{}, &Config[fieldsetTestModel]{
+		ListDisplayLinks: []Field{},
+		SortableBy:       []Field{},
+	}, "fieldset_test_model")
+	require.NoError(t, err)
+	raw, err := json.Marshal(meta)
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), `"list_display_links":[]`)
+	assert.Contains(t, string(raw), `"sortable_by":[]`)
+}
+
+func TestBuildMetadata_ConfigureRelationWidgets(t *testing.T) {
+	s := testSchema{
+		fields: []schema.Field{
+			{Name: "owner_id", Type: schema.TypeInt64},
+			{Name: "reviewer_id", Type: schema.TypeForeignKey},
+			{Name: "subject_id", Type: schema.TypeForeignKey},
+			{Name: "title", Type: schema.TypeString},
+		},
+		relations: []schema.Relation{
+			schema.ForeignKeyField("owner", "users"),
+			schema.OneToOneField("reviewer_id", "users"),
+			schema.ForeignKeyField("subject_id", "subjects"),
+		},
+	}
+	meta, err := buildMetadata(s, &Config[struct{}]{
+		RawIDFields:        []string{"owner", "title"},
+		AutocompleteFields: []string{"owner_id", "reviewer"},
+	}, "tasks")
+	require.NoError(t, err)
+	assert.Equal(t, "raw_id", meta.Fields[0].Widget)
+	assert.Equal(t, "autocomplete", meta.Fields[1].Widget)
+	assert.Equal(t, "users", meta.Fields[1].RelatedModel)
+	assert.Equal(t, "select", meta.Fields[2].Widget)
+	assert.Equal(t, "text", meta.Fields[3].Widget)
+}
+
+func TestInferFilterType_DateAndTimeFields(t *testing.T) {
+	assert.Equal(t, "date_range", inferFilterType(schema.Field{Name: "created_on", Type: schema.TypeDate}))
+	assert.Equal(t, "date_range", inferFilterType(schema.Field{Name: "updated_at", Type: schema.TypeDateTime}))
+	assert.Equal(t, "date_range", inferFilterType(schema.Field{Name: "opens_at", Type: schema.TypeTime}))
 }

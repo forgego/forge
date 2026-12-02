@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { SavedView } from "../../api/types";
 import { useDensity, type Density } from "../../components/layout/DensityToggle";
-import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { isSafeKey } from "../../lib/safeRecord";
 
 export type ListDensity = Density;
@@ -81,7 +80,17 @@ export function useListState(modelName: string) {
   const [initial] = useState<ParsedUrlState>(parseUrlState);
 
   const [searchInput, setSearchInput] = useState(initial.searchInput);
-  const debouncedSearch = useDebouncedValue(searchInput, 350);
+  const [debouncedSearch, setDebouncedSearch] = useState(initial.searchInput);
+  useEffect(() => {
+    if (searchInput === debouncedSearch) return;
+    const timer = setTimeout(() => setDebouncedSearch(searchInput), 350);
+    return () => clearTimeout(timer);
+  }, [searchInput, debouncedSearch]);
+
+  const restoreSearch = useCallback((value: string) => {
+    setSearchInput(value);
+    setDebouncedSearch(value);
+  }, []);
   const [page, setPage] = useState(initial.page);
   const [pageSize, setPageSize] = useState<number | null>(initial.pageSize);
   const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
@@ -105,7 +114,7 @@ export function useListState(modelName: string) {
     if (prevModelRef.current === modelName) return;
     prevModelRef.current = modelName;
     const next = parseUrlState();
-    setSearchInput(next.searchInput);
+    restoreSearch(next.searchInput);
     setPage(next.page);
     setPageSize(next.pageSize);
     setSelectedIds([]);
@@ -116,7 +125,7 @@ export function useListState(modelName: string) {
     setIsFilterOpen(false);
     setOpenId(next.openId);
     setFocusedIndex(-1);
-  }, [modelName]);
+  }, [modelName, restoreSearch]);
 
   const ordering =
     sortField && sortDir
@@ -182,13 +191,13 @@ export function useListState(modelName: string) {
   );
 
   const clearSearchAndFilters = useCallback(() => {
-    setSearchInput("");
+    restoreSearch("");
     setActiveFilters({});
     setSortField(null);
     setSortDir(null);
     setSelectedSavedView("");
     resetPage();
-  }, [resetPage]);
+  }, [resetPage, restoreSearch]);
 
   const handleToggleSort = useCallback(
     (fieldName: string) => {
@@ -230,6 +239,7 @@ export function useListState(modelName: string) {
     (viewId: string, savedViews: SavedView[]) => {
       setSelectedSavedView(viewId);
       const view = savedViews.find((item) => item.id === viewId);
+      restoreSearch(view?.search ?? "");
       if (!view) {
         setActiveFilters({});
         setSortField(null);
@@ -248,7 +258,7 @@ export function useListState(modelName: string) {
       }
       resetPage();
     },
-    [resetPage]
+    [resetPage, restoreSearch]
   );
 
   const openInspector = useCallback(

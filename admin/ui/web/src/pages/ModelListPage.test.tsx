@@ -21,7 +21,11 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => useNavigateMock,
   useParams: () => useParamsMock(),
   useLocation: () => ({ pathname: "/products" }),
-  Link: ({ children, to }: any) => <a href={to}>{children}</a>,
+  Link: ({ children, to, params, onClick }: any) => (
+    <a href={to.replace("$model", params?.model).replace("$id", params?.id)} onClick={onClick}>
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock("../api/hooks/adminHooks", () => ({
@@ -201,6 +205,40 @@ describe("ModelListPage", () => {
     expect(calls2[calls2.length - 1][1].ordering).toBe("-title");
   });
 
+  it("only enables sorting and direct record navigation for configured columns", () => {
+    useModelMetadataMock.mockReturnValue({
+      data: { ...mockMetadata, sortable_by: ["title"], list_display_links: ["price"] },
+      isLoading: false,
+      error: null,
+    });
+    render(<QueryClientProvider client={queryClient}><ModelListPage /></QueryClientProvider>);
+
+    expect(screen.queryByTestId("sort-id")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("sort-price")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("sort-title"));
+    expect(useModelListMock.mock.lastCall?.[1].ordering).toBe("title");
+
+    fireEvent.click(screen.getByText("Laptop Pro"));
+    expect(screen.getByTestId("record-inspector")).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    const recordLink = screen.getByRole("link", { name: "1299" });
+    expect(recordLink).toHaveAttribute("href", "/products/1");
+    fireEvent.click(recordLink);
+    expect(screen.queryByTestId("record-inspector")).not.toBeInTheDocument();
+  });
+
+  it("saves the search currently in the toolbar", () => {
+    const save = vi.fn().mockResolvedValue({});
+    useSaveSavedViewMock.mockReturnValue({ mutateAsync: save, isPending: false });
+    render(<QueryClientProvider client={queryClient}><ModelListPage /></QueryClientProvider>);
+
+    fireEvent.change(screen.getByTestId("search-input"), { target: { value: "desk lamp" } });
+    fireEvent.click(screen.getByTestId("save-view-button"));
+    fireEvent.change(screen.getByTestId("save-view-name"), { target: { value: "Desk lamps" } });
+    fireEvent.click(screen.getByTestId("save-view-confirm"));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: "Desk lamps", search: "desk lamp" }));
+  });
+
   it("renders pagination status, page-size control and prev/next buttons", () => {
     render(
       <QueryClientProvider client={queryClient}>
@@ -377,13 +415,14 @@ describe("ModelListPage", () => {
     expect(dialog).toHaveTextContent("1 selected record");
   });
 
-  it("renders saved view tabs and applies filters, ordering, and display", () => {
+  it("restores saved search, filters, ordering, and display", () => {
     useSavedViewsMock.mockReturnValue({
       data: {
         views: [
           {
             id: "v1",
             name: "Expensive",
+            search: "laptop",
             filters: { status: "active" },
             ordering: ["-price"],
             display: ["title"],
@@ -405,6 +444,12 @@ describe("ModelListPage", () => {
     const lastParams = calls[calls.length - 1][1];
     expect(lastParams.ordering).toBe("-price");
     expect(lastParams.status).toBe("active");
+    expect(screen.getByTestId("search-input")).toHaveValue("laptop");
+    expect(lastParams.search).toBe("laptop");
+    fireEvent.click(screen.getByTestId("view-tab-all"));
+    expect(screen.getByTestId("search-input")).toHaveValue("");
+    expect(useModelListMock.mock.lastCall?.[1].search).toBeUndefined();
+    fireEvent.click(screen.getByTestId("view-tab-v1"));
     expect(screen.queryByTestId("sort-price")).not.toBeInTheDocument();
     expect(screen.getByTestId("sort-title")).toBeInTheDocument();
   });

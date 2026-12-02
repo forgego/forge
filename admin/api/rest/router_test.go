@@ -1231,7 +1231,7 @@ func TestHandleSavedViewSave_CreatesViewWith201(t *testing.T) {
 	registerViewableModel(t, registry, &mockAdmin{modelName: "products"})
 	router := newTestRouter(registry)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/saved-views/products", bytes.NewBufferString(`{"name":"Active","filters":{"active":"true"}}`))
+	req := httptest.NewRequest(http.MethodPost, "/api/saved-views/products", bytes.NewBufferString(`{"name":"Active","filters":{"active":"true"},"search":"desk lamp"}`))
 	req = withURLParams(req, map[string]string{"model": "products"})
 	rec := httptest.NewRecorder()
 
@@ -1241,6 +1241,12 @@ func TestHandleSavedViewSave_CreatesViewWith201(t *testing.T) {
 	var view SavedView
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &view))
 	assert.Equal(t, "Active", view.Name)
+	assert.Contains(t, rec.Body.String(), `"search":"desk lamp"`)
+	listReq := withURLParams(httptest.NewRequest(http.MethodGet, "/api/saved-views/products", nil), map[string]string{"model": "products"})
+	listRec := httptest.NewRecorder()
+	router.handleSavedViewsList(listRec, listReq)
+	require.Equal(t, http.StatusOK, listRec.Code)
+	assert.Contains(t, listRec.Body.String(), `"search":"desk lamp"`)
 	require.NotEmpty(t, view.ID)
 }
 

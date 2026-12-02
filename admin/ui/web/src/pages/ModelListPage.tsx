@@ -96,6 +96,7 @@ function ModelListPageContent({ modelName }: { modelName: string }) {
     openId: state.openId,
     closeInspector: handleCloseInspector,
     activeFilters: state.activeFilters,
+    searchInput: state.searchInput,
     debouncedSearch: state.debouncedSearch,
     ordering: state.ordering,
     selectedSavedView: state.selectedSavedView,
@@ -149,7 +150,7 @@ function ModelListPageContent({ modelName }: { modelName: string }) {
 
   if (!metadata || !listData) return null;
 
-  const fieldsByName = new Map(metadata.fields.map((f) => [f.name, f]));
+  const fieldsByName = new Map([...metadata.fields, ...(metadata.list_fields ?? [])].map((f) => [f.name, f]));
   const totalCount = listData.count ?? 0;
   const activeFilterCount = Object.values(state.activeFilters).filter(
     (v) => v !== "" && v !== null && v !== undefined

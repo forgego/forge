@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import DashboardPage from "./DashboardPage";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -8,7 +8,24 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock("../api/hooks/adminHooks", () => ({
-  useConfig: () => ({ data: {}, isLoading: false, error: null }),
+  useConfig: () => ({
+    data: {
+      dashboard: {
+        Title: "Dashboard",
+        Layout: {
+          type: "grid",
+          props: { cols: 12 },
+          children: [{
+            type: "card",
+            props: { title: "Welcome", colSpan: 12 },
+            children: [{ type: "text", props: { text: "Welcome to Forge Admin" } }],
+          }],
+        },
+      },
+    },
+    isLoading: false,
+    error: null,
+  }),
   useMetadata: () => ({
     data: {
       models: [
@@ -39,8 +56,10 @@ describe("Default dashboard", () => {
   it("shows model and record summaries without an analytics chart", () => {
     const { container } = render(<DashboardPage />);
     expect(screen.getByText("Total records")).toBeInTheDocument();
-    expect(screen.getAllByText("Orders").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("7").length).toBeGreaterThanOrEqual(1);
+    const catalog = screen.getByRole("region", { name: "Models" });
+    expect(within(catalog).getByText("Orders")).toBeInTheDocument();
+    expect(within(catalog).getByText("7")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Configured dashboard widgets" })).toBeInTheDocument();
     expect(container.querySelector(".recharts-wrapper")).toBeNull();
   });
 

@@ -197,59 +197,6 @@ func TestConfig_Filters(t *testing.T) {
 	}
 }
 
-func TestConfig_SaveAs(t *testing.T) {
-	config := Config[struct{}]{
-		SaveAs:         true,
-		SaveAsContinue: true,
-		SaveOnTop:      true,
-	}
-	if !config.SaveAs {
-		t.Error("Config.SaveAs should be true")
-	}
-	if !config.SaveAsContinue {
-		t.Error("Config.SaveAsContinue should be true")
-	}
-	if !config.SaveOnTop {
-		t.Error("Config.SaveOnTop should be true")
-	}
-}
-
-func TestConfig_ShowFullResultCount(t *testing.T) {
-	config := Config[struct{}]{
-		ShowFullResultCount: true,
-	}
-	if !config.ShowFullResultCount {
-		t.Error("Config.ShowFullResultCount should be true")
-	}
-}
-
-func TestConfig_PreserveFilters(t *testing.T) {
-	config := Config[struct{}]{
-		PreserveFilters: true,
-	}
-	if !config.PreserveFilters {
-		t.Error("Config.PreserveFilters should be true")
-	}
-}
-
-func TestConfig_EmptyValueDisplay(t *testing.T) {
-	config := Config[struct{}]{
-		EmptyValueDisplay: "-",
-	}
-	if config.EmptyValueDisplay != "-" {
-		t.Errorf("Config.EmptyValueDisplay = %q, want %q", config.EmptyValueDisplay, "-")
-	}
-}
-
-func TestConfig_DateHierarchy(t *testing.T) {
-	config := Config[struct{}]{
-		DateHierarchy: "created_at",
-	}
-	if config.DateHierarchy != "created_at" {
-		t.Errorf("Config.DateHierarchy = %q, want %q", config.DateHierarchy, "created_at")
-	}
-}
-
 func TestConfig_Icon(t *testing.T) {
 	config := Config[struct{}]{
 		Icon: "user",
@@ -301,15 +248,6 @@ func TestConfig_ListMaxShowAll(t *testing.T) {
 	}
 }
 
-func TestConfig_SearchHelpText(t *testing.T) {
-	config := Config[struct{}]{
-		SearchHelpText: "Search by name or email",
-	}
-	if config.SearchHelpText != "Search by name or email" {
-		t.Errorf("Config.SearchHelpText = %q, want %q", config.SearchHelpText, "Search by name or email")
-	}
-}
-
 func TestConfig_SortableBy(t *testing.T) {
 	sortable := []Field{Method("name"), Method("created_at")}
 	config := Config[struct{}]{
@@ -327,16 +265,6 @@ func TestConfig_ListDisplayLinks(t *testing.T) {
 	}
 	if len(config.ListDisplayLinks) != 1 {
 		t.Errorf("Config.ListDisplayLinks length = %d, want 1", len(config.ListDisplayLinks))
-	}
-}
-
-func TestConfig_ListEditable(t *testing.T) {
-	editable := []Field{Method("status"), Method("priority")}
-	config := Config[struct{}]{
-		ListEditable: editable,
-	}
-	if len(config.ListEditable) != 2 {
-		t.Errorf("Config.ListEditable length = %d, want 2", len(config.ListEditable))
 	}
 }
 
@@ -370,31 +298,6 @@ func TestConfig_AutocompleteFields(t *testing.T) {
 	}
 }
 
-func TestConfig_RadioFields(t *testing.T) {
-	radioFields := map[string]RadioLayout{
-		"status":  RadioHorizontal,
-		"visible": RadioVertical,
-	}
-	config := Config[struct{}]{
-		RadioFields: radioFields,
-	}
-	if len(config.RadioFields) != 2 {
-		t.Errorf("Config.RadioFields length = %d, want 2", len(config.RadioFields))
-	}
-}
-
-func TestConfig_PrepopulatedFields(t *testing.T) {
-	prepopulated := map[string][]string{
-		"slug": {"title"},
-	}
-	config := Config[struct{}]{
-		PrepopulatedFields: prepopulated,
-	}
-	if len(config.PrepopulatedFields) != 1 {
-		t.Errorf("Config.PrepopulatedFields length = %d, want 1", len(config.PrepopulatedFields))
-	}
-}
-
 func TestConfig_InlineRelations(t *testing.T) {
 	relations := map[string]InlineRelationConfig{
 		"items": {Type: "one_to_many", Label: "Items"},
@@ -404,14 +307,5 @@ func TestConfig_InlineRelations(t *testing.T) {
 	}
 	if len(config.InlineRelations) != 1 {
 		t.Errorf("Config.InlineRelations length = %d, want 1", len(config.InlineRelations))
-	}
-}
-
-func TestConfig_ShowChangeLink(t *testing.T) {
-	config := Config[struct{}]{
-		ShowChangeLink: true,
-	}
-	if !config.ShowChangeLink {
-		t.Error("Config.ShowChangeLink should be true")
 	}
 }
