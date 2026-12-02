@@ -2,6 +2,7 @@ package errors
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 	"net/http"
 	"runtime/debug"
@@ -102,8 +103,10 @@ func (h *Handler) HandleError(w http.ResponseWriter, r *http.Request, err error)
 	}
 
 	var problem *Problem
+	mappedByCustom := false
 	if h.config.CustomMapper != nil {
 		problem = h.config.CustomMapper(err, r)
+		mappedByCustom = problem != nil
 	}
 
 	if problem == nil {
@@ -118,7 +121,8 @@ func (h *Handler) HandleError(w http.ResponseWriter, r *http.Request, err error)
 	}
 
 	problem = problem.forHandler(h.config.TypeBaseURL)
-	if h.config.IncludeInternalDetails && problem.Code == CodeInternalError {
+	var explicitProblem *Problem
+	if h.config.IncludeInternalDetails && problem.Code == CodeInternalError && !mappedByCustom && !stderrors.As(err, &explicitProblem) {
 		problem.Detail = h.config.Sanitizer.SanitizeError(err)
 	}
 	// Log the error (with full details, including stack trace if available)

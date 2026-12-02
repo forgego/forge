@@ -134,8 +134,10 @@ func TestNewServer_AppliesErrorsIdempotencySettings(t *testing.T) {
 		require.NoError(t, err)
 
 		var calls atomic.Int32
+		mw, err := IdempotencyMiddlewareFromSettings(settings.Errors.Idempotency, nil)
+		require.NoError(t, err)
 		srv.RegisterRoutes(func(r *Router) {
-			r.With(IdempotencyMiddlewareFromSettings(settings.Errors.Idempotency, nil)).Post("/orders", func(w http.ResponseWriter, _ *http.Request) {
+			r.With(mw).Post("/orders", func(w http.ResponseWriter, _ *http.Request) {
 				n := calls.Add(1)
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusCreated)
@@ -186,7 +188,7 @@ func TestServerProblemTypeIsolation(t *testing.T) {
 	var servers []*Server
 	bases := []string{"https://one.test/problems", "https://two.test/problems"}
 	for _, base := range bases {
-		settings := &config.Settings{}
+		settings := &config.Settings{Errors: config.DefaultErrorSettings()}
 		settings.Errors.ProblemDetails.TypeBaseURL = base
 		srv, err := NewServer(config.NewConfig(), settings, nil, WithDatabase(storestest.OpenMemory(t)))
 		require.NoError(t, err)
@@ -207,7 +209,7 @@ func TestServerProblemTypeIsolation(t *testing.T) {
 
 func TestConfiguredProblemResponseOptions(t *testing.T) {
 	for _, enabled := range []bool{false, true} {
-		settings := config.ErrorSettings{}
+		settings := config.DefaultErrorSettings()
 		settings.ProblemDetails.TypeBaseURL = "https://errors.test"
 		settings.ProblemDetails.IncludeInternalDetails = enabled
 		settings.ProblemDetails.IncludeStackTrace = enabled
@@ -244,4 +246,99 @@ func TestRequestIDDefaultHeaderWithExplicitOptions(t *testing.T) {
 		errors.WriteError(w, r, fmt.Errorf("failed"))
 	})).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
 	require.Empty(t, rec.Header().Get(errors.RequestIDHeader))
+}
+
+func TestErrorHandlerOptionsFromSettings_DisabledSanitizationPassesThroughDBAndPII(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.Set("errors.sanitization.hide_database_errors", false)
+	cfg.Set("errors.sanitization.hide_stack_traces", false)
+	cfg.Set("errors.sanitization.redact_pii", false)
+	cfg.Set("errors.problem_details.include_internal_details", true)
+
+	settings := config.LoadSettings(cfg)
+	handler := errors.NewHandler(ErrorHandlerOptionsFromSettings(settings.Errors, nil).HandlerConfig)
+
+	t.Run("database error text passes through", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		handler.HandleError(rec, httptest.NewRequest(http.MethodGet, "/", nil), fmt.Errorf("pq: duplicate key value violates unique constraint"))
+
+		var p errors.Problem
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &p))
+		assert.Equal(t, "pq: duplicate key value violates unique constraint", p.Detail)
+	})
+
+	t.Run("PII text passes through", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		handler.HandleError(rec, httptest.NewRequest(http.MethodGet, "/", nil), exceptions.NewAPIException(http.StatusBadRequest, "invalid", "invalid password=hunter2 email=alice@example.com", nil))
+
+		var p errors.Problem
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &p))
+		assert.Equal(t, "invalid password=hunter2 email=alice@example.com", p.Detail)
+	})
+}
+
+func TestErrorHandlerOptionsFromSettings_DefaultErrorSettingsWithCustomTypeBaseURL(t *testing.T) {
+	settings := config.DefaultErrorSettings()
+	settings.ProblemDetails.TypeBaseURL = "https://custom.example.org/problems"
+
+	handler := errors.NewHandler(ErrorHandlerOptionsFromSettings(settings, nil).HandlerConfig)
+	rec := httptest.NewRecorder()
+	handler.HandleError(rec, httptest.NewRequest(http.MethodGet, "/items", nil), exceptions.NewThrottled("slow down", 5*time.Second))
+
+	assert.Equal(t, "application/problem+json", rec.Header().Get("Content-Type"))
+	assert.NotEmpty(t, rec.Header().Get("Link"))
+	assert.Equal(t, "5", rec.Header().Get("Retry-After"))
+
+	var p errors.Problem
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &p))
+	assert.True(t, strings.HasPrefix(p.Type, "https://custom.example.org/problems/"), "got type %q", p.Type)
+}
+
+func TestIdempotencyMiddlewareFromSettings_Configuration(t *testing.T) {
+	t.Run("disabled returns pass-through middleware usable with router With", func(t *testing.T) {
+		mw, err := IdempotencyMiddlewareFromSettings(config.IdempotencySettings{
+			Enabled:   false,
+			StoreType: "invalid-ignored-when-disabled",
+		}, nil)
+		require.NoError(t, err)
+		require.NotNil(t, mw)
+
+		router := NewRouter()
+		var calls atomic.Int32
+		require.NotPanics(t, func() {
+			router.With(mw).Post("/orders", func(w http.ResponseWriter, _ *http.Request) {
+				calls.Add(1)
+				w.WriteHeader(http.StatusCreated)
+			})
+		})
+
+		for range 2 {
+			req := httptest.NewRequest(http.MethodPost, "/orders", nil)
+			req.Header.Set("Idempotency-Key", "same-key")
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			require.Equal(t, http.StatusCreated, rec.Code)
+		}
+		assert.Equal(t, int32(2), calls.Load())
+	})
+
+	t.Run("database store type with nil db returns error", func(t *testing.T) {
+		mw, err := IdempotencyMiddlewareFromSettings(config.IdempotencySettings{
+			Enabled:   true,
+			StoreType: "database",
+		}, nil)
+		require.Error(t, err)
+		assert.Nil(t, mw)
+	})
+
+	t.Run("unknown store type returns error naming valid values", func(t *testing.T) {
+		mw, err := IdempotencyMiddlewareFromSettings(config.IdempotencySettings{
+			Enabled:   true,
+			StoreType: "redis",
+		}, nil)
+		require.Error(t, err)
+		assert.Nil(t, mw)
+		assert.Contains(t, err.Error(), "memory")
+		assert.Contains(t, err.Error(), "database")
+	})
 }

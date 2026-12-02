@@ -93,8 +93,42 @@ type AdminSettings struct {
 	Enabled     bool
 }
 
+// DefaultErrorSettings returns the default error handling settings used by LoadSettings.
+func DefaultErrorSettings() ErrorSettings {
+	return ErrorSettings{
+		ProblemDetails: ProblemDetailsSettings{
+			TypeBaseURL:            "https://api.example.com/problems",
+			IncludeStackTrace:      false,
+			IncludeInternalDetails: false,
+		},
+		RequestID: RequestIDSettings{
+			HeaderName:        "X-Request-ID",
+			GenerateIfMissing: true,
+			IncludeInResponse: true,
+		},
+		Sanitization: SanitizationSettings{
+			HideDatabaseErrors: true,
+			HideStackTraces:    true,
+			RedactPII:          true,
+		},
+		Idempotency: IdempotencySettings{
+			Enabled:         true,
+			HeaderName:      "Idempotency-Key",
+			CacheTTL:        3600,
+			StoreType:       "memory",
+			MaxNestingDepth: 10,
+		},
+		HTTP: HTTPSettings{
+			IncludeRetryAfter:      true,
+			IncludeLinkHeader:      true,
+			ProblemJSONContentType: true,
+		},
+	}
+}
+
 // LoadSettings loads settings from config
 func LoadSettings(cfg *Config) *Settings {
+	errorDefaults := DefaultErrorSettings()
 	return &Settings{
 		App: AppSettings{
 			Name:    cfg.GetString("app.name", "forge"),
@@ -156,31 +190,31 @@ func LoadSettings(cfg *Config) *Settings {
 		},
 		Errors: ErrorSettings{
 			ProblemDetails: ProblemDetailsSettings{
-				TypeBaseURL:            cfg.GetString("errors.problem_details.type_base_url", "https://api.example.com/problems"),
-				IncludeStackTrace:      cfg.GetBool("errors.problem_details.include_stack_trace", false),
-				IncludeInternalDetails: cfg.GetBool("errors.problem_details.include_internal_details", false),
+				TypeBaseURL:            cfg.GetString("errors.problem_details.type_base_url", errorDefaults.ProblemDetails.TypeBaseURL),
+				IncludeStackTrace:      cfg.GetBool("errors.problem_details.include_stack_trace", errorDefaults.ProblemDetails.IncludeStackTrace),
+				IncludeInternalDetails: cfg.GetBool("errors.problem_details.include_internal_details", errorDefaults.ProblemDetails.IncludeInternalDetails),
 			},
 			RequestID: RequestIDSettings{
-				HeaderName:        cfg.GetString("errors.request_id.header_name", "X-Request-ID"),
-				GenerateIfMissing: cfg.GetBool("errors.request_id.generate_if_missing", true),
-				IncludeInResponse: cfg.GetBool("errors.request_id.include_in_response", true),
+				HeaderName:        cfg.GetString("errors.request_id.header_name", errorDefaults.RequestID.HeaderName),
+				GenerateIfMissing: cfg.GetBool("errors.request_id.generate_if_missing", errorDefaults.RequestID.GenerateIfMissing),
+				IncludeInResponse: cfg.GetBool("errors.request_id.include_in_response", errorDefaults.RequestID.IncludeInResponse),
 			},
 			Sanitization: SanitizationSettings{
-				HideDatabaseErrors: cfg.GetBool("errors.sanitization.hide_database_errors", true),
-				HideStackTraces:    cfg.GetBool("errors.sanitization.hide_stack_traces", true),
-				RedactPII:          cfg.GetBool("errors.sanitization.redact_pii", true),
+				HideDatabaseErrors: cfg.GetBool("errors.sanitization.hide_database_errors", errorDefaults.Sanitization.HideDatabaseErrors),
+				HideStackTraces:    cfg.GetBool("errors.sanitization.hide_stack_traces", errorDefaults.Sanitization.HideStackTraces),
+				RedactPII:          cfg.GetBool("errors.sanitization.redact_pii", errorDefaults.Sanitization.RedactPII),
 			},
 			Idempotency: IdempotencySettings{
-				Enabled:         cfg.GetBool("errors.idempotency.enabled", true),
-				HeaderName:      cfg.GetString("errors.idempotency.header_name", "Idempotency-Key"),
-				CacheTTL:        cfg.GetInt("errors.idempotency.cache_ttl", 3600),
-				StoreType:       cfg.GetString("errors.idempotency.store_type", "memory"),
-				MaxNestingDepth: cfg.GetInt("errors.idempotency.max_nesting_depth", 10),
+				Enabled:         cfg.GetBool("errors.idempotency.enabled", errorDefaults.Idempotency.Enabled),
+				HeaderName:      cfg.GetString("errors.idempotency.header_name", errorDefaults.Idempotency.HeaderName),
+				CacheTTL:        cfg.GetInt("errors.idempotency.cache_ttl", errorDefaults.Idempotency.CacheTTL),
+				StoreType:       cfg.GetString("errors.idempotency.store_type", errorDefaults.Idempotency.StoreType),
+				MaxNestingDepth: cfg.GetInt("errors.idempotency.max_nesting_depth", errorDefaults.Idempotency.MaxNestingDepth),
 			},
 			HTTP: HTTPSettings{
-				IncludeRetryAfter:      cfg.GetBool("errors.http.include_retry_after", true),
-				IncludeLinkHeader:      cfg.GetBool("errors.http.include_link_header", true),
-				ProblemJSONContentType: cfg.GetBool("errors.http.problem_json_content_type", true),
+				IncludeRetryAfter:      cfg.GetBool("errors.http.include_retry_after", errorDefaults.HTTP.IncludeRetryAfter),
+				IncludeLinkHeader:      cfg.GetBool("errors.http.include_link_header", errorDefaults.HTTP.IncludeLinkHeader),
+				ProblemJSONContentType: cfg.GetBool("errors.http.problem_json_content_type", errorDefaults.HTTP.ProblemJSONContentType),
 			},
 		},
 	}
