@@ -36,13 +36,15 @@ func OptionsHandler(w http.ResponseWriter, r *http.Request, view interface{}, me
 	}
 
 	meta := metadata.DetermineMetadata(r, view)
+	body, err := json.Marshal(meta)
+	if err != nil {
+		http.Error(w, "failed to encode metadata", http.StatusInternalServerError)
+		return
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-
-	// Return metadata as JSON
-	// In a full implementation, would use JSON encoder
-	_ = meta
+	_, _ = w.Write(body)
 }
 
 // OpenAPISpec represents an OpenAPI 3.0 specification

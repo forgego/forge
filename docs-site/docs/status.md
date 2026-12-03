@@ -85,7 +85,7 @@ The `release-gate` job runs every package serially against PostgreSQL with
 | API throttling | Partially tested | The default store is a shared PostgreSQL or SQLite counter in the database. | `api/throttling`, `stores` tests |
 | Shared stores (database) | Partially tested | Sessions, throttling counters and the admin's tokens, login lockout, saved views and history always live in PostgreSQL or SQLite; two instances on one PostgreSQL database are tested end to end. | `stores` tests, `tests/integration/stores` |
 | Caching (`api/caching`) | Partially tested | In-memory only. | `TestMemoryCache_*` |
-| Health, readiness and liveness endpoints | Supported | No database check is registered by default; see [Deployment](/docs/deployment/). | `TestHealthHandlers` |
+| Health, readiness and liveness endpoints | Supported | `/health/ready` pings the configured database automatically when wired into `server.NewServer`; `/health` and standalone `ReadinessHandler()` run only registered checks; see [Deployment](/docs/deployment/). | `TestHealthHandlers` |
 | Graceful shutdown | Supported | `Server.StartWithGracefulShutdown` on SIGINT/SIGTERM; generated projects use it. | `TestServeUntilDrainsInFlightRequests` |
 | Idempotency keys (`api/errors`) | Partially tested | `DatabaseStore` keeps keys in the `idempotency_keys` framework table (PostgreSQL or SQLite); `InMemoryStore` is for tests. | `TestDatabaseStoreFrameworkMigrationsSQLite` |
 | Log outputs `console` and `file` | Supported | The `remote` output returns `NotImplemented`. | `log` tests, `remote_output_not_implemented_test.go` |
