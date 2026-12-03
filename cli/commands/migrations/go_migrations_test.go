@@ -61,7 +61,7 @@ func TestDelegationRefusesMissingHandshake(t *testing.T) {
 	require.NoError(t, os.MkdirAll(migDir, 0755))
 	require.NoError(t, os.MkdirAll(cmdDir, 0755))
 
-	require.NoError(t, os.WriteFile(filepath.Join(projectDir, "go.mod"), []byte("module example.com/nohook\n\ngo 1.26.10\n"), 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(projectDir, "go.mod"), []byte("module example.com/nohook\n\ngo 1.26.11\n"), 0600))
 	require.NoError(t, os.WriteFile(filepath.Join(cmdDir, "main.go"), []byte("package main\nfunc main() {}\n"), 0600))
 	require.NoError(t, os.WriteFile(filepath.Join(migDir, "000001_data.go"), []byte("package migrations\n"), 0600))
 
@@ -86,7 +86,7 @@ func TestDelegationEndToEndWithGoRun(t *testing.T) {
 	require.NoError(t, os.MkdirAll(cmdDir, 0755))
 
 	dbPath := filepath.Join(projectDir, "app.db")
-	goMod := "module example.com/e2ego\n\ngo 1.26.10\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => " + repoRoot + "\n"
+	goMod := "module example.com/e2ego\n\ngo 1.26.11\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => " + repoRoot + "\n"
 	require.NoError(t, os.WriteFile(filepath.Join(projectDir, "go.mod"), []byte(goMod), 0600))
 
 	// Reuse the repo's go.sum for faster offline module resolution if present.

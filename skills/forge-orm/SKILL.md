@@ -2,7 +2,7 @@
 name: forge-orm
 description: Query and persist data in Forge using `github.com/forgego/forge/orm` (`Manager[T]`, `QuerySet[T]`, `orm.Field[T]` expressions, `SelectRelated`, `PrefetchRelated`, `AggregateValues`, `UpdateBuilder`), `db.WithTx` transactions/savepoints, and `filter/` FilterSets. Use when writing database queries, CRUD operations, relations loading, or filter security rules. Do NOT use for defining model schemas/hooks (use `forge-models`) or SQL migrations (use `forge-migrations-schema`).
 license: MIT
-compatibility: Go 1.26.10+, PostgreSQL 15 (SQLite partially tested)
+compatibility: Go 1.26.11+, PostgreSQL 15 (SQLite partially tested)
 metadata:
   author: forgego
   version: "0.2"

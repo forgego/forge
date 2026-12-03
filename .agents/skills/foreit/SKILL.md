@@ -2,7 +2,7 @@
 name: foreit
 description: Contributor conventions, architecture map, and verification workflows for developing the Forge (foreit) framework repository itself. Use when working inside the Forge repo on core Go packages, tests, admin UI, docs, or examples. Do NOT use for building end-user applications with Forge; use skills/forge-* instead.
 license: MIT
-compatibility: Go 1.26.10+, PostgreSQL 15, Node 20+
+compatibility: Go 1.26.11+, PostgreSQL 15, Node 20+
 metadata:
   author: forgego
   version: "0.2"

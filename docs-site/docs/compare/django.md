@@ -38,7 +38,7 @@ PostgreSQL 15 is the supported database exercised in CI. PostgreSQL 16+ and SQLi
 
 ### Pre-1.0 stability
 
-Forge is pre-1.0 (currently the `v0.2.x` release line). Minor releases may break the public API, generated code, CLI flags, configuration keys, or migration bookkeeping. The [changelog](../changelog.md) lists breaking changes and upgrade steps.
+Forge is pre-1.0 (currently the `v0.3.x` release line). Minor releases may break the public API, generated code, CLI flags, configuration keys, or migration bookkeeping. The [changelog](../changelog.md) lists breaking changes and upgrade steps.
 
 ## What Forge does not have
 

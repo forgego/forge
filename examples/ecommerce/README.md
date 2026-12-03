@@ -7,10 +7,10 @@ This is a reference store for Forge's generated models, REST resources, admin UI
 From the repository root, build the local CLI and put it on `PATH`:
 
 ```bash
-GOTOOLCHAIN=go1.26.10 go build -o /tmp/forge ./cmd/forge
+GOTOOLCHAIN=go1.26.11 go build -o /tmp/forge ./cmd/forge
 export PATH=/tmp:$PATH
 cd examples/ecommerce
-export GOTOOLCHAIN=go1.26.10
+export GOTOOLCHAIN=go1.26.11
 ```
 
 The default `config/config.yaml` uses SQLite and creates `./ecommerce.sqlite` on first use. To use PostgreSQL, create an empty database first and set the connection through environment variables. For example, with a PostgreSQL database named `ecom` listening on local port `55433`:

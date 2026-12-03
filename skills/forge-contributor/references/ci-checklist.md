@@ -4,7 +4,7 @@ Run the checks that match your changes.
 
 ## Versions and Tooling
 
-- Go versions in CI: `1.26.10` and `1.27.4` (`unit-tests`); other Go jobs use `1.27.4`. Minimum supported: `1.26.10` (see `go.mod`).
+- Go versions in CI: `1.26.11` and `1.27.4` (`unit-tests`); other Go jobs use `1.27.4`. Minimum supported: `1.26.11` (see `go.mod`).
 - PostgreSQL in CI: `postgres:15` (integration, CLI E2E, release-gate, ecommerce-sample); `postgres:16` (admin browser E2E).
 - Node version in CI: `26.8.1` (`docs-site` requires Node >= 20).
 

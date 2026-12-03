@@ -14,7 +14,7 @@ This guide covers everything you need to install and set up Forge for developmen
 
 ### Go Version
 
-Forge requires Go 1.26.10 or higher (Go 1.26.10+ or 1.27.4+ are tested in CI). Check your version:
+Forge requires Go 1.26.11 or higher (Go 1.26.11+ or 1.27.4+ are tested in CI). Check your version:
 
 ```bash
 go version
@@ -69,7 +69,7 @@ forge version
 It prints the module version the binary was installed from, for example:
 
 ```
-Forge v0.2.0
+Forge v0.3.0
 ```
 
 Binaries built from v0.1.1 or earlier print `v0.1.0` whatever their real

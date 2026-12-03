@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Go 1.26.10 or later** (required by `go.mod`; Go < 1.26.10 and 1.27.0–1.27.2 are unsupported).
+- **Go 1.26.11 or later** (required by `go.mod`; Go < 1.26.11 and 1.27.0–1.27.2 are unsupported).
 - **PostgreSQL 15** (primary, CI-tested database).
 - **C compiler** (`gcc` on Linux, Xcode Command Line Tools on macOS) if using SQLite (`go-sqlite3` requires cgo).
 

@@ -2,7 +2,7 @@
 name: forge-api
 description: Build REST APIs in Forge using `github.com/forgego/forge/api` ViewSets, serializers, routers, authentication, permissions, throttling, pagination, and `forge generate --api`. Use when creating REST endpoints, serializers, viewsets, or OpenAPI metadata. Do NOT use for the `/admin` UI (use `forge-admin`) or ORM queries outside HTTP handlers (use `forge-orm`).
 license: MIT
-compatibility: Go 1.26.10+, github.com/forgego/forge v0.2.x
+compatibility: Go 1.26.11+, github.com/forgego/forge v0.3.x
 metadata:
   author: forgego
   version: "0.2"

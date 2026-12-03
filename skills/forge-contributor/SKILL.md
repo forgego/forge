@@ -2,7 +2,7 @@
 name: forge-contributor
 description: Contributor workflow for developing the Forge framework repository itself (core Go packages, integration/E2E tests, admin React UI, Docusaurus docs site, examples/ecommerce, and CI/security checks). Use when changing Forge internals or contributing to the framework repo. Do NOT use for building end-user applications with Forge (use `forge-cli`, `forge-models`, `forge-orm`, `forge-admin`, or `forge-api`).
 license: MIT
-compatibility: Go 1.26.10+, PostgreSQL 15, Node 20+
+compatibility: Go 1.26.11+, PostgreSQL 15, Node 20+
 metadata:
   author: forgego
   version: "0.2"

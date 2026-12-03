@@ -24,7 +24,7 @@ a REST API and an admin panel for it.
 </div>
 
 > [!WARNING]
-> **Early development / beta (`v0.2.x`):** Forge is under active development. APIs can still change between releases and bugs or rough edges are expected — review the [support contract](docs-site/docs/status.md) before relying on it in production.
+> **Early development / beta (`v0.3.x`):** Forge is under active development. APIs can still change between releases and bugs or rough edges are expected — review the [support contract](docs-site/docs/status.md) before relying on it in production.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/admin-products-dark.png">
@@ -45,7 +45,8 @@ is the canonical source of truth for capability tiers and verification evidence.
 - **Typed queries.** `forge generate` writes a manager and typed field accessors
   for each model, so a misspelled column is a compile error.
 - **Migrations from your models.** `forge makemigrations --auto` compares your
-  models with the migration history and writes the SQL.
+  models with the migration history and writes the SQL. Each file applies in
+  one transaction, and data changes can be written as Go migrations.
 - **Built-in admin.** ([partially tested](docs-site/docs/status.md)) A React admin with search, filters, saved views, bulk
   actions, change history and per-object permission hooks. Saved views, change
   history, admin tokens and sessions always live in the database, so several
@@ -57,7 +58,7 @@ is the canonical source of truth for capability tiers and verification evidence.
   rate-limiting middleware are available to add.
 
 > [!NOTE]
-> Forge is pre-1.0 (v0.2.x) and its API may still change between minor
+> Forge is pre-1.0 (v0.3.x) and its API may still change between minor
 > releases. PostgreSQL 15 is supported; SQLite is [partially tested](docs-site/docs/status.md)
 > (migration apply is [experimental](docs-site/docs/status.md)). The
 > [support contract](docs-site/docs/status.md) lists what
@@ -140,7 +141,7 @@ Add the framework to an existing module:
 go get github.com/forgego/forge@latest
 ```
 
-Forge needs Go 1.26.10 or later.
+Forge needs Go 1.26.11 or later.
 
 ## Start a project
 

@@ -2,7 +2,7 @@
 name: forge-identity
 description: Implement authentication, password hashing, users, groups, permissions, sessions, and tokens in Forge using `github.com/forgego/forge/identity` and `forge auth`. Use when setting up user auth, password resets, `RequirePermission`, or `SetupIdentitySystem`. Do NOT use for REST API ViewSet serializer fields (use `forge-api`) or admin `ListDisplay` config (use `forge-admin`).
 license: MIT
-compatibility: Go 1.26.10+, PostgreSQL 15
+compatibility: Go 1.26.11+, PostgreSQL 15
 metadata:
   author: forgego
   version: "0.2"

@@ -6,7 +6,7 @@ RUN npm ci
 COPY admin/ui/web/ ./
 RUN npm run build
 
-FROM golang:1.27.3-alpine AS builder
+FROM golang:1.27.4-alpine AS builder
 RUN apk add --no-cache gcc musl-dev
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -19,7 +19,7 @@ RUN CGO_ENABLED=1 go build -tags embed -o /out/ecommerce .
 
 FROM alpine:latest
 RUN apk add --no-cache ca-certificates && \
-    apk upgrade --no-cache libssl3 libcrypto3 && \
+    apk upgrade --no-cache && \
     addgroup -g 1000 app && adduser -D -u 1000 -G app app
 WORKDIR /home/app
 COPY --from=builder --chown=app:app /out/ecommerce ./
