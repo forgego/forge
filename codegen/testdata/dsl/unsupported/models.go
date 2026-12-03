@@ -1,8 +1,8 @@
 // Package blog is the unsupported schema DSL fixture for code generation.
 //
 // Each line marked `// want:` holds an expression that generation cannot
-// evaluate from source. `forge generate` warns about each one and
-// `forge generate --strict` rejects the package. codegen/dsl_contract_test.go
+// evaluate from source. `saz generate` warns about each one and
+// `saz generate --strict` rejects the package. codegen/dsl_contract_test.go
 // asserts exactly one diagnostic per marker, at that marker's line, with the
 // marker's text in the message.
 package blog

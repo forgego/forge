@@ -19,7 +19,7 @@ import (
 // applyMigrations applies every migration in dir up, then down, then up
 // again, proving the generated SQL is valid for driver. SQLite runs in a
 // temporary database file. PostgreSQL runs in a scratch schema of
-// FORGE_TEST_DATABASE_URL, and is skipped when no database is configured or
+// GOSAZ_TEST_DATABASE_URL, and is skipped when no database is configured or
 // reachable.
 func applyMigrations(t *testing.T, driver core.Driver, dir string) {
 	t.Helper()
@@ -38,7 +38,7 @@ func applyMigrations(t *testing.T, driver core.Driver, dir string) {
 		}
 		defer conn.Close()
 	case driver.IsPostgreSQL():
-		url := os.Getenv("FORGE_TEST_DATABASE_URL")
+		url := os.Getenv("GOSAZ_TEST_DATABASE_URL")
 		if url == "" {
 			return
 		}
@@ -52,7 +52,7 @@ func applyMigrations(t *testing.T, driver core.Driver, dir string) {
 			return
 		}
 		defer conn.Close()
-		schema := fmt.Sprintf("forge_gen_%d", time.Now().UnixNano())
+		schema := fmt.Sprintf("gosaz_gen_%d", time.Now().UnixNano())
 		for _, stmt := range []string{"CREATE SCHEMA " + schema, "SET search_path TO " + schema} {
 			if _, err := conn.ExecContext(ctx, stmt); err != nil {
 				t.Logf("PostgreSQL unusable, not applying migrations: %v", err)

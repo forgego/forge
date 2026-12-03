@@ -1,6 +1,6 @@
 // Package stores_test runs two application instances against one
 // PostgreSQL database with server.stores: database and checks that the
-// state Forge used to keep in process memory is shared (#293).
+// state Gosaz used to keep in process memory is shared (#293).
 package stores_test
 
 import (
@@ -143,8 +143,8 @@ func (in *instance) login(t *testing.T, password string) (int, string) {
 }
 
 func TestMultipleInstancesShareStores(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "ops")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "correct-horse")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "ops")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "correct-horse")
 	t.Cleanup(func() { throttling.SetDefaultStoreFactory(nil) })
 
 	dsn := storestest.PostgresDSN(t)
@@ -161,7 +161,7 @@ func TestMultipleInstancesShareStores(t *testing.T) {
 		require.Equal(t, http.StatusNoContent, resp.StatusCode)
 		var cookie *http.Cookie
 		for _, c := range resp.Cookies() {
-			if c.Name == "forge_session" {
+			if c.Name == "gosaz_session" {
 				cookie = c
 			}
 		}

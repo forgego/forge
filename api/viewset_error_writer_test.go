@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/api/permissions"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -34,7 +34,7 @@ func TestBaseViewSet_UsesCustomErrorWriter(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("items", viewset)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	rec := httptest.NewRecorder()

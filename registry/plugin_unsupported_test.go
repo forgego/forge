@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 )
 
 func TestRegisterPluginUnsupportedPluginTypes(t *testing.T) {
@@ -27,7 +27,7 @@ func TestRegisterPluginUnsupportedPluginTypes(t *testing.T) {
 				}
 				return
 			}
-			if !forgeerrors.IsNotImplemented(err) {
+			if !gosazerrors.IsNotImplemented(err) {
 				t.Fatalf("RegisterPlugin() error = %v, want not implemented", err)
 			}
 		})

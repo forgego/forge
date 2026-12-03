@@ -13,7 +13,7 @@ import (
 	"github.com/forgego/forge/identity/models"
 	"github.com/forgego/forge/identity/repository"
 	"github.com/forgego/forge/identity/service"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 // AuthenticationMiddleware authenticates requests
@@ -57,7 +57,7 @@ func (m *AuthenticationMiddleware) RequireAuth(next http.Handler) http.Handler {
 		// Try to authenticate
 		user, err := m.authenticateRequest(ctx, r)
 		if err != nil || user == nil {
-			forgehttp.SendError(w, http.StatusUnauthorized, "Authentication required")
+			gosazhttp.SendError(w, http.StatusUnauthorized, "Authentication required")
 			return
 		}
 
@@ -115,7 +115,7 @@ func (m *AuthenticationMiddleware) authenticateRequest(ctx context.Context, r *h
 		}
 	}
 
-	if cookieSession && isUnsafeMethod(r.Method) && !forgehttp.CSRFChecked(r) {
+	if cookieSession && isUnsafeMethod(r.Method) && !gosazhttp.CSRFChecked(r) {
 		m.csrfWarningOnce.Do(func() {
 			slog.Warn("session cookie ignored on unsafe request: CSRF middleware is not mounted on this route", "method", r.Method, "path", sanitizeLogValue(r.URL.Path))
 		})
@@ -158,7 +158,7 @@ func (m *AuthenticationMiddleware) RequirePermission(permission string) func(htt
 			// Get user from context
 			user, ok := userFromContext(ctx)
 			if !ok || user == nil {
-				forgehttp.SendError(w, http.StatusUnauthorized, "Authentication required")
+				gosazhttp.SendError(w, http.StatusUnauthorized, "Authentication required")
 				return
 			}
 
@@ -170,18 +170,18 @@ func (m *AuthenticationMiddleware) RequirePermission(permission string) func(htt
 			}
 
 			if !user.IsActive {
-				forgehttp.SendError(w, http.StatusForbidden, "Permission denied")
+				gosazhttp.SendError(w, http.StatusForbidden, "Permission denied")
 				return
 			}
 
 			if m.permissionSvc != nil {
 				hasPermission, err := m.permissionSvc.CheckPermission(ctx, user.ID, permission)
 				if err != nil {
-					forgehttp.SendError(w, http.StatusInternalServerError, "Permission check failed")
+					gosazhttp.SendError(w, http.StatusInternalServerError, "Permission check failed")
 					return
 				}
 				if !hasPermission {
-					forgehttp.SendError(w, http.StatusForbidden, "Permission denied")
+					gosazhttp.SendError(w, http.StatusForbidden, "Permission denied")
 					return
 				}
 				next.ServeHTTP(w, r)
@@ -190,7 +190,7 @@ func (m *AuthenticationMiddleware) RequirePermission(permission string) func(htt
 
 			// Backward-compatible fallback for setups that haven't wired PermissionService yet.
 			if !user.IsStaff {
-				forgehttp.SendError(w, http.StatusForbidden, "Permission denied")
+				gosazhttp.SendError(w, http.StatusForbidden, "Permission denied")
 				return
 			}
 
@@ -207,12 +207,12 @@ func (m *AuthenticationMiddleware) RequireStaff(next http.Handler) http.Handler 
 		// Get user from context
 		user, ok := userFromContext(ctx)
 		if !ok || user == nil {
-			forgehttp.SendError(w, http.StatusUnauthorized, "Authentication required")
+			gosazhttp.SendError(w, http.StatusUnauthorized, "Authentication required")
 			return
 		}
 
 		if !user.IsStaff {
-			forgehttp.SendError(w, http.StatusForbidden, "Staff access required")
+			gosazhttp.SendError(w, http.StatusForbidden, "Staff access required")
 			return
 		}
 
@@ -228,12 +228,12 @@ func (m *AuthenticationMiddleware) RequireSuperuser(next http.Handler) http.Hand
 		// Get user from context
 		user, ok := userFromContext(ctx)
 		if !ok || user == nil {
-			forgehttp.SendError(w, http.StatusUnauthorized, "Authentication required")
+			gosazhttp.SendError(w, http.StatusUnauthorized, "Authentication required")
 			return
 		}
 
 		if !user.IsSuperuser {
-			forgehttp.SendError(w, http.StatusForbidden, "Superuser access required")
+			gosazhttp.SendError(w, http.StatusForbidden, "Superuser access required")
 			return
 		}
 

@@ -23,8 +23,8 @@ const (
 func withCleanSecretEnv(t *testing.T) {
 	t.Helper()
 	keys := []string{
-		"FORGE_SECURITY_SECRET_KEY",
-		"FORGE_SECURITY_SESSION_SECRET",
+		"GOSAZ_SECURITY_SECRET_KEY",
+		"GOSAZ_SECURITY_SESSION_SECRET",
 	}
 	old := make(map[string]string, len(keys))
 	for _, k := range keys {
@@ -71,8 +71,8 @@ func TestProductionWithExplicitSecureSettingsStarts(t *testing.T) {
 // Production with empty effective security must fail, even when the Config
 // itself holds explicit secrets (the server uses Settings, not Config).
 func TestProductionWithEmptySettingsSecurityFails(t *testing.T) {
-	t.Setenv("FORGE_SECURITY_SECRET_KEY", testExplicitSecretKey)
-	t.Setenv("FORGE_SECURITY_SESSION_SECRET", testExplicitSessKey)
+	t.Setenv("GOSAZ_SECURITY_SECRET_KEY", testExplicitSecretKey)
+	t.Setenv("GOSAZ_SECURITY_SESSION_SECRET", testExplicitSessKey)
 	cfg := config.NewConfig()
 	require.Empty(t, cfg.GeneratedSecrets())
 	_, err := NewServer(cfg, productionSettingsWith(config.SecuritySettings{}), nil)
@@ -83,8 +83,8 @@ func TestProductionWithEmptySettingsSecurityFails(t *testing.T) {
 
 // Production with placeholder effective security must fail.
 func TestProductionWithPlaceholderSettingsSecurityFails(t *testing.T) {
-	t.Setenv("FORGE_SECURITY_SECRET_KEY", testExplicitSecretKey)
-	t.Setenv("FORGE_SECURITY_SESSION_SECRET", testExplicitSessKey)
+	t.Setenv("GOSAZ_SECURITY_SECRET_KEY", testExplicitSecretKey)
+	t.Setenv("GOSAZ_SECURITY_SESSION_SECRET", testExplicitSessKey)
 	cfg := config.NewConfig()
 	require.Empty(t, cfg.GeneratedSecrets())
 	_, err := NewServer(cfg, productionSettingsWith(config.SecuritySettings{
@@ -134,7 +134,7 @@ func TestProductionEnvSecureCookiesIgnoreCase(t *testing.T) {
 			require.Equal(t, http.StatusNoContent, rec.Code)
 			cookies := rec.Result().Cookies()
 			require.Equal(t, 1, len(cookies), "expected only a session cookie")
-			require.Equal(t, "forge_session", cookies[0].Name)
+			require.Equal(t, "gosaz_session", cookies[0].Name)
 			require.True(t, cookies[0].Secure, "session cookie is not Secure for app.env %q", env)
 		})
 	}

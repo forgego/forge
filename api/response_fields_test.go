@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -120,7 +120,7 @@ func (m *excludeResponseManager) Get(ctx context.Context, id int64) (interface{}
 			return &cp, nil
 		}
 	}
-	return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+	return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 }
 
 func (m *excludeResponseManager) Create(ctx context.Context, model interface{}) error {
@@ -151,7 +151,7 @@ func (m *excludeResponseManager) Update(ctx context.Context, model interface{}) 
 			return nil
 		}
 	}
-	return forgeerrors.NewNotFoundErrorWithMessage("not found")
+	return gosazerrors.NewNotFoundErrorWithMessage("not found")
 }
 
 func (m *excludeResponseManager) Delete(ctx context.Context, model interface{}) error {
@@ -174,7 +174,7 @@ func TestBaseViewSet_ExcludeResponseFields_OmitsFieldsInListRetrieveCreateUpdate
 
 	router := NewRouter("/api")
 	router.Register("users", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	decodeMap := func(t *testing.T, rec *httptest.ResponseRecorder) map[string]interface{} {
@@ -232,7 +232,7 @@ func TestBaseViewSetSchemaHiddenFieldsStayOutOfEveryCRUDResponse(t *testing.T) {
 	vs := NewBaseViewSet(newExcludeResponseSerializer, mgr, &nonSerializableTestModel{})
 	router := NewRouter("/api")
 	router.Register("users", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	for _, tc := range []struct {
@@ -356,7 +356,7 @@ func (m *camelReadOnlyManager) Create(_ context.Context, model interface{}) erro
 
 func (m *camelReadOnlyManager) Get(_ context.Context, id int64) (interface{}, error) {
 	if m.item == nil || m.item.ID != id {
-		return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+		return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 	}
 	copy := *m.item
 	return &copy, nil
@@ -378,7 +378,7 @@ func TestBaseViewSet_ReadOnlyJSONAliasIgnoredOnCreateUpdateAndPatch(t *testing.T
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/items/", bytes.NewBufferString(`{"title":"created","createdAt":"attacker"}`))

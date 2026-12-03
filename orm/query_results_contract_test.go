@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 )
 
 func TestManagerGetMissingRecordReturnsTypedNotFound(t *testing.T) {
@@ -15,7 +15,7 @@ func TestManagerGetMissingRecordReturnsTypedNotFound(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := manager.Get(context.Background(), 987654)
-	if got != nil || !forgeerrors.IsNotFound(err) {
+	if got != nil || !gosazerrors.IsNotFound(err) {
 		t.Fatalf("got=%v err=%v", got, err)
 	}
 }

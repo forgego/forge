@@ -23,7 +23,7 @@ func TestSettingsWarnings_DeprecatedServerStores(t *testing.T) {
 }
 
 func TestSettingsWarnings_DeprecatedServerStoresFromEnv(t *testing.T) {
-	t.Setenv("FORGE_SERVER_STORES", "database")
+	t.Setenv("GOSAZ_SERVER_STORES", "database")
 	cfg := NewConfig()
 	warnings := cfg.SettingsWarnings()
 	found := false

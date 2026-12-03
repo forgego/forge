@@ -6,7 +6,7 @@ import (
 
 	apierrors "github.com/forgego/forge/api/errors"
 	"github.com/forgego/forge/api/exceptions"
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"github.com/forgego/forge/internal/dberrors"
 	"github.com/forgego/forge/internal/deleteerrors"
 	"github.com/forgego/forge/validate"
@@ -83,7 +83,7 @@ func persistenceException(err error) error {
 		return unsupportedMedia
 	}
 
-	var invalidInput *forgeerrors.InvalidInputError
+	var invalidInput *gosazerrors.InvalidInputError
 	if errors.As(err, &invalidInput) {
 		field := invalidInput.Field
 		if field == "" {
@@ -91,7 +91,7 @@ func persistenceException(err error) error {
 		}
 		return exceptions.NewValidationError(map[string][]string{field: {invalidInput.Message}})
 	}
-	var notFoundErr *forgeerrors.NotFoundError
+	var notFoundErr *gosazerrors.NotFoundError
 	if errors.As(err, &notFoundErr) {
 		return exceptions.NewNotFound("Not found")
 	}

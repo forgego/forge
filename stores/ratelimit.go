@@ -95,7 +95,7 @@ func withTimeout(ctx context.Context, d time.Duration) (context.Context, context
 func (l *RateLimiter) Allow(key string) (bool, time.Duration) {
 	allowed, retryAfter, err := l.AllowContext(context.Background(), key)
 	if err != nil {
-		log.Printf("forge/stores: rate limiter %s: %v", l.name, err)
+		log.Printf("gosaz/stores: rate limiter %s: %v", l.name, err)
 		return true, 0
 	}
 	return allowed, retryAfter

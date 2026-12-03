@@ -81,9 +81,6 @@ func (r *Runner) ledgerFor(ctx context.Context, q DBTX) (ledger, string, error) 
 	if len(l.table) > maxIdentLen {
 		return l, "", fmt.Errorf("migration ledger table %q exceeds PostgreSQL's %d-byte identifier limit", l.table, maxIdentLen)
 	}
-	if len(r.cfg.LegacyTable) > maxIdentLen {
-		return l, "", fmt.Errorf("legacy migration ledger table %q exceeds PostgreSQL's %d-byte identifier limit", r.cfg.LegacyTable, maxIdentLen)
-	}
 	return l, database, nil
 }
 
@@ -112,56 +109,10 @@ func (r *Runner) withWriter(ctx context.Context, fn func(*writerSession) error) 
 		return err
 	}
 	session := &writerSession{conn: conn, ledger: l}
-	run := func() error {
-		if err := r.adoptLegacyLedger(ctx, session); err != nil {
-			return err
-		}
-		return fn(session)
-	}
 	if l.driver == DriverSQLite {
-		return withSQLiteBusyTimeout(ctx, conn, run)
+		return withSQLiteBusyTimeout(ctx, conn, func() error { return fn(session) })
 	}
-	return r.withAdvisoryLock(ctx, session, database, run)
-}
-
-func (r *Runner) adoptLegacyLedger(ctx context.Context, s *writerSession) error {
-	if r.cfg.LegacyTable == "" {
-		return nil
-	}
-	return r.transaction(ctx, s.conn, func(q DBTX) error {
-		currentKind, err := s.ledger.tableKind(ctx, q, s.ledger.table)
-		if err != nil {
-			return err
-		}
-		legacy := s.ledger
-		legacy.table = r.cfg.LegacyTable
-		legacyKind, err := legacy.tableKind(ctx, q, legacy.table)
-		if err != nil {
-			return err
-		}
-		if currentKind != "" {
-			if legacyKind != "" {
-				return fmt.Errorf("both %s and %s exist; keep the one in use and drop the other", s.ledger.table, legacy.table)
-			}
-			return nil
-		}
-		if legacyKind == "" {
-			return nil
-		}
-		if _, err := q.ExecContext(ctx, "ALTER TABLE "+legacy.qualified()+" RENAME TO "+quoteIdent(s.ledger.table)); err != nil {
-			return fmt.Errorf("adopt legacy migration ledger %q: %w", legacy.table, err)
-		}
-		metaKind, err := legacy.tableKind(ctx, q, legacy.metaTable())
-		if err != nil {
-			return err
-		}
-		if metaKind != "" {
-			if _, err := q.ExecContext(ctx, "ALTER TABLE "+legacy.qualifiedMeta()+" RENAME TO "+quoteIdent(s.ledger.metaTable())); err != nil {
-				return fmt.Errorf("adopt legacy migration ledger metadata %q: %w", legacy.metaTable(), err)
-			}
-		}
-		return nil
-	})
+	return r.withAdvisoryLock(ctx, session, database, func() error { return fn(session) })
 }
 
 func checkPostgresWritable(ctx context.Context, conn *sql.Conn) error {
@@ -181,13 +132,8 @@ func checkPostgresWritable(ctx context.Context, conn *sql.Conn) error {
 
 func (r *Runner) withAdvisoryLock(ctx context.Context, s *writerSession, database string, fn func() error) (err error) {
 	hash := fnv.New64a()
-	lockTable := s.ledger.table
-	if r.cfg.LegacyTable != "" {
-		// Lock the legacy name so old and new binaries exclude each other during adoption.
-		lockTable = r.cfg.LegacyTable
-	}
 	// hash.Hash.Write is documented to never return an error.
-	_, _ = hash.Write([]byte(database + ":" + s.ledger.schema + ":" + lockTable))
+	_, _ = hash.Write([]byte(database + ":" + s.ledger.schema + ":" + s.ledger.table))
 	key := int64(hash.Sum64())
 	if err := r.acquireAdvisoryLock(ctx, s.conn, key); err != nil {
 		// Acquisition may have reached the server before the client saw an error.

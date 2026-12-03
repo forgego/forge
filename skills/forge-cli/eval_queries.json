@@ -1,22 +1,22 @@
 [
   {
-    "query": "How do I scaffold a new Forge project and run codegen and migrations?",
+    "query": "How do I scaffold a new Gosaz project and run codegen and migrations?",
     "expected_trigger": true
   },
   {
-    "query": "What flags does forge generate take when generating REST API files?",
+    "query": "What flags does saz generate take when generating REST API files?",
     "expected_trigger": true
   },
   {
-    "query": "How do I add a new app and model using the forge CLI?",
+    "query": "How do I add a new app and model using the saz CLI?",
     "expected_trigger": true
   },
   {
-    "query": "Why did forge makemigrations fail without a name argument?",
+    "query": "Why did saz makemigrations fail without a name argument?",
     "expected_trigger": true
   },
   {
-    "query": "How do I run the Forge framework unit and integration tests inside the forge repo?",
+    "query": "How do I run the Gosaz framework unit and integration tests inside the gosaz repo?",
     "expected_trigger": false
   },
   {

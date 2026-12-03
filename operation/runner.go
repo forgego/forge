@@ -7,7 +7,7 @@ import (
 
 	"github.com/forgego/forge/audit"
 	"github.com/forgego/forge/db"
-	forgelog "github.com/forgego/forge/log"
+	gosazlog "github.com/forgego/forge/log"
 	"go.uber.org/zap"
 )
 
@@ -54,7 +54,7 @@ type Runner struct {
 	sink     audit.Sink
 	resolver ActorResolver
 	policy   audit.Policy
-	logger   *forgelog.Logger
+	logger   *gosazlog.Logger
 }
 
 // Option configures a Runner.
@@ -71,7 +71,7 @@ func WithAuditPolicy(policy audit.Policy) Option {
 }
 
 // WithLogger configures logging for post-commit effect failures.
-func WithLogger(logger *forgelog.Logger) Option {
+func WithLogger(logger *gosazlog.Logger) Option {
 	return func(r *Runner) { r.logger = logger }
 }
 
@@ -88,7 +88,7 @@ func NewRunner(database *db.DB, sink audit.Sink, options ...Option) *Runner {
 		sink:     sink,
 		resolver: contextActorResolver{},
 		policy:   audit.FailClosed,
-		logger:   forgelog.QuickLogger(),
+		logger:   gosazlog.QuickLogger(),
 	}
 	if database != nil {
 		runner.beginner = databaseBeginner{database: database}
@@ -196,7 +196,7 @@ func Run[In, Out any](ctx context.Context, runner *Runner, op Operation[In, Out]
 		if effectErr := effect(ctx); effectErr != nil {
 			logger := runner.logger
 			if logger == nil {
-				logger = forgelog.QuickLogger()
+				logger = gosazlog.QuickLogger()
 			}
 			logger.Error("post-commit operation effect failed", zap.String("operation", op.Name), zap.String("correlation_id", op.Audit.CorrelationID), zap.Error(effectErr))
 		}

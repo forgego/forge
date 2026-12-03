@@ -1,8 +1,8 @@
 package cli
 
 // Application code the release-gate journey writes into a project scaffolded
-// by `forge new`, as a developer would. Everything else in the project comes
-// from `forge new`, `forge add app` and `forge generate`, unedited.
+// by `saz new`, as a developer would. Everything else in the project comes
+// from `saz new`, `saz add app` and `saz generate`, unedited.
 
 // trackerModels declares the models; the journey later replaces
 // trackerExtraTaskField with a new field to exercise a schema change.

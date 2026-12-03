@@ -30,13 +30,13 @@ services:
     ports:
       - "8020:8020"
     environment:
-      - FORGE_DATABASE_DRIVER=postgres
-      - FORGE_DATABASE_HOST=postgres
-      - FORGE_DATABASE_PORT=5432
-      - FORGE_DATABASE_USER=postgres
-      - FORGE_DATABASE_PASSWORD=postgres
-      - FORGE_DATABASE_NAME=ecommerce_db
-      - FORGE_DATABASE_SSLMODE=disable
+      - GOSAZ_DATABASE_DRIVER=postgres
+      - GOSAZ_DATABASE_HOST=postgres
+      - GOSAZ_DATABASE_PORT=5432
+      - GOSAZ_DATABASE_USER=postgres
+      - GOSAZ_DATABASE_PASSWORD=postgres
+      - GOSAZ_DATABASE_NAME=ecommerce_db
+      - GOSAZ_DATABASE_SSLMODE=disable
     depends_on:
       postgres:
         condition: service_healthy

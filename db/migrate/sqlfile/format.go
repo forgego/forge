@@ -79,16 +79,16 @@ func (p *sectionParser) parse(content string) error {
 			return nil
 		case t.kind == lineComment && scan.topLevel():
 			trimmed := strings.TrimSpace(content[t.start+2 : t.end])
-			if !isForgeDirectiveComment(trimmed) {
+			if !isGosazDirectiveComment(trimmed) {
 				continue
 			}
 			lineStart := strings.LastIndexAny(content[:t.start], "\r\n") + 1
 			if strings.TrimSpace(content[lineStart:t.start]) != "" {
 				continue
 			}
-			directive, ok := strings.CutPrefix(trimmed, "forge:")
+			directive, ok := strings.CutPrefix(trimmed, "gosaz:")
 			if !ok {
-				return sqlError(content, t.start, "malformed forge directive (expected -- forge:<name>)")
+				return sqlError(content, t.start, "malformed gosaz directive (expected -- gosaz:<name>)")
 			}
 			hadDown := p.file.HasDown
 			if err := p.applyDirective(directive); err != nil {
@@ -107,56 +107,56 @@ func (p *sectionParser) parse(content string) error {
 	}
 }
 
-func isForgeDirectiveComment(trimmed string) bool {
-	if len(trimmed) < len("forge") || !strings.EqualFold(trimmed[:len("forge")], "forge") {
+func isGosazDirectiveComment(trimmed string) bool {
+	if len(trimmed) < len("gosaz") || !strings.EqualFold(trimmed[:len("gosaz")], "gosaz") {
 		return false
 	}
-	if len(trimmed) == len("forge") {
+	if len(trimmed) == len("gosaz") {
 		return true
 	}
-	next := trimmed[len("forge")]
+	next := trimmed[len("gosaz")]
 	return next == ':' || unicode.IsSpace(rune(next))
 }
 
 func (p *sectionParser) applyDirective(directive string) error {
 	fields := strings.Fields(directive)
 	if len(fields) == 0 {
-		return errors.New("missing forge directive name")
+		return errors.New("missing gosaz directive name")
 	}
 	switch fields[0] {
 	case "txmode":
 		if p.sawTxMode {
-			return errors.New("duplicate forge:txmode directive")
+			return errors.New("duplicate gosaz:txmode directive")
 		}
 		if p.sawSQL || p.file.HasDown {
-			return errors.New("forge:txmode must be in the header")
+			return errors.New("gosaz:txmode must be in the header")
 		}
 		if len(fields) != 2 || (TxMode(fields[1]) != TxModeFile && TxMode(fields[1]) != TxModeNone) {
-			return errors.New("forge:txmode requires file or none")
+			return errors.New("gosaz:txmode requires file or none")
 		}
 		p.sawTxMode = true
 		p.file.TxMode = TxMode(fields[1])
 	case "up":
 		if len(fields) != 1 {
-			return errors.New("forge:up does not accept arguments")
+			return errors.New("gosaz:up does not accept arguments")
 		}
 		if p.sawUp {
-			return errors.New("duplicate forge:up directive")
+			return errors.New("duplicate gosaz:up directive")
 		}
 		if p.file.HasDown {
-			return errors.New("forge:up cannot appear after forge:down")
+			return errors.New("gosaz:up cannot appear after gosaz:down")
 		}
 		p.sawUp = true
 	case "down":
 		if len(fields) != 1 {
-			return errors.New("forge:down does not accept arguments")
+			return errors.New("gosaz:down does not accept arguments")
 		}
 		if p.file.HasDown {
-			return errors.New("duplicate forge:down directive")
+			return errors.New("duplicate gosaz:down directive")
 		}
 		p.file.HasDown = true
 	default:
-		return fmt.Errorf("unknown forge directive %q", fields[0])
+		return fmt.Errorf("unknown gosaz directive %q", fields[0])
 	}
 	return nil
 }
@@ -277,11 +277,11 @@ func UpChecksum(txMode TxMode, upSQL string) string {
 func RenderFile(upSQL, downSQL string, txMode TxMode) string {
 	var out strings.Builder
 	if txMode == TxModeNone {
-		out.WriteString("-- forge:txmode none\n\n")
+		out.WriteString("-- gosaz:txmode none\n\n")
 	}
 	out.WriteString(upSQL)
 	if strings.TrimSpace(downSQL) != "" {
-		out.WriteString("\n\n-- forge:down\n")
+		out.WriteString("\n\n-- gosaz:down\n")
 		out.WriteString(downSQL)
 		out.WriteByte('\n')
 	}

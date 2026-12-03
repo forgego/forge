@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	forgedb "github.com/forgego/forge/db"
+	gosazdb "github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/dialect"
 )
 
@@ -162,7 +162,7 @@ func NewDatabaseStore(database interface{}, table string) (*DatabaseStore, error
 	switch value := database.(type) {
 	case *sql.DB:
 		conn = value
-	case *forgedb.DB:
+	case *gosazdb.DB:
 		if value != nil {
 			conn = value.DB
 			d = value.Dialect()

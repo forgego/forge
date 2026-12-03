@@ -171,7 +171,7 @@ func NewServer(cfg *config.Config, settings *config.Settings, logger *log.Logger
 	return server, nil
 }
 
-// SessionManager returns the session manager behind the forge_session
+// SessionManager returns the session manager behind the gosaz_session
 // cookie, or nil when security.session_secret is empty. Handlers read and
 // write session values through it.
 func (s *Server) SessionManager() *SessionManager {
@@ -284,7 +284,7 @@ func (s *Server) warn(message string) {
 	if s.logger != nil {
 		s.logger.Warn(message)
 	} else {
-		stdlog.Printf("forge/server: WARNING: %s", message)
+		stdlog.Printf("gosaz/server: WARNING: %s", message)
 	}
 }
 

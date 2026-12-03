@@ -53,7 +53,7 @@ func TestSecurityDefaults(t *testing.T) {
 		require.Equal(t, http.StatusOK, login.Code)
 		cookies := login.Result().Cookies()
 		require.Equal(t, 1, len(cookies), "expected only a session cookie")
-		require.Equal(t, "forge_session", cookies[0].Name)
+		require.Equal(t, "gosaz_session", cookies[0].Name)
 
 		for _, tc := range []struct {
 			name, method, path, fetchSite, origin string
@@ -116,7 +116,7 @@ func TestSecurityDefaults(t *testing.T) {
 
 			var sessionCookie *http.Cookie
 			for _, c := range rec.Result().Cookies() {
-				if c.Name == "forge_session" {
+				if c.Name == "gosaz_session" {
 					sessionCookie = c
 					break
 				}
@@ -153,7 +153,7 @@ func TestSecurityDefaults(t *testing.T) {
 
 			var sessionCookie *http.Cookie
 			for _, c := range rec.Result().Cookies() {
-				if c.Name == "forge_session" {
+				if c.Name == "gosaz_session" {
 					sessionCookie = c
 					break
 				}
@@ -188,7 +188,7 @@ func TestSecurityDefaults(t *testing.T) {
 
 			var sessionCookie *http.Cookie
 			for _, c := range rec.Result().Cookies() {
-				if c.Name == "forge_session" {
+				if c.Name == "gosaz_session" {
 					sessionCookie = c
 					break
 				}

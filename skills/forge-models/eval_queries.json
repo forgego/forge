@@ -1,6 +1,6 @@
 [
   {
-    "query": "How do I define a Forge model with StringField, DecimalField, and ForeignKeyField?",
+    "query": "How do I define a Gosaz model with StringField, DecimalField, and ForeignKeyField?",
     "expected_trigger": true
   },
   {

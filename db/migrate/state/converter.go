@@ -23,8 +23,7 @@ func (s *SchemaState) ToModelDefinitions() []*generator.ModelDefinition {
 	var defs []*generator.ModelDefinition
 	for _, tableName := range sortedKeys(s.Tables) {
 		tableState := s.Tables[tableName]
-		if tableState.Name == runner.DefaultTable || tableState.Name == runner.DefaultTable+"_meta" ||
-			tableState.Name == runner.LegacyDefaultTable || tableState.Name == runner.LegacyDefaultTable+"_meta" {
+		if tableState.Name == runner.DefaultTable || tableState.Name == runner.DefaultTable+"_meta" {
 			continue
 		}
 		def := &generator.ModelDefinition{

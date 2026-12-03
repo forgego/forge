@@ -14,7 +14,7 @@ import (
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -69,7 +69,7 @@ func newVerTestSerializer() Serializer {
 	return &verTestSerializer{BaseSerializer: NewBaseSerializer(make(map[string]interface{}))}
 }
 
-func setupVersionedViewSet(t *testing.T, scheme versioning.Version, prefix string) (*forgehttp.Router, *string) {
+func setupVersionedViewSet(t *testing.T, scheme versioning.Version, prefix string) (*gosazhttp.Router, *string) {
 	t.Helper()
 	database, err := db.NewDBWithDriver("sqlite3", filepath.Join(t.TempDir(), "ver.sqlite"), db.WithMaxOpenConns(1))
 	require.NoError(t, err)
@@ -95,7 +95,7 @@ func setupVersionedViewSet(t *testing.T, scheme versioning.Version, prefix strin
 	}
 	router := NewRouter(prefix)
 	router.Register("items", cfg)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return handler, &captured
 }
@@ -169,7 +169,7 @@ func (versionedFieldItem) Fields() []schema.Field {
 	}
 }
 
-func setupVersionFieldViewSet(t *testing.T, scheme versioning.Version) (*forgehttp.Router, *string) {
+func setupVersionFieldViewSet(t *testing.T, scheme versioning.Version) (*gosazhttp.Router, *string) {
 	t.Helper()
 	database, err := db.NewDBWithDriver("sqlite3", filepath.Join(t.TempDir(), "ver_field.sqlite"), db.WithMaxOpenConns(1))
 	require.NoError(t, err)
@@ -198,7 +198,7 @@ func setupVersionFieldViewSet(t *testing.T, scheme versioning.Version) (*forgeht
 	}
 	router := NewRouter("/api")
 	router.Register("items", cfg)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return handler, &captured
 }

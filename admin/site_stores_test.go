@@ -111,8 +111,8 @@ func adminCall(t *testing.T, base, method, path, token string, body any) (int, m
 }
 
 func TestSite_DatabaseStoresSharedBetweenInstances(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 	for _, backend := range storestest.Backends() {
 		t.Run(backend.Name, func(t *testing.T) {
 			first, dsn := backend.OpenMigrated(t)
@@ -173,8 +173,8 @@ func TestSite_UseDatabaseStoresRequiresMigratedDatabase(t *testing.T) {
 }
 
 func TestSite_ConfiguredCredentialPrincipalUsesLoginIdentitySource(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "configured-admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "configured-admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 
 	for _, tc := range []struct {
 		name  string
@@ -241,8 +241,8 @@ func TestSite_SharedHistoryKeepsExplicitHistoryManagers(t *testing.T) {
 }
 
 func TestSite_SetDBAppliesDatabaseStoresAutomatically(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 
 	db := storestest.OpenMemory(t)
 	createNotesTable(t, db)
@@ -326,6 +326,6 @@ func TestSite_HandlerLogsStoresErrorOnce(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, rec2.Code)
 
 	logged := buf.String()
-	assert.Contains(t, logged, "forge/admin: stores unavailable:")
-	assert.Equal(t, 1, strings.Count(logged, "forge/admin: stores unavailable:"))
+	assert.Contains(t, logged, "gosaz/admin: stores unavailable:")
+	assert.Equal(t, 1, strings.Count(logged, "gosaz/admin: stores unavailable:"))
 }

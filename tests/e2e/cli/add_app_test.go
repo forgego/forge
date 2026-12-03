@@ -14,13 +14,13 @@ import (
 )
 
 // TestCLIAddAppExampleCompiles follows the quickstart: the example model that
-// `forge add app --example` writes, and the code `forge generate` writes for
+// `saz add app --example` writes, and the code `saz generate` writes for
 // it, must compile against the framework.
 func TestCLIAddAppExampleCompiles(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 
-	workdir, cleanup := testhelpers.TempWorkdir(t, "forge-e2e-add-app-")
+	workdir, cleanup := testhelpers.TempWorkdir(t, "gosaz-e2e-add-app-")
 	defer cleanup()
 
 	projectDir := filepath.Join(workdir, "myapp")
@@ -31,16 +31,16 @@ func TestCLIAddAppExampleCompiles(t *testing.T) {
 		"--database", "sqlite",
 		"--docker=false",
 	}, 30*time.Second)
-	require.NoError(t, err, "forge new output: %s", stdout)
+	require.NoError(t, err, "saz new output: %s", stdout)
 	require.NoError(t, patchGeneratedProject(projectDir))
 
 	stdout, _, err = testhelpers.RunCLI(ctx, projectDir, nil, []string{"add", "app", "blog", "--example"}, 30*time.Second)
-	require.NoError(t, err, "forge add app output: %s", stdout)
+	require.NoError(t, err, "saz add app output: %s", stdout)
 
 	stdout, _, err = testhelpers.RunCLI(ctx, projectDir, nil, []string{
 		"generate",
 	}, 60*time.Second)
-	require.NoError(t, err, "forge generate output: %s", stdout)
+	require.NoError(t, err, "saz generate output: %s", stdout)
 
 	// The model the ORM and the admin work with must carry the generated
 	// columns, not only the schema methods.

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 // FilterSet provides filtering functionality for API viewsets
@@ -43,7 +43,7 @@ func (fs *FilterSet) ApplyFilters(r *http.Request) map[string]interface{} {
 
 // GetOrdering extracts ordering parameters from request
 func GetOrdering(r *http.Request, defaultOrdering []string) []string {
-	orderingParam := forgehttp.GetQueryString(r, "ordering", "")
+	orderingParam := gosazhttp.GetQueryString(r, "ordering", "")
 	if orderingParam == "" {
 		return defaultOrdering
 	}
@@ -63,22 +63,22 @@ func GetOrdering(r *http.Request, defaultOrdering []string) []string {
 
 // GetSearchQuery extracts search query from request
 func GetSearchQuery(r *http.Request) string {
-	return forgehttp.GetQueryString(r, "search", "")
+	return gosazhttp.GetQueryString(r, "search", "")
 }
 
 // GetFilterValue gets a filter value from request
 func GetFilterValue(r *http.Request, key, defaultValue string) string {
-	return forgehttp.GetQueryString(r, key, defaultValue)
+	return gosazhttp.GetQueryString(r, key, defaultValue)
 }
 
 // GetFilterInt gets a filter integer value from request
 func GetFilterInt(r *http.Request, key string, defaultValue int) int {
-	return forgehttp.GetQueryInt(r, key, defaultValue)
+	return gosazhttp.GetQueryInt(r, key, defaultValue)
 }
 
 // GetFilterBool gets a filter boolean value from request
 func GetFilterBool(r *http.Request, key string, defaultValue bool) bool {
-	return forgehttp.GetQueryBool(r, key, defaultValue)
+	return gosazhttp.GetQueryBool(r, key, defaultValue)
 }
 
 // CommonFilterFuncs provides common filter functions

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -50,7 +50,7 @@ func TestQuerySet_SetOperationsNotImplemented(t *testing.T) {
 
 			_, err = tt.operation(qs, other).All(ctx)
 			require.Error(t, err)
-			assert.True(t, forgeerrors.IsNotImplemented(err), "expected NotImplementedError, got %v", err)
+			assert.True(t, gosazerrors.IsNotImplemented(err), "expected NotImplementedError, got %v", err)
 		})
 	}
 }
@@ -78,7 +78,7 @@ func TestQuerySet_AggregateNotImplemented(t *testing.T) {
 
 			_, err = qs.Aggregate(tt.aggregate).All(ctx)
 			require.Error(t, err)
-			assert.True(t, forgeerrors.IsNotImplemented(err), "expected NotImplementedError, got %v", err)
+			assert.True(t, gosazerrors.IsNotImplemented(err), "expected NotImplementedError, got %v", err)
 		})
 	}
 }

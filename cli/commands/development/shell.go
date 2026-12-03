@@ -34,7 +34,7 @@ func (c *ShellCommand) Definition() *cobra.Command {
 // Execute runs the command logic
 func (c *ShellCommand) Execute(ctx *core.Context, args []string) error {
 	shell := NewInteractiveShell(ctx)
-	fmt.Fprintln(shell.out, "forge Interactive Shell")
+	fmt.Fprintln(shell.out, "Gosaz Interactive Shell")
 	fmt.Fprintln(shell.out, "Type 'help' for available commands, 'exit' or 'quit' to exit")
 	fmt.Fprintln(shell.out)
 	runCtx := context.Background()
@@ -95,7 +95,7 @@ func (s *InteractiveShell) Run(ctx context.Context) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		fmt.Fprint(s.out, "forge> ")
+		fmt.Fprint(s.out, "saz> ")
 
 		if !scanner.Scan() {
 			break
@@ -209,7 +209,7 @@ func (s *InteractiveShell) cmdDBInfo(args []string) error {
 	}
 
 	driver := cfg.GetDriver()
-	name := cfg.GetString("database.name", "forge")
+	name := cfg.GetString("database.name", "gosaz")
 	fmt.Fprintln(s.out, "Database configuration:")
 	fmt.Fprintf(s.out, "  Driver: %s\n", driver)
 	switch driver {

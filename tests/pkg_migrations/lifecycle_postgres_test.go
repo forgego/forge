@@ -157,11 +157,11 @@ INSERT INTO orders (customer_id, total) VALUES (999999, 1);
 `
 )
 
-// forgeRun runs a forge migration CLI command in-process. It wires the
-// command the way core.Registry.BuildRootCommand does for cmd/forge: a fresh
-// config (read from FORGE_DATABASE_* here) and the command's Execute method.
-// args are what follows `forge`, for example "migrate", "up", "--path", dir.
-func forgeRun(t *testing.T, args ...string) (string, error) {
+// sazRun runs a gosaz migration CLI command in-process. It wires the
+// command the way core.Registry.BuildRootCommand does for cmd/saz: a fresh
+// config (read from GOSAZ_DATABASE_* here) and the command's Execute method.
+// args are what follows `gosaz`, for example "migrate", "up", "--path", dir.
+func sazRun(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 	commands := map[string]core.Command{
 		"makemigrations": migrationcmds.NewMakeMigrationsCommand(),
@@ -290,7 +290,7 @@ func seededRows(t *testing.T, conn *sql.DB) []string {
 // TestPostgresSchemaLifecycle drives models through makemigrations, migrate up,
 // schema evolution with seeded data, a no-op regeneration, a failed migration
 // in both transaction modes, explicit recovery, and checksum tamper detection
-// through the forge CLI commands.
+// through the saz CLI commands.
 func TestPostgresSchemaLifecycle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
@@ -310,7 +310,7 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 		"DRIVER": "postgres", "HOST": u.Hostname(), "PORT": u.Port(), "USER": u.User.Username(),
 		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": u.Query().Get("sslmode"),
 	} {
-		t.Setenv("FORGE_DATABASE_"+key, value)
+		t.Setenv("GOSAZ_DATABASE_"+key, value)
 	}
 
 	work := t.TempDir()
@@ -322,12 +322,12 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(modelsDir, "models.go"), []byte(source), 0o644))
 	}
 	makemigrations := func(name string) string {
-		out, err := forgeRun(t, "makemigrations", name, "--auto", "--models", modelsDir, "--path", migrationsDir)
+		out, err := sazRun(t, "makemigrations", name, "--auto", "--models", modelsDir, "--path", migrationsDir)
 		require.NoError(t, err, out)
 		return out
 	}
 	migrateUp := func() (string, error) {
-		return forgeRun(t, "migrate", "up", "--path", migrationsDir)
+		return sazRun(t, "migrate", "up", "--path", migrationsDir)
 	}
 
 	// 1. Initial schema and representative rows.
@@ -394,7 +394,7 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 	require.Equal(t, before, listMigrationFiles(t, migrationsDir), "regenerating unchanged models must not write a migration")
 	require.Equal(t, migrationState{version: 2}, readMigrationState(t, conn))
 	assertChecksumsMatchFiles(t, conn, migrationsDir, 1, 2)
-	out, err = forgeRun(t, "migrate", "recover", "--verify", "--path", migrationsDir)
+	out, err = sazRun(t, "migrate", "recover", "--verify", "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, "Verified 2 applied migration up checksum(s).")
 
@@ -427,7 +427,7 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 	require.Equal(t, 2, total)
 	out, err = migrateUp()
 	require.ErrorIs(t, err, runner.ErrDirtyState, out)
-	out, err = forgeRun(t, "migrate", "recover", "--path", migrationsDir)
+	out, err = sazRun(t, "migrate", "recover", "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, "--delete-failed")
 
@@ -436,7 +436,7 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, conn.QueryRow(`SELECT count(*) FROM customers WHERE status = 'vip'`).Scan(&vip))
 	require.Zero(t, vip)
-	out, err = forgeRun(t, "migrate", "recover", "--path", migrationsDir, "--version", "3", "--delete-failed")
+	out, err = sazRun(t, "migrate", "recover", "--path", migrationsDir, "--version", "3", "--delete-failed")
 	require.NoError(t, err, out)
 	require.Equal(t, migrationState{version: 2}, readMigrationState(t, conn))
 	assertChecksumsMatchFiles(t, conn, migrationsDir, 1, 2)
@@ -457,12 +457,12 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 	original, err := os.ReadFile(initialUp)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(initialUp, append(append([]byte{}, original...), []byte("-- edited after apply\n")...), 0o644))
-	out, err = forgeRun(t, "migrate", "recover", "--verify", "--path", migrationsDir)
+	out, err = sazRun(t, "migrate", "recover", "--verify", "--path", migrationsDir)
 	require.ErrorIs(t, err, runner.ErrChecksumMismatch, out)
 	out, err = migrateUp()
 	require.ErrorIs(t, err, runner.ErrChecksumMismatch, out)
 	require.NoError(t, os.WriteFile(initialUp, original, 0o644))
-	out, err = forgeRun(t, "migrate", "recover", "--verify", "--path", migrationsDir)
+	out, err = sazRun(t, "migrate", "recover", "--verify", "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, "Verified 3 applied migration up checksum(s).")
 	require.Equal(t, seeded[:3], seededRows(t, conn)[:3], "customer rows survive the whole lifecycle")

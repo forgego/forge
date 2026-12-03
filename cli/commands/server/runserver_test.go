@@ -23,12 +23,12 @@ func runWithFakeGo(t *testing.T, flags []string) string {
 		t.Fatal(err)
 	}
 	logPath := filepath.Join(root, "invocation.txt")
-	script := "#!/bin/sh\nprintf '%s|%s' \"$*\" \"$FORGE_SERVER_PORT\" > \"$FORGE_TEST_INVOCATION\"\n"
+	script := "#!/bin/sh\nprintf '%s|%s' \"$*\" \"$GOSAZ_SERVER_PORT\" > \"$GOSAZ_TEST_INVOCATION\"\n"
 	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("FORGE_TEST_INVOCATION", logPath)
+	t.Setenv("GOSAZ_TEST_INVOCATION", logPath)
 	old, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +59,7 @@ func TestRunServerStartsDevelopmentServer(t *testing.T) {
 }
 
 func TestRunServerPortOverridesConfiguredPort(t *testing.T) {
-	t.Setenv("FORGE_SERVER_PORT", "8000")
+	t.Setenv("GOSAZ_SERVER_PORT", "8000")
 	if got := runWithFakeGo(t, []string{"--port", "9123"}); got != "run cmd/server/main.go|9123" {
 		t.Fatalf("invocation: %q", got)
 	}

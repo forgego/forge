@@ -359,8 +359,8 @@ func TestExtension_CustomPrefixAssetServing(t *testing.T) {
 }
 
 func TestExtension_MetadataDiscovery(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "staff-admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "staff-admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 
 	database := storestest.OpenMemory(t)
 

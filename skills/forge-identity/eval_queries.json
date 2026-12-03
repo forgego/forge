@@ -1,6 +1,6 @@
 [
   {
-    "query": "How do I set up identity.SetupIdentitySystem and hash passwords in Forge?",
+    "query": "How do I set up identity.SetupIdentitySystem and hash passwords in Gosaz?",
     "expected_trigger": true
   },
   {
@@ -8,7 +8,7 @@
     "expected_trigger": true
   },
   {
-    "query": "Does Forge identity support OAuth or custom user models?",
+    "query": "Does Gosaz identity support OAuth or custom user models?",
     "expected_trigger": true
   },
   {
@@ -16,7 +16,7 @@
     "expected_trigger": false
   },
   {
-    "query": "How do I run forge makemigrations --auto?",
+    "query": "How do I run saz makemigrations --auto?",
     "expected_trigger": false
   }
 ]

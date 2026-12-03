@@ -97,7 +97,7 @@ func TestSQLiteHandWrittenRebuildIsReadBack(t *testing.T) {
 	applyMigrations(t, core.DriverSQLite, migrationsDir)
 
 	// Rebuild tables that hold rows, each migration in a transaction as
-	// forge migrate runs it, on a connection that leaves foreign keys off.
+	// saz migrate runs it, on a connection that leaves foreign keys off.
 	ctx := context.Background()
 	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "rebuild.db"))
 	if err != nil {

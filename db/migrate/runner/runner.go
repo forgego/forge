@@ -40,28 +40,7 @@ func (r *Runner) readStatus(ctx context.Context, catalog []Migration) (result St
 	if err != nil {
 		return result, err
 	}
-	l, err = r.readLedger(ctx, conn, l)
-	if err != nil {
-		return result, err
-	}
 	return readStatus(ctx, conn, l, catalog)
-}
-
-func (r *Runner) readLedger(ctx context.Context, q DBTX, current ledger) (ledger, error) {
-	if r.cfg.LegacyTable == "" {
-		return current, nil
-	}
-	kind, err := current.tableKind(ctx, q, current.table)
-	if err != nil || kind != "" {
-		return current, err
-	}
-	legacy := current
-	legacy.table = r.cfg.LegacyTable
-	kind, err = legacy.tableKind(ctx, q, legacy.table)
-	if err != nil || kind == "" {
-		return current, err
-	}
-	return legacy, nil
 }
 
 func readStatus(ctx context.Context, q DBTX, l ledger, catalog []Migration) (StatusResult, error) {
@@ -503,7 +482,7 @@ func (h *sqliteSavepointBatchHandle) QueryRowContext(ctx context.Context, query 
 }
 
 func (h *sqliteSavepointBatchHandle) InTx(ctx context.Context, fn func(DBTX) error) error {
-	sp := fmt.Sprintf("forge_batch_%d", h.seq.Add(1))
+	sp := fmt.Sprintf("gosaz_batch_%d", h.seq.Add(1))
 	if _, err := h.q.ExecContext(ctx, "SAVEPOINT "+sp); err != nil {
 		return err
 	}
@@ -549,7 +528,7 @@ func (r *Runner) buildStep(m Migration, direction string) (migrationStep, error)
 	}
 	isGoBatch := step.batchCallback != nil
 	if m.TxMode == sqlfile.TxModeNone && r.cfg.Driver == DriverSQLite && !isGoBatch {
-		return step, errors.New("SQLite does not support -- forge:txmode none")
+		return step, errors.New("SQLite does not support -- gosaz:txmode none")
 	}
 	if step.callback != nil || step.batchCallback != nil {
 		return step, nil
@@ -563,13 +542,13 @@ func (r *Runner) buildStep(m Migration, direction string) (migrationStep, error)
 	}
 	if _, found := sqlfile.ContainsTxControl(statements); found {
 		if m.TxMode == sqlfile.TxModeFile {
-			return step, errors.New("explicit transaction control is incompatible with file mode. Remove it and use -- forge:txmode none for statements that must run outside a transaction")
+			return step, errors.New("explicit transaction control is incompatible with file mode. Remove it and use -- gosaz:txmode none for statements that must run outside a transaction")
 		}
 		return step, errors.New("explicit transaction control is incompatible with statement-by-statement execution")
 	}
 	if m.TxMode == sqlfile.TxModeFile {
 		if _, found := sqlfile.ContainsNonTxDDL(statements); found {
-			return step, errors.New("SQL requires execution outside a transaction. Use -- forge:txmode none")
+			return step, errors.New("SQL requires execution outside a transaction. Use -- gosaz:txmode none")
 		}
 	}
 	step.sql = statements

@@ -24,7 +24,7 @@ type Config struct {
 
 // NewConfig creates a new configuration instance
 func NewConfig() *Config {
-	// Load local .env secrets (e.g. written by `forge new`) so they are
+	// Load local .env secrets (e.g. written by `saz new`) so they are
 	// visible through the config instead of being replaced by ephemeral
 	// generated values.
 	loadDotEnv()
@@ -41,7 +41,7 @@ func NewConfig() *Config {
 	v.AddConfigPath("../config")
 
 	// Set defaults
-	v.SetDefault("app.name", "forge")
+	v.SetDefault("app.name", "gosaz")
 	v.SetDefault("app.env", "development")
 	v.SetDefault("app.debug", false)
 	v.SetDefault("app.version", "0.1.0")
@@ -54,7 +54,7 @@ func NewConfig() *Config {
 	v.SetDefault("database.port", 5432)
 	v.SetDefault("database.user", "postgres")
 	v.SetDefault("database.password", "")
-	v.SetDefault("database.name", "forge")
+	v.SetDefault("database.name", "gosaz")
 	v.SetDefault("database.sslmode", "disable")
 	// Database connection pool defaults
 	v.SetDefault("database.max_open_conns", 25)
@@ -65,9 +65,9 @@ func NewConfig() *Config {
 	v.SetDefault("security.csrf_trusted_origins", []string{})
 	v.SetDefault("admin.enabled", true)
 	v.SetDefault("admin.path", "/admin")
-	v.SetDefault("admin.title", "forge Admin")
-	v.SetDefault("admin.header_title", "forge")
-	v.SetDefault("admin.site_name", "forge")
+	v.SetDefault("admin.title", "gosaz Admin")
+	v.SetDefault("admin.header_title", "gosaz")
+	v.SetDefault("admin.site_name", "gosaz")
 
 	// Read config file (ignore errors if file doesn't exist)
 	_ = v.ReadInConfig()
@@ -78,7 +78,7 @@ func NewConfig() *Config {
 }
 
 // IsPlaceholderSecret detects unconfigured or insecure placeholder secrets.
-// It is exported so production validation (forge/server) reuses the same
+// It is exported so production validation (gosaz/server) reuses the same
 // definition instead of duplicating it.
 func IsPlaceholderSecret(val string) bool {
 	s := strings.TrimSpace(val)
@@ -167,7 +167,7 @@ func (c *Config) ensureSecrets() {
 		c.generatedSecrets = append(c.generatedSecrets, key)
 		var buf [32]byte
 		if _, err := randRead(buf[:]); err != nil {
-			log.Printf("forge/config: WARNING: could not generate random value for %s: %v", key, err)
+			log.Printf("gosaz/config: WARNING: could not generate random value for %s: %v", key, err)
 			continue
 		}
 		c.Viper.Set(key, hex.EncodeToString(buf[:]))

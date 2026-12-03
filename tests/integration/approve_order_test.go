@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	admincore "github.com/forgego/forge/admin/core"
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	apicore "github.com/forgego/forge/api/core"
 	"github.com/forgego/forge/audit"
 	"github.com/forgego/forge/cli/core"
@@ -224,7 +224,7 @@ func approvalEntryPoint(t *testing.T, name string, runner *operation.Runner) ent
 			return err
 		}}
 	case "rest":
-		handler := forgeapi.OperationAction(runner, operations.ApproveOrder, func(r *http.Request) (operation.Actor, error) {
+		handler := gosazapi.OperationAction(runner, operations.ApproveOrder, func(r *http.Request) (operation.Actor, error) {
 			actor, ok := apicore.PrincipalFromContext(r.Context())
 			if !ok {
 				return nil, nil

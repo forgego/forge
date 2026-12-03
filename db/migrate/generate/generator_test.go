@@ -107,9 +107,9 @@ func (Note) Meta() schema.Meta {
 			foundUpSQL = true
 			content, readErr := os.ReadFile(filepath.Join(migrationsDir, entry.Name()))
 			require.NoError(t, readErr)
-			assert.NotContains(t, string(content), "-- forge:down")
+			assert.NotContains(t, string(content), "-- gosaz:down")
 			assert.Contains(t, string(content), "CREATE TABLE")
-			assert.NotContains(t, string(content), "-- forge:down")
+			assert.NotContains(t, string(content), "-- gosaz:down")
 			assert.Contains(t, string(content), "notes")
 		}
 	}

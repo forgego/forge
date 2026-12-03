@@ -24,7 +24,7 @@ export default defineConfig({
   experimental: {
     renderBuiltUrl(filename, { hostType }) {
       if (hostType === "js") {
-        return { runtime: `window.__forgeAssetUrl(${JSON.stringify(filename)})` };
+        return { runtime: `window.__gosazAssetUrl(${JSON.stringify(filename)})` };
       }
       if (hostType === "css") {
         // Stylesheets are served as-is (only index.html is rewritten), so

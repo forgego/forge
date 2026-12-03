@@ -14,7 +14,7 @@ import (
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/require"
 )
 
@@ -76,7 +76,7 @@ func TestViewSetServesCRUDRoutes(t *testing.T) {
 	viewset := NewBaseViewSet(newSampleProductSerializer, manager, &sampleProduct{})
 	apiRouter := NewRouter("/api/v1")
 	apiRouter.Register("products", viewset)
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(router)
 
 	created := sampleResponse(t, router, http.MethodPost, "/api/v1/products/", `{"name":"Desk","price":40}`)
@@ -112,7 +112,7 @@ func TestCustomPaginationSlicesDatabaseRows(t *testing.T) {
 	for _, name := range []string{"one", "two", "three"} {
 		require.NoError(t, manager.Create(context.Background(), &sampleProduct{Name: name}))
 	}
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	router.Get("/products", func(w http.ResponseWriter, r *http.Request) {
 		page, pageSize, offset := ParsePaginationParams(r, 20)
 		rows, err := manager.QuerySet().OrderBy("id").Offset(offset).Limit(pageSize).All(r.Context())
@@ -162,7 +162,7 @@ func TestPageSizeSettingsCapRequests(t *testing.T) {
 	viewset := NewBaseViewSet(newSampleProductSerializer, manager, &sampleProduct{})
 	apiRouter := NewRouter("/api/v1")
 	apiRouter.Register("products", viewset)
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(router)
 	for _, path := range []string{"/api/v1/products/", "/api/v1/products/?page_size=500"} {
 		rec := sampleResponse(t, router, http.MethodGet, path, "")
@@ -187,37 +187,37 @@ func TestProductActionsReadAndUpdateDatabase(t *testing.T) {
 	apiRouter.Action("products", "featured", ActionConfig{}, func(w http.ResponseWriter, r *http.Request) {
 		featured, err := manager.QuerySet().Filter(orm.F("is_featured").Eq(true)).Limit(6).All(r.Context())
 		if err != nil {
-			_ = forgehttp.SendError(w, http.StatusInternalServerError, "could not load products")
+			_ = gosazhttp.SendError(w, http.StatusInternalServerError, "could not load products")
 			return
 		}
-		_ = forgehttp.SendJSON(w, http.StatusOK, SerializeMany(featured))
+		_ = gosazhttp.SendJSON(w, http.StatusOK, SerializeMany(featured))
 	})
 	apiRouter.Action("products", "apply_discount", ActionConfig{Methods: []string{http.MethodPost}, Detail: true, URLPath: "apply-discount"}, func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(forgehttp.URLParam(r, "id"), 10, 64)
+		id, err := strconv.ParseInt(gosazhttp.URLParam(r, "id"), 10, 64)
 		if err != nil {
-			_ = forgehttp.SendError(w, http.StatusBadRequest, "invalid id")
+			_ = gosazhttp.SendError(w, http.StatusBadRequest, "invalid id")
 			return
 		}
 		var body struct {
 			Percent float64 `json:"percent"`
 		}
-		if err := forgehttp.GetJSON(r, &body); err != nil || body.Percent <= 0 || body.Percent >= 100 {
-			_ = forgehttp.SendError(w, http.StatusBadRequest, "percent must be between 0 and 100")
+		if err := gosazhttp.GetJSON(r, &body); err != nil || body.Percent <= 0 || body.Percent >= 100 {
+			_ = gosazhttp.SendError(w, http.StatusBadRequest, "percent must be between 0 and 100")
 			return
 		}
 		product, err := manager.Get(r.Context(), id)
 		if err != nil {
-			_ = forgehttp.SendError(w, http.StatusNotFound, "not found")
+			_ = gosazhttp.SendError(w, http.StatusNotFound, "not found")
 			return
 		}
 		product.Price = product.Price * (1 - body.Percent/100)
 		if err := manager.Update(r.Context(), product); err != nil {
-			_ = forgehttp.SendError(w, http.StatusInternalServerError, "could not save product")
+			_ = gosazhttp.SendError(w, http.StatusInternalServerError, "could not save product")
 			return
 		}
-		_ = forgehttp.SendJSON(w, http.StatusOK, SerializeModel(product))
+		_ = gosazhttp.SendJSON(w, http.StatusOK, SerializeModel(product))
 	})
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(router)
 	featured := sampleResponse(t, router, http.MethodGet, "/api/v1/products/featured", "")
 	require.Equal(t, http.StatusOK, featured.Code, featured.Body.String())
@@ -250,7 +250,7 @@ func TestScopedViewSetHidesArchivedProducts(t *testing.T) {
 	viewset := NewBaseViewSet(newSampleProductSerializer, activeProducts{manager}, &sampleProduct{})
 	apiRouter := NewRouter("/api/v1")
 	apiRouter.Register("products", viewset)
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(router)
 	list := sampleResponse(t, router, http.MethodGet, "/api/v1/products/", "")
 	require.Equal(t, http.StatusOK, list.Code, list.Body.String())
@@ -291,7 +291,7 @@ func TestSerializerValidatesPriceAndLimitsResponse(t *testing.T) {
 	viewset := NewBaseViewSet(newDocumentedPriceSerializer, manager, &sampleProduct{})
 	apiRouter := NewRouter("/api/v1")
 	apiRouter.Register("products", viewset)
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(router)
 	bad := sampleResponse(t, router, http.MethodPost, "/api/v1/products/", `{"name":"Desk","price":0}`)
 	require.Equal(t, http.StatusBadRequest, bad.Code, bad.Body.String())
@@ -358,7 +358,7 @@ func TestPopulatedRelationSerializesAsNestedObject(t *testing.T) {
 	require.NoError(t, err)
 	manager, err := orm.NewManagerWithDB[sampleOrder]("sample_orders", database)
 	require.NoError(t, err)
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	router.Get("/orders/7", func(w http.ResponseWriter, r *http.Request) {
 		orders, err := manager.QuerySet().SelectRelated("Customer").All(r.Context())
 		if err != nil {
@@ -372,7 +372,7 @@ func TestPopulatedRelationSerializesAsNestedObject(t *testing.T) {
 			return
 		}
 		serializer := &sampleOrderSerializer{BaseSerializer: NewBaseSerializer(nil)}
-		_ = forgehttp.SendJSON(w, http.StatusOK, filterOutputMap(serializer, SerializeModel(orders[0])))
+		_ = gosazhttp.SendJSON(w, http.StatusOK, filterOutputMap(serializer, SerializeModel(orders[0])))
 	})
 	rec := sampleResponse(t, router, http.MethodGet, "/orders/7", "")
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

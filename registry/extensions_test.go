@@ -117,8 +117,8 @@ func TestRegisterExtension_Success(t *testing.T) {
 		},
 		{
 			name:        "extension with dots and underscores",
-			ext:         &baseTestExtension{name: "org.forge.ext_v2", version: "2.1.0"},
-			wantName:    "org.forge.ext_v2",
+			ext:         &baseTestExtension{name: "org.gosaz.ext_v2", version: "2.1.0"},
+			wantName:    "org.gosaz.ext_v2",
 			wantVersion: "2.1.0",
 		},
 	}

@@ -23,7 +23,7 @@ import (
     "github.com/forgego/forge/server"
 )
 
-// ownerPolicy adds the application's create/transfer rule to Forge's object
+// ownerPolicy adds the application's create/transfer rule to Gosaz's object
 // permission. IsOwnerOrReadOnly alone deliberately permits public reads and
 // does not assign an owner on create.
 type ownerPolicy struct{}

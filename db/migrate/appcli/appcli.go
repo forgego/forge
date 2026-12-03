@@ -1,4 +1,4 @@
-// Package appcli embeds Forge's migration ledger CLI into an application binary.
+// Package appcli embeds Gosaz's migration ledger CLI into an application binary.
 package appcli
 
 import (

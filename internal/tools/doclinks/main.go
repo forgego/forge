@@ -1,6 +1,6 @@
 // Command doclinks checks public documentation for relative file links
 // that do not exist. Usage: go run ./internal/tools/doclinks -root ..
-// when run from ./forge.
+// when run from ./gosaz.
 package main
 
 import (

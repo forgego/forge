@@ -19,8 +19,8 @@ import (
 // === BUG 2 TESTS ===
 
 func TestHandleLogin_PasswordWhitespacePreserved(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "p w ")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "p w ")
 
 	router := newTestRouter(core.NewRegistry())
 
@@ -40,8 +40,8 @@ func TestHandleLogin_PasswordWhitespacePreserved(t *testing.T) {
 }
 
 func TestHandleLogin_PasswordTrailingNewlineTrimmedFromEnv(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "p w \r\n")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "p w \r\n")
 
 	router := newTestRouter(core.NewRegistry())
 
@@ -101,8 +101,8 @@ func TestLoginLimiter_Unit(t *testing.T) {
 }
 
 func TestHandleLogin_RateLimiting(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 
 	limiter := newLoginLimiter()
 	mockNow := time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)
@@ -252,8 +252,8 @@ func TestLoginLimiter_OpportunisticCleanup(t *testing.T) {
 }
 
 func TestHandleLogin_RemoteAddrFallback(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 
 	limiter := newLoginLimiter()
 	mockNow := time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)
@@ -287,8 +287,8 @@ func TestHandleLogin_RemoteAddrFallback(t *testing.T) {
 // every other client sharing the proxy. Forwarding headers from an untrusted
 // peer are ignored, so they cannot be used to dodge the lockout.
 func TestHandleLogin_LockoutUsesTrustedProxyClientIP(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 	prev := netutil.TrustedProxies()
 	require.NoError(t, netutil.SetTrustedProxies([]string{"10.0.0.0/8"}))
 	t.Cleanup(func() {

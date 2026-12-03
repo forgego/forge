@@ -1,4 +1,4 @@
 interface:
-  display_name: "Forge CLI"
-  short_description: "Forge CLI commands and workflows."
-  default_prompt: "Help me use Forge CLI commands and workflows."
+  display_name: "Gosaz CLI"
+  short_description: "Gosaz CLI commands and workflows."
+  default_prompt: "Help me use Gosaz CLI commands and workflows."

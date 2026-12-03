@@ -1,5 +1,5 @@
--- Saved filter ASTs for API and admin query building.
-CREATE TABLE forge_saved_filters (
+-- Saved filter ASTs owned by Gosaz for API and admin query building.
+CREATE TABLE gosaz_saved_filters (
     id TEXT PRIMARY KEY,
     owner_id TEXT NOT NULL DEFAULT '',
     name TEXT NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE forge_saved_filters (
     sample_count BIGINT NOT NULL DEFAULT 0,
     estimated_cost INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX forge_saved_filters_owner_idx ON forge_saved_filters (owner_id, public);
+CREATE INDEX gosaz_saved_filters_owner_idx ON gosaz_saved_filters (owner_id, public);
 
 -- Idempotency keys and cached HTTP responses.
 CREATE TABLE idempotency_keys (
@@ -24,6 +24,6 @@ CREATE TABLE idempotency_keys (
 );
 CREATE INDEX idempotency_keys_expires_at_idx ON idempotency_keys (expires_at);
 
--- forge:down
+-- gosaz:down
 DROP TABLE IF EXISTS idempotency_keys;
-DROP TABLE IF EXISTS forge_saved_filters;
+DROP TABLE IF EXISTS gosaz_saved_filters;

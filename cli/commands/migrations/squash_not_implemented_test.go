@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/cli/core"
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 )
 
 func TestSquashCommand_Execute_NotImplemented(t *testing.T) {
@@ -24,7 +24,7 @@ func TestSquashCommand_Execute_NotImplemented(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error from SquashCommand.Execute, got nil")
 	}
-	if !forgeerrors.IsNotImplemented(err) {
+	if !gosazerrors.IsNotImplemented(err) {
 		t.Fatalf("expected NotImplementedError from SquashCommand.Execute, got: %v", err)
 	}
 	entries, err := os.ReadDir(tmpDir)

@@ -28,10 +28,10 @@ import (
 	"github.com/forgego/forge/api/renderers"
 	"github.com/forgego/forge/api/throttling"
 	"github.com/forgego/forge/api/versioning"
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/forgego/forge/validate"
 	"go.uber.org/zap"
 )
@@ -515,7 +515,7 @@ func (vs *BaseViewSet) List(w http.ResponseWriter, r *http.Request) {
 	querysetValue := reflect.ValueOf(vs.Queryset)
 	if !querysetValue.IsValid() {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Queryset not set")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Queryset not set")
 		return
 	}
 	querysetValue = paginatableQueryset(querysetValue)
@@ -715,23 +715,23 @@ func (vs *BaseViewSet) decodeRequestBody(w http.ResponseWriter, r *http.Request,
 		return false
 	}
 	if r.ContentLength > MaxRequestBodySize {
-		_ = forgehttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
+		_ = gosazhttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
 		return false
 	}
 	if r.Body == nil {
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Empty request body")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Empty request body")
 		return false
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBodySize)
 	if _, ok := parser.(*parsers.JSONParser); ok {
-		if err := forgehttp.GetJSONUseNumber(r, data); err != nil {
+		if err := gosazhttp.GetJSONUseNumber(r, data); err != nil {
 			var maxBytesErr *http.MaxBytesError
 			if errors.As(err, &maxBytesErr) {
-				_ = forgehttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
+				_ = gosazhttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
 				return false
 			}
 			// nolint:errcheck // HTTP response errors can't be handled meaningfully
-			_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+			_ = gosazhttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
 			return false
 		}
 		return true
@@ -744,7 +744,7 @@ func (vs *BaseViewSet) decodeRequestBody(w http.ResponseWriter, r *http.Request,
 	if err := parser.Parse(reader, data); err != nil {
 		var maxBytesErr *http.MaxBytesError
 		if errors.As(err, &maxBytesErr) {
-			_ = forgehttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
+			_ = gosazhttp.SendError(w, http.StatusRequestEntityTooLarge, "Request entity too large")
 			return false
 		}
 		vs.handleException(w, r, exceptions.NewParseError(err.Error()))
@@ -842,7 +842,7 @@ func (vs *BaseViewSet) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	if data == nil {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 
@@ -856,7 +856,7 @@ func (vs *BaseViewSet) Create(w http.ResponseWriter, r *http.Request) {
 
 	if err := serializer.Validate(); err != nil {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
+		_ = gosazhttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
 			"errors": serializer.Errors(),
 		})
 		return
@@ -894,7 +894,7 @@ func (vs *BaseViewSet) Create(w http.ResponseWriter, r *http.Request) {
 	manager := vs.getManager()
 	if !manager.IsValid() {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Manager not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Manager not found")
 		return
 	}
 
@@ -902,7 +902,7 @@ func (vs *BaseViewSet) Create(w http.ResponseWriter, r *http.Request) {
 	createMethod, ok := globalCache.GetMethod(managerType, "Create")
 	if !ok {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Create method not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Create method not found")
 		return
 	}
 
@@ -947,17 +947,17 @@ func (vs *BaseViewSet) Retrieve(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	// Get ID from URL
-	idStr := forgehttp.GetParam(r, "id")
+	idStr := gosazhttp.GetParam(r, "id")
 	if idStr == "" {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "ID is required")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "ID is required")
 		return
 	}
 
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid ID")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Invalid ID")
 		return
 	}
 
@@ -965,7 +965,7 @@ func (vs *BaseViewSet) Retrieve(w http.ResponseWriter, r *http.Request) {
 	manager := vs.getManager()
 	if !manager.IsValid() {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Manager not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Manager not found")
 		return
 	}
 
@@ -973,7 +973,7 @@ func (vs *BaseViewSet) Retrieve(w http.ResponseWriter, r *http.Request) {
 	getMethod, ok := globalCache.GetMethod(managerType, "Get")
 	if !ok {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Get method not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Get method not found")
 		return
 	}
 
@@ -985,7 +985,7 @@ func (vs *BaseViewSet) Retrieve(w http.ResponseWriter, r *http.Request) {
 
 	if len(results) < 2 {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Invalid Get method")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Invalid Get method")
 		return
 	}
 
@@ -1063,17 +1063,17 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 	}
 	ctx := r.Context()
 
-	idStr := forgehttp.GetParam(r, "id")
+	idStr := gosazhttp.GetParam(r, "id")
 	if idStr == "" {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "ID is required")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "ID is required")
 		return
 	}
 
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid ID")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Invalid ID")
 		return
 	}
 
@@ -1083,7 +1083,7 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 	}
 	if data == nil {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 
@@ -1100,7 +1100,7 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 
 	if err := serializer.Validate(); err != nil {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
+		_ = gosazhttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
 			"errors": serializer.Errors(),
 		})
 		return
@@ -1110,7 +1110,7 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 	manager := vs.getManager()
 	if !manager.IsValid() {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Manager not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Manager not found")
 		return
 	}
 
@@ -1118,7 +1118,7 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 	getMethod, ok := globalCache.GetMethod(managerType, "Get")
 	if !ok {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Get method not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Get method not found")
 		return
 	}
 
@@ -1194,7 +1194,7 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 	updateMethod, ok := globalCache.GetMethod(managerType, "Update")
 	if !ok {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Update method not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Update method not found")
 		return
 	}
 
@@ -1223,7 +1223,7 @@ func (vs *BaseViewSet) update(w http.ResponseWriter, r *http.Request, action str
 }
 
 func logRefetchFailure(r *http.Request, action string, id int64, err error) {
-	logger, ok := forgehttp.GetLogger(r).(interface {
+	logger, ok := gosazhttp.GetLogger(r).(interface {
 		Warn(string, ...zap.Field)
 	})
 	if !ok {
@@ -1253,17 +1253,17 @@ func (vs *BaseViewSet) Destroy(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 
-	idStr := forgehttp.GetParam(r, "id")
+	idStr := gosazhttp.GetParam(r, "id")
 	if idStr == "" {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "ID is required")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "ID is required")
 		return
 	}
 
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid ID")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Invalid ID")
 		return
 	}
 
@@ -1271,7 +1271,7 @@ func (vs *BaseViewSet) Destroy(w http.ResponseWriter, r *http.Request) {
 	manager := vs.getManager()
 	if !manager.IsValid() {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Manager not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Manager not found")
 		return
 	}
 
@@ -1279,7 +1279,7 @@ func (vs *BaseViewSet) Destroy(w http.ResponseWriter, r *http.Request) {
 	getMethod, ok := globalCache.GetMethod(managerType, "Get")
 	if !ok {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Get method not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Get method not found")
 		return
 	}
 
@@ -1305,7 +1305,7 @@ func (vs *BaseViewSet) Destroy(w http.ResponseWriter, r *http.Request) {
 	deleteMethod, ok := globalCache.GetMethod(managerType, "Delete")
 	if !ok {
 		// nolint:errcheck // HTTP response errors can't be handled meaningfully
-		_ = forgehttp.SendError(w, http.StatusInternalServerError, "Delete method not found")
+		_ = gosazhttp.SendError(w, http.StatusInternalServerError, "Delete method not found")
 		return
 	}
 
@@ -1326,7 +1326,7 @@ func (vs *BaseViewSet) Destroy(w http.ResponseWriter, r *http.Request) {
 }
 
 func lookupException(err error) error {
-	if forgeerrors.IsNotFound(err) || errors.Is(err, sql.ErrNoRows) {
+	if gosazerrors.IsNotFound(err) || errors.Is(err, sql.ErrNoRows) {
 		return exceptions.NewNotFound("Not found")
 	}
 	var notFound *exceptions.NotFound
@@ -1342,7 +1342,7 @@ func ViewSetHandler(vs ViewSet, actions []string) http.HandlerFunc {
 		switch r.Method {
 		case http.MethodGet:
 			// Check if it's a list or retrieve
-			if forgehttp.GetParam(r, "id") != "" {
+			if gosazhttp.GetParam(r, "id") != "" {
 				vs.Retrieve(w, r)
 			} else {
 				vs.List(w, r)
@@ -1357,7 +1357,7 @@ func ViewSetHandler(vs ViewSet, actions []string) http.HandlerFunc {
 			vs.Destroy(w, r)
 		default:
 			// nolint:errcheck // HTTP response errors can't be handled meaningfully
-			_ = forgehttp.SendError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			_ = gosazhttp.SendError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		}
 	}
 }
@@ -1471,9 +1471,9 @@ func (r *Router) Handle(method, path string, handler http.HandlerFunc) {
 	})
 }
 
-func (r *Router) registerResourceRoutes(router *forgehttp.Router, resource string, vs ViewSet) {
+func (r *Router) registerResourceRoutes(router *gosazhttp.Router, resource string, vs ViewSet) {
 	path := r.prefix + "/" + resource
-	router.Route(path, func(sub *forgehttp.Router) {
+	router.Route(path, func(sub *gosazhttp.Router) {
 		for _, desc := range r.resourceDescriptors(resource) {
 			subPath := "/"
 			if desc.Detail {
@@ -1505,7 +1505,7 @@ func (r *Router) registerResourceRoutes(router *forgehttp.Router, resource strin
 	})
 }
 
-func (r *Router) registerActions(router *forgehttp.Router) {
+func (r *Router) registerActions(router *gosazhttp.Router) {
 	for _, desc := range r.actionDescriptors() {
 		for _, act := range r.actions {
 			if act.resource == desc.Resource && act.name == desc.Action {
@@ -1519,7 +1519,7 @@ func (r *Router) registerActions(router *forgehttp.Router) {
 // RegisterRoutes registers all routes on a chi router. It checks every
 // viewset again first, so configuration changed after Register still fails
 // at startup, and panics before mounting any route when one is invalid.
-func (r *Router) RegisterRoutes(router *forgehttp.Router) {
+func (r *Router) RegisterRoutes(router *gosazhttp.Router) {
 	resources := make([]string, 0, len(r.routes))
 	for resource := range r.routes {
 		resources = append(resources, resource)
@@ -1933,7 +1933,7 @@ func schemaModelValidationError(instance interface{}, fields []schema.Field, err
 	if fieldName == "" {
 		fieldName = "non_field_errors"
 	}
-	return forgeerrors.NewInvalidInputError(fieldName, message)
+	return gosazerrors.NewInvalidInputError(fieldName, message)
 }
 
 // modelValidationException converts a validateModelInstance failure into a
@@ -1948,7 +1948,7 @@ func modelValidationException(err error) error {
 	if errors.As(err, &validationErr) {
 		return persistenceException(err)
 	}
-	var invalidInput *forgeerrors.InvalidInputError
+	var invalidInput *gosazerrors.InvalidInputError
 	if errors.As(err, &invalidInput) {
 		return persistenceException(err)
 	}

@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -86,7 +86,7 @@ func TestBaseViewSet_BlockOperationOnlyFields(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	t.Run("PartialUpdate blocks operation-only field", func(t *testing.T) {

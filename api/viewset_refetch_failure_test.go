@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -64,11 +64,11 @@ func (m *refetchFailureManager) Update(_ context.Context, model interface{}) err
 
 func (*refetchFailureManager) Delete(context.Context, interface{}) error { return nil }
 
-func refetchFailureHandler(manager *refetchFailureManager) *forgehttp.Router {
+func refetchFailureHandler(manager *refetchFailureManager) *gosazhttp.Router {
 	viewSet := NewBaseViewSet(func() Serializer { return NewBaseSerializer(nil) }, manager, &refetchFailureModel{})
 	router := NewRouter("/api")
 	router.Register("items", viewSet)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return handler
 }

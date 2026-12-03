@@ -16,14 +16,14 @@ import (
 
 	adminrest "github.com/forgego/forge/admin/api/rest"
 	admincore "github.com/forgego/forge/admin/core"
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	"github.com/forgego/forge/api/authentication"
 	"github.com/forgego/forge/api/permissions"
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/identity/models"
 	"github.com/forgego/forge/identity/repository"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/go-chi/chi/v5"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/spf13/cobra"
@@ -42,10 +42,10 @@ type entrypointTarget struct {
 	Value string `json:"value" db:"value"`
 }
 
-type entrypointSerializer struct{ *forgeapi.BaseSerializer }
+type entrypointSerializer struct{ *gosazapi.BaseSerializer }
 
-func newEntrypointSerializer() forgeapi.Serializer {
-	return &entrypointSerializer{BaseSerializer: forgeapi.NewBaseSerializer(map[string]interface{}{})}
+func newEntrypointSerializer() gosazapi.Serializer {
+	return &entrypointSerializer{BaseSerializer: gosazapi.NewBaseSerializer(map[string]interface{}{})}
 }
 func (*entrypointSerializer) Fields() []string { return []string{"id", "value"} }
 
@@ -236,7 +236,7 @@ func assertTargetRow(t *testing.T, db *sql.DB, want string, entrypoint string) {
 func testAdminRESTEntrypoint(t *testing.T, tc principalTestCase) {
 	env := setupEntrypointEnv(t, tc)
 
-	identityDB := mustForgeDB(t, env.dsn)
+	identityDB := mustGosazDB(t, env.dsn)
 	defer identityDB.Close()
 	userStore := repository.NewUserRepository(identityDB)
 
@@ -277,13 +277,13 @@ func testRESTAPIEntrypoint(t *testing.T, tc principalTestCase) {
 		apiUser = &models.User{ID: 1, Username: "active", IsActive: true, IsStaff: true}
 	}
 
-	apiView := forgeapi.NewBaseViewSet(newEntrypointSerializer, &sqliteTargetWriter{db: env.db, limit: 100}, &entrypointTarget{})
+	apiView := gosazapi.NewBaseViewSet(newEntrypointSerializer, &sqliteTargetWriter{db: env.db, limit: 100}, &entrypointTarget{})
 	apiView.Authentication = []authentication.Authentication{apiAuth{user: apiUser}}
 	apiView.Permissions = []permissions.Permission{permissions.NewIsAuthenticated(), permissions.NewIsStaffUser()}
 
-	apiRouter := forgeapi.NewRouter("/api")
+	apiRouter := gosazapi.NewRouter("/api")
 	apiRouter.Register("entrypoint_targets", apiView)
-	apiMux := forgehttp.NewRouter()
+	apiMux := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(apiMux)
 
 	req := httptest.NewRequest(http.MethodPatch, "/api/entrypoint_targets/1", strings.NewReader(`{"value":"updated"}`))
@@ -306,8 +306,8 @@ func testRESTAPIEntrypoint(t *testing.T, tc principalTestCase) {
 func testCLIBusinessCommandEntrypoint(t *testing.T, tc principalTestCase) {
 	env := setupEntrypointEnv(t, tc)
 
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", env.dsn)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", env.dsn)
 
 	businessCmd := &sqliteBusinessCommand{db: env.db}
 	registry := core.GetRegistry()
@@ -324,7 +324,7 @@ func testCLIBusinessCommandEntrypoint(t *testing.T, tc principalTestCase) {
 	} else {
 		cliCtx := core.NewContext()
 		if tc.username != "unknown" {
-			identityDB := mustForgeDB(t, env.dsn)
+			identityDB := mustGosazDB(t, env.dsn)
 			defer identityDB.Close()
 			userStore := repository.NewUserRepository(identityDB)
 			_ = cliCtx.AssumeUser(context.Background(), userStore, tc.username)
@@ -407,7 +407,7 @@ CREATE TABLE users (
 	return err
 }
 
-func mustForgeDB(t *testing.T, dsn string) *db.DB {
+func mustGosazDB(t *testing.T, dsn string) *db.DB {
 	t.Helper()
 	database, err := db.NewDBWithDriver("sqlite", dsn)
 	require.NoError(t, err)

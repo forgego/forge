@@ -22,8 +22,8 @@ func runProjectCommand(t *testing.T, cmd interface {
 	require.NoError(t, cmd.Execute(ctx, args))
 }
 
-// TestAddAPIScaffoldCompilesAndRegisters follows `forge add app --example`,
-// `forge generate` and `forge add api`: the scaffolded viewset must compile
+// TestAddAPIScaffoldCompilesAndRegisters follows `saz add app --example`,
+// `saz generate` and `saz add api`: the scaffolded viewset must compile
 // and pass Router.Register's configuration check. The api.go.tmpl template
 // gets the same treatment in a second app. The resource name has a dash, so
 // the Register function name must be converted to a valid identifier while the
@@ -32,12 +32,12 @@ func TestAddAPIScaffoldCompilesAndRegisters(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds a scaffolded project")
 	}
-	forgePath, err := filepath.Abs("../../..")
+	gosazPath, err := filepath.Abs("../../..")
 	require.NoError(t, err)
 	projectPath := t.TempDir()
 	require.NoError(t, os.WriteFile(
 		filepath.Join(projectPath, "go.mod"),
-		[]byte("module example.com/addapi\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+forgePath+"\n"),
+		[]byte("module example.com/addapi\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"),
 		0o644,
 	))
 
@@ -56,7 +56,7 @@ func TestAddAPIScaffoldCompilesAndRegisters(t *testing.T) {
 		require.NoError(t, codegen.NewGenerator(appPath, appPath).Generate())
 	}
 
-	// forge add api appends a viewset to app/blog/api.go.
+	// saz add api appends a viewset to app/blog/api.go.
 	runProjectCommand(t, addAPI, func() *core.Context {
 		return &core.Context{Cmd: addAPI.Definition()}
 	}, []string{"--app", "blog", "--model", "Example"}, []string{"blog-posts"})

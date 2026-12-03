@@ -11,11 +11,11 @@ import { ModelsPanel } from "../features/dashboard/ModelsPanel";
 import { cn } from "../lib/utils";
 
 type SearchWindow = Window & {
-  __forgeOpenSearch?: () => void;
+  __gosazOpenSearch?: () => void;
 };
 
 function openCommandPalette() {
-  (window as SearchWindow).__forgeOpenSearch?.();
+  (window as SearchWindow).__gosazOpenSearch?.();
 }
 
 function getKpiGridClass(tileCount: number): string {

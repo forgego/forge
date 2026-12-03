@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// repoRoot returns the Forge module root, two directories above this package.
+// repoRoot returns the Gosaz module root, two directories above this package.
 func repoRoot(t *testing.T) string {
 	t.Helper()
 	_, file, _, ok := runtime.Caller(0)
@@ -46,7 +46,7 @@ func TestNewProjectCompiles(t *testing.T) {
 			run := func(args ...string) {
 				cmd := exec.Command(goBin, args...)
 				cmd.Dir = projectPath
-				// Resolve Forge from this checkout and every other module from the
+				// Resolve Gosaz from this checkout and every other module from the
 				// local module cache, which the root module's tests already need.
 				cmd.Env = append(os.Environ(), "GOFLAGS=-mod=mod -buildvcs=false", "GOPROXY=off", "GOWORK=off")
 				out, err := cmd.CombinedOutput()
@@ -65,7 +65,7 @@ func TestNewProjectCompiles(t *testing.T) {
 // build the project), and compose must bind the server beyond the container's
 // loopback interface so the published port is reachable.
 func TestDockerScaffoldMatchesToolchainAndListensOnAllInterfaces(t *testing.T) {
-	data := templates.TemplateData{ProjectName: "dockercheck", ForgeVersion: "v0.0.0"}
+	data := templates.TemplateData{ProjectName: "dockercheck", GosazVersion: "v0.0.0"}
 
 	goMod, err := templates.RenderTemplate("go_mod.tmpl", data)
 	require.NoError(t, err)
@@ -91,6 +91,6 @@ func TestDockerScaffoldMatchesToolchainAndListensOnAllInterfaces(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(compose), "GOSAZ_SERVER_HOST=0.0.0.0")
 
-	t.Setenv("FORGE_SERVER_HOST", "0.0.0.0")
+	t.Setenv("GOSAZ_SERVER_HOST", "0.0.0.0")
 	require.Equal(t, "0.0.0.0", config.LoadSettings(config.NewConfig()).Server.Host)
 }

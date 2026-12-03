@@ -74,7 +74,7 @@ func (c *RollbackCommand) Execute(ctx *core.Context, args []string) error {
 		err = app.Rollback(cmdCtx, steps)
 	}
 	if errors.Is(err, runner.ErrForwardOnly) {
-		return fmt.Errorf("rollback failed: %w. Add executable SQL under -- forge:down (or a Go down callback) to enable rollback", err)
+		return fmt.Errorf("rollback failed: %w. Add executable SQL under -- gosaz:down (or a Go down callback) to enable rollback", err)
 	}
 	if err != nil {
 		return fmt.Errorf("rollback failed: %w", err)

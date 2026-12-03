@@ -31,6 +31,9 @@ func TestNewSQLiteSimpleProjectWithoutDocker(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(path, "go.mod")); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := os.Stat(filepath.Join(path, ".gosaz", "config.yaml")); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := os.Stat(filepath.Join(path, "Dockerfile")); !os.IsNotExist(err) {
 		t.Fatalf("unexpected Dockerfile: %v", err)
 	}

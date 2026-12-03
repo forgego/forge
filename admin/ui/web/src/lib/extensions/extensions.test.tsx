@@ -2,7 +2,7 @@ import React from "react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import {
-  ForgeAdmin,
+  GosazAdmin,
   getRegisteredPages,
   clearRegisteredPages,
   getFieldEditor,
@@ -47,26 +47,26 @@ describe("Admin UI Extensions", () => {
     vi.restoreAllMocks();
   });
 
-  describe("Registration API (window.ForgeAdmin)", () => {
+  describe("Registration API (window.GosazAdmin)", () => {
     it("api frozen and registerWidget reaches widgetRegistry", () => {
-      // 1. ForgeAdmin is exposed on window and is frozen
-      expect(window.ForgeAdmin).toBeDefined();
-      expect(window.ForgeAdmin).toBe(ForgeAdmin);
-      expect(Object.isFrozen(window.ForgeAdmin)).toBe(true);
-      expect(ForgeAdmin.version).toBe(1);
-      expect(ForgeAdmin.react).toBe(React);
-      expect(ForgeAdmin.ui).toBeDefined();
-      expect(ForgeAdmin.ui.Button).toBeDefined();
-      expect(React.isValidElement(<ForgeAdmin.ui.Button>Click</ForgeAdmin.ui.Button>)).toBe(true);
+      // 1. GosazAdmin is exposed on window and is frozen
+      expect(window.GosazAdmin).toBeDefined();
+      expect(window.GosazAdmin).toBe(GosazAdmin);
+      expect(Object.isFrozen(window.GosazAdmin)).toBe(true);
+      expect(GosazAdmin.version).toBe(1);
+      expect(GosazAdmin.react).toBe(React);
+      expect(GosazAdmin.ui).toBeDefined();
+      expect(GosazAdmin.ui.Button).toBeDefined();
+      expect(React.isValidElement(<GosazAdmin.ui.Button>Click</GosazAdmin.ui.Button>)).toBe(true);
 
       // Modifying frozen object fails (throws in strict mode or is no-op)
       expect(() => {
-        (window.ForgeAdmin as any).version = 999;
+        (window.GosazAdmin as any).version = 999;
       }).toThrow();
 
       // 2. registerWidget delegates to widgetRegistry
       const TestWidget = () => <div>Test Widget Content</div>;
-      window.ForgeAdmin?.registerWidget("custom-analytics", TestWidget);
+      window.GosazAdmin?.registerWidget("custom-analytics", TestWidget);
 
       const registered = widgetRegistry.get("custom-analytics");
       expect(registered).toBeDefined();
@@ -78,7 +78,7 @@ describe("Admin UI Extensions", () => {
 
     it("registers field editors and action forms with registries", () => {
       const CustomFieldEditor = () => <div>Custom Field Editor</div>;
-      ForgeAdmin.registerFieldEditor(
+      GosazAdmin.registerFieldEditor(
         { model: "products", field: "category" },
         CustomFieldEditor
       );
@@ -89,7 +89,7 @@ describe("Admin UI Extensions", () => {
       expect(getByText("Custom Field Editor")).toBeInTheDocument();
 
       const CustomActionForm = () => <div>Custom Action Form</div>;
-      ForgeAdmin.registerActionForm("bulk_archive", CustomActionForm);
+      GosazAdmin.registerActionForm("bulk_archive", CustomActionForm);
 
       const actionForm = getActionForm("bulk_archive");
       expect(actionForm).toBeDefined();
@@ -156,7 +156,7 @@ describe("Admin UI Extensions", () => {
       });
 
       // loader called default(api) for the valid extension
-      expect(apiReceivedByExtension).toBe(ForgeAdmin);
+      expect(apiReceivedByExtension).toBe(GosazAdmin);
       expect(widgetRegistry.get("data-url-widget")).toBeDefined();
 
       // Recorded unsupported version as failure without throwing
@@ -263,7 +263,7 @@ describe("Admin UI Extensions", () => {
         </div>
       );
 
-      ForgeAdmin.registerPage(
+      GosazAdmin.registerPage(
         {
           path: "overview",
           title: "Demo Overview",

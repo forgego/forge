@@ -256,11 +256,10 @@ jobs:
       - name: Download dependencies
         run: go mod download
 
-      - name: Build forge CLI
+      - name: Build saz CLI
         run: |
           mkdir -p "$GITHUB_WORKSPACE/bin"
           go build -o "$GITHUB_WORKSPACE/bin/saz" ./cmd/saz
-          go build -o "$GITHUB_WORKSPACE/bin/forge" ./cmd/forge
           echo "$GITHUB_WORKSPACE/bin" >> "$GITHUB_PATH"
 
       - name: Run CLI e2e tests
@@ -296,23 +295,23 @@ jobs:
     name: Release evidence gate
     runs-on: ubuntu-latest
     env:
-      FORGE_REQUIRE_DB: '1'
-      FORGE_TEST_DATABASE_URL: ${{ inputs.no_db && 'postgres://x@127.0.0.1:1/x' || 'postgres://forge_test:forge_test@localhost:5432/forge_test?sslmode=disable' }}
-      POSTGRES_USER: ${{ inputs.no_db && '' || 'forge_test' }}
-      POSTGRES_PASSWORD: ${{ inputs.no_db && '' || 'forge_test' }}
+      GOSAZ_REQUIRE_DB: '1'
+      GOSAZ_TEST_DATABASE_URL: ${{ inputs.no_db && 'postgres://x@127.0.0.1:1/x' || 'postgres://gosaz_test:gosaz_test@localhost:5432/gosaz_test?sslmode=disable' }}
+      POSTGRES_USER: ${{ inputs.no_db && '' || 'gosaz_test' }}
+      POSTGRES_PASSWORD: ${{ inputs.no_db && '' || 'gosaz_test' }}
       POSTGRES_HOST: ${{ inputs.no_db && '' || 'localhost' }}
       POSTGRES_PORT: ${{ inputs.no_db && '' || '5432' }}
     services:
       postgres:
         image: postgres:15
         env:
-          POSTGRES_USER: forge_test
-          POSTGRES_PASSWORD: forge_test
-          POSTGRES_DB: forge_test
+          POSTGRES_USER: gosaz_test
+          POSTGRES_PASSWORD: gosaz_test
+          POSTGRES_DB: gosaz_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U forge_test -d forge_test"
+          --health-cmd="pg_isready -U gosaz_test -d gosaz_test"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
@@ -334,18 +333,18 @@ jobs:
         id: reporter
         run: go build -o "$RUNNER_TEMP/testreport" ./internal/tools/testreport
 
-      - name: Collect forge release evidence
+      - name: Collect gosaz release evidence
         run: |
           set -o pipefail
-          # Run package binaries serially (-p 1) because all packages share FORGE_TEST_DATABASE_URL and CleanupDB truncates tables.
-          go test -count=1 -p 1 -json ./... | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/forge-report.txt" --require-no-skip '^github.com/.*/(identity|internal/testutils)'
+          # Run package binaries serially (-p 1) because all packages share GOSAZ_TEST_DATABASE_URL and CleanupDB truncates tables.
+          go test -count=1 -p 1 -json ./... | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/gosaz-report.txt" --require-no-skip '^github.com/.*/(identity|internal/testutils)'
 
       - name: Collect integration release evidence
         if: ${{ !cancelled() && steps.reporter.outcome == 'success' }}
         working-directory: tests
         run: |
           set -o pipefail
-          # Run package binaries serially (-p 1) because all packages share FORGE_TEST_DATABASE_URL and CleanupDB truncates tables.
+          # Run package binaries serially (-p 1) because all packages share GOSAZ_TEST_DATABASE_URL and CleanupDB truncates tables.
           go test -count=1 -p 1 -json ./... | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/tests-report.txt" --require-no-skip '^github.com/forgego/forge/tests/(integration|pkg_migrations|e2e)'
 
       - name: Upload release evidence
@@ -354,5 +353,5 @@ jobs:
         with:
           name: release-test-reports
           path: |
-            ${{ runner.temp }}/forge-report.txt
+            ${{ runner.temp }}/gosaz-report.txt
             ${{ runner.temp }}/tests-report.txt

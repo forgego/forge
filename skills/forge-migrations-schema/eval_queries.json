@@ -1,6 +1,6 @@
 [
   {
-    "query": "How do I generate and apply SQL migrations after updating a Forge model?",
+    "query": "How do I generate and apply SQL migrations after updating a Gosaz model?",
     "expected_trigger": true
   },
   {
@@ -12,7 +12,7 @@
     "expected_trigger": true
   },
   {
-    "query": "How do I define a ForeignKeyField and Meta indexes on a Forge model?",
+    "query": "How do I define a ForeignKeyField and Meta indexes on a Gosaz model?",
     "expected_trigger": false
   },
   {

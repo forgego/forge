@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -106,11 +106,11 @@ func (m *hookRecordingManager) Delete(ctx context.Context, model interface{}) er
 	return nil
 }
 
-func newHookRecordingHandler(mgr *hookRecordingManager) *forgehttp.Router {
+func newHookRecordingHandler(mgr *hookRecordingManager) *gosazhttp.Router {
 	vs := NewBaseViewSet(newHookRecordingSerializer, mgr, &hookRecordingModel{})
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return handler
 }

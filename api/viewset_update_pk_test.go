@@ -9,9 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -51,7 +51,7 @@ func (m *fakeUpdateManager) Get(ctx context.Context, id int64) (interface{}, err
 	defer m.mu.Unlock()
 	item, ok := m.items[id]
 	if !ok {
-		return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+		return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 	}
 	// Return a copy so in-memory pointer mutation doesn't alias map entry directly
 	copy := *item
@@ -82,7 +82,7 @@ func TestUpdate_IgnoresBodyIDAndDoesNotModifyOtherRow(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	body := `{"id": 2, "title": "row 1 updated"}`
@@ -150,7 +150,7 @@ func (m *fakeCodeUpdateManager) Get(ctx context.Context, id int64) (interface{},
 	key := fmt.Sprintf("row%d", id)
 	item, ok := m.items[key]
 	if !ok {
-		return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+		return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 	}
 	copy := *item
 	return &copy, nil
@@ -180,7 +180,7 @@ func TestUpdate_SchemaPrimaryKey_IgnoresBodyCodeAndDoesNotModifyOtherRow(t *test
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	body := `{"code": "other", "title": "row 1 updated"}`

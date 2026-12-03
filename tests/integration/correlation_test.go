@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	admincore "github.com/forgego/forge/admin/core"
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	apicore "github.com/forgego/forge/api/core"
 	apierrors "github.com/forgego/forge/api/errors"
 	"github.com/forgego/forge/api/exceptions"
@@ -111,7 +111,7 @@ func TestCorrelationIDReachesErrorResponsesAndAuditEvents(t *testing.T) {
 		},
 	}
 
-	opAction := forgeapi.OperationAction(runner, op, func(r *http.Request) (operation.Actor, error) {
+	opAction := gosazapi.OperationAction(runner, op, func(r *http.Request) (operation.Actor, error) {
 		return principal.Actor(testPrincipal), nil
 	})
 
@@ -130,7 +130,7 @@ func TestCorrelationIDReachesErrorResponsesAndAuditEvents(t *testing.T) {
 	srv, err := server.NewServer(config.NewConfig(), settings, log.NewNopLogger(), server.WithDatabase(database))
 	require.NoError(t, err)
 
-	apiRouter := forgeapi.NewRouter("/api")
+	apiRouter := gosazapi.NewRouter("/api")
 	apiRouter.Register("items", &correlationViewSet{sink: sink})
 
 	srv.RegisterRoutes(func(r *server.Router) {

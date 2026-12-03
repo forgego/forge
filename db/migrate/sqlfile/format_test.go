@@ -14,9 +14,9 @@ func TestParseFile(t *testing.T) {
 		hasDown                 bool
 	}{
 		{"implicit up", " \nSELECT 1;\n", "SELECT 1;", "", TxModeFile, false},
-		{"explicit sections", "  -- forge:up\nSELECT 1;\n\t-- forge:down\nSELECT 2;\n", "SELECT 1;", "SELECT 2;", TxModeFile, true},
-		{"empty down", "-- forge:txmode file\nSELECT 1;\n-- forge:down", "SELECT 1;", "", TxModeFile, true},
-		{"nontransactional", "-- header\n -- forge:txmode none\r\nVACUUM;\r\n", "-- header\nVACUUM;", "", TxModeNone, false},
+		{"explicit sections", "  -- gosaz:up\nSELECT 1;\n\t-- gosaz:down\nSELECT 2;\n", "SELECT 1;", "SELECT 2;", TxModeFile, true},
+		{"empty down", "-- gosaz:txmode file\nSELECT 1;\n-- gosaz:down", "SELECT 1;", "", TxModeFile, true},
+		{"nontransactional", "-- header\n -- gosaz:txmode none\r\nVACUUM;\r\n", "-- header\nVACUUM;", "", TxModeNone, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := ParseFile("000042_create_users.sql", tt.content)
@@ -36,15 +36,15 @@ func TestParseFile(t *testing.T) {
 }
 
 func TestParseFileOnlyRecognizesStandaloneTopLevelDirectives(t *testing.T) {
-	up := "SELECT '-- forge:down'; -- forge:not-a-directive\n" +
-		"SELECT 'a\n-- forge:down\nb', \"c\n-- forge:down\nd\";\n" +
-		"DO $body$\n-- forge:down\n$body$;\n" +
-		"/* outer /* nested */\n-- forge:unknown\n*/\n" +
-		"SELECT (\n-- forge:down\n1);\n" +
-		"CREATE FUNCTION f() RETURNS integer BEGIN ATOMIC\n-- forge:down\nSELECT 1;\nEND;\n" +
-		"CREATE TRIGGER t AFTER INSERT ON a BEGIN\n-- forge:down\nSELECT 1;\nEND;\n" +
+	up := "SELECT '-- gosaz:down'; -- gosaz:not-a-directive\n" +
+		"SELECT 'a\n-- gosaz:down\nb', \"c\n-- gosaz:down\nd\";\n" +
+		"DO $body$\n-- gosaz:down\n$body$;\n" +
+		"/* outer /* nested */\n-- gosaz:unknown\n*/\n" +
+		"SELECT (\n-- gosaz:down\n1);\n" +
+		"CREATE FUNCTION f() RETURNS integer BEGIN ATOMIC\n-- gosaz:down\nSELECT 1;\nEND;\n" +
+		"CREATE TRIGGER t AFTER INSERT ON a BEGIN\n-- gosaz:down\nSELECT 1;\nEND;\n" +
 		"SELECT 2"
-	got, err := ParseFile("1_test.sql", up+"\n  -- forge:down\nDROP TABLE t;\n")
+	got, err := ParseFile("1_test.sql", up+"\n  -- gosaz:down\nDROP TABLE t;\n")
 	if err != nil || got.UpSQL != up || got.DownSQL != "DROP TABLE t;" || !got.HasDown {
 		t.Fatalf("ParseFile() = %+v, %v", got, err)
 	}
@@ -52,20 +52,20 @@ func TestParseFileOnlyRecognizesStandaloneTopLevelDirectives(t *testing.T) {
 
 func TestParseFileRejectsInvalidDirectivesOrSQL(t *testing.T) {
 	for _, tt := range []struct{ content, want string }{
-		{"-- forge:unknown\nSELECT 1;", "unknown"},
-		{"-- forge:txmod none\nSELECT 1;", "unknown"},
-		{"-- forge txmode none\nSELECT 1;", "malformed forge directive"},
-		{"-- forge down\nSELECT 1;", "malformed forge directive"},
-		{"-- forge:txmode session\nSELECT 1;", "txmode"},
-		{"-- forge:txmode file\n-- forge:txmode none\nSELECT 1;", "duplicate"},
-		{"SELECT 1\n-- forge:txmode none", "header"},
-		{"-- forge:down\n-- forge:txmode none", "header"},
-		{"-- forge:up\n-- forge:up", "duplicate"},
-		{"-- forge:down\n-- forge:down", "duplicate"},
-		{"-- forge:down\n-- forge:up", "after"},
-		{"-- forge:down extra", "forge:down"},
-		{"SELECT 'unclosed\n-- forge:down", "unclosed quote"},
-		{"SELECT 1;\n-- forge:down\n/* unclosed", "unclosed block comment"},
+		{"-- gosaz:unknown\nSELECT 1;", "unknown"},
+		{"-- gosaz:txmod none\nSELECT 1;", "unknown"},
+		{"-- gosaz txmode none\nSELECT 1;", "malformed gosaz directive"},
+		{"-- gosaz down\nSELECT 1;", "malformed gosaz directive"},
+		{"-- gosaz:txmode session\nSELECT 1;", "txmode"},
+		{"-- gosaz:txmode file\n-- gosaz:txmode none\nSELECT 1;", "duplicate"},
+		{"SELECT 1\n-- gosaz:txmode none", "header"},
+		{"-- gosaz:down\n-- gosaz:txmode none", "header"},
+		{"-- gosaz:up\n-- gosaz:up", "duplicate"},
+		{"-- gosaz:down\n-- gosaz:down", "duplicate"},
+		{"-- gosaz:down\n-- gosaz:up", "after"},
+		{"-- gosaz:down extra", "gosaz:down"},
+		{"SELECT 'unclosed\n-- gosaz:down", "unclosed quote"},
+		{"SELECT 1;\n-- gosaz:down\n/* unclosed", "unclosed block comment"},
 	} {
 		t.Run(tt.content, func(t *testing.T) {
 			if _, err := ParseFile("1_test.sql", tt.content); err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -96,11 +96,11 @@ func TestUpChecksum(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		withDown, err := ParseFile("1_test.sql", up+end+"\n-- forge:down\nSELECT 3;")
+		withDown, err := ParseFile("1_test.sql", up+end+"\n-- gosaz:down\nSELECT 3;")
 		if err != nil {
 			t.Fatal(err)
 		}
-		withMode, err := ParseFile("1_test.sql", "-- forge:txmode none\n"+up+end)
+		withMode, err := ParseFile("1_test.sql", "-- gosaz:txmode none\n"+up+end)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -117,8 +117,8 @@ func TestRenderFile(t *testing.T) {
 		down, want string
 	}{
 		{TxModeFile, " \n\t", "CREATE TABLE t (id int);"},
-		{TxModeNone, "", "-- forge:txmode none\n\nCREATE TABLE t (id int);"},
-		{TxModeNone, "DROP TABLE t;", "-- forge:txmode none\n\nCREATE TABLE t (id int);\n\n-- forge:down\nDROP TABLE t;\n"},
+		{TxModeNone, "", "-- gosaz:txmode none\n\nCREATE TABLE t (id int);"},
+		{TxModeNone, "DROP TABLE t;", "-- gosaz:txmode none\n\nCREATE TABLE t (id int);\n\n-- gosaz:down\nDROP TABLE t;\n"},
 	} {
 		if got := RenderFile("CREATE TABLE t (id int);", tt.down, tt.mode); got != tt.want {
 			t.Errorf("RenderFile() = %q; want %q", got, tt.want)

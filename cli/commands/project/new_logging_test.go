@@ -21,7 +21,7 @@ func TestNewProjectLoggerReadsLoggingSettings(t *testing.T) {
 
 			mainGo, err := os.ReadFile(filepath.Join(projectPath, "cmd", "server", "main.go"))
 			require.NoError(t, err)
-			assert.Contains(t, string(mainGo), "forgelog.NewLoggerFromSettings(settings.Logging)")
+			assert.Contains(t, string(mainGo), "gosazlog.NewLoggerFromSettings(settings.Logging)")
 			assert.NotContains(t, string(mainGo), "NewLogger(settings.App.Debug)")
 
 			cfg := config.NewConfig()

@@ -247,12 +247,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       
       - name: Build Docker image
-        run: docker build -t forge-ecommerce:test -f examples/ecommerce/Dockerfile .
+        run: docker build -t gosaz-ecommerce:test -f examples/ecommerce/Dockerfile .
       
       - name: Run Trivy vulnerability scanner on image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: 'forge-ecommerce:test'
+          image-ref: 'gosaz-ecommerce:test'
           format: 'sarif'
           output: 'trivy-docker-results.sarif'
           severity: 'CRITICAL,HIGH'

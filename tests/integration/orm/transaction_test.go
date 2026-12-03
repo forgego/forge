@@ -19,7 +19,7 @@ type transactionRecord struct {
 	Value int64  `db:"value"`
 }
 
-func (transactionRecord) Meta() schema.Meta { return schema.Meta{TableName: "forge_tx_raw_records"} }
+func (transactionRecord) Meta() schema.Meta { return schema.Meta{TableName: "gosaz_tx_raw_records"} }
 
 func (transactionRecord) Fields() []schema.Field {
 	return []schema.Field{
@@ -34,27 +34,27 @@ func TestManagerWithTxRawQueriesOnPostgres(t *testing.T) {
 	database, err := db.NewDBWithDriver("postgres", dsn)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, database.Close()) })
-	_, err = database.Exec(`CREATE TABLE forge_tx_raw_records (
+	_, err = database.Exec(`CREATE TABLE gosaz_tx_raw_records (
 		id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, value BIGINT NOT NULL
 	)`)
 	require.NoError(t, err)
-	t.Cleanup(func() { _, _ = database.Exec(`DROP TABLE IF EXISTS forge_tx_raw_records`) })
+	t.Cleanup(func() { _, _ = database.Exec(`DROP TABLE IF EXISTS gosaz_tx_raw_records`) })
 
-	manager, err := orm.NewManagerWithDB[transactionRecord]("forge_tx_raw_records", database)
+	manager, err := orm.NewManagerWithDB[transactionRecord]("gosaz_tx_raw_records", database)
 	require.NoError(t, err)
 	ctx := context.Background()
 	rollback := errors.New("rollback postgres raw transaction")
 	err = database.WithTx(ctx, func(tx *db.Tx) error {
 		txManager := manager.WithTx(tx)
 		_, err := txManager.RawExec(ctx,
-			"INSERT INTO forge_tx_raw_records (name, value) VALUES ($1, $2)",
+			"INSERT INTO gosaz_tx_raw_records (name, value) VALUES ($1, $2)",
 			"postgres-value", int64(10),
 		)
 		if err != nil {
 			return err
 		}
 		rows, err := txManager.RawQuery(ctx,
-			"SELECT name FROM forge_tx_raw_records WHERE name = $1", "postgres-value")
+			"SELECT name FROM gosaz_tx_raw_records WHERE name = $1", "postgres-value")
 		if err != nil {
 			return err
 		}
@@ -68,7 +68,7 @@ func TestManagerWithTxRawQueriesOnPostgres(t *testing.T) {
 		}
 
 		outside, err := manager.RawQuery(ctx,
-			"SELECT COUNT(*) FROM forge_tx_raw_records WHERE name = $1", "postgres-value")
+			"SELECT COUNT(*) FROM gosaz_tx_raw_records WHERE name = $1", "postgres-value")
 		if err != nil {
 			return err
 		}

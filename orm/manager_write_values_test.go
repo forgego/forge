@@ -52,7 +52,7 @@ type writeValuesBackend struct {
 }
 
 // forEachWriteValuesBackend runs fn against SQLite and, when it is
-// reachable, PostgreSQL (FORGE_TEST_DATABASE_URL).
+// reachable, PostgreSQL (GOSAZ_TEST_DATABASE_URL).
 func forEachWriteValuesBackend(t *testing.T, fn func(t *testing.T, backend writeValuesBackend)) {
 	t.Run("sqlite", func(t *testing.T) {
 		sqliteDB, err := db.NewDB(filepath.Join(t.TempDir(), "write-values.sqlite"))

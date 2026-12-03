@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -135,7 +135,7 @@ func TestList_PaginatedRequest_AppliesOffsetLimitToQueryset(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/items/?page=2&page_size=2", nil)

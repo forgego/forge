@@ -88,7 +88,7 @@ func RegisterAPI(ctx context.Context, router *api.Router, database *db.DB) {
 		})
 	})
 
-	// POST /orders/checkout - Programmatic order creation showcasing Forge ORM Create and hooks
+	// POST /orders/checkout - Programmatic order creation showcasing Gosaz ORM Create and hooks
 	type CheckoutItemInput struct {
 		ProductID   int64   `json:"product_id"`
 		ProductName string  `json:"product_name"`

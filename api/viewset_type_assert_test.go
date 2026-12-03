@@ -8,7 +8,7 @@ import (
 
 	"github.com/forgego/forge/api/permissions"
 	"github.com/forgego/forge/api/throttling"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -70,7 +70,7 @@ func TestCustomThrottleAndPermissionAssertBaseViewSet(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/items/", nil)

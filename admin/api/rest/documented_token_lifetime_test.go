@@ -24,8 +24,8 @@ func (*lifetimeTokens) RevokeToken(context.Context, string) error { return nil }
 
 // Successful admin login issues a token valid for 24 hours.
 func TestAdminLoginIssues24HourBearerToken(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "owner")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "synthetic-password")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "owner")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "synthetic-password")
 	tokens := &lifetimeTokens{}
 	r := NewRouter(core.NewRegistry()).SetStores(Stores{
 		Tokens:        tokens,

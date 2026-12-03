@@ -39,12 +39,12 @@ func TestMigrateUp_AppliesFrameworkStoreTables(t *testing.T) {
 	migrations := filepath.Join(dir, "migrations")
 	require.NoError(t, os.MkdirAll(migrations, 0o755))
 	writeTableMigration(t, migrations, "000001", "widgets")
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", dbPath)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", dbPath)
 
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", migrations)
 	require.NoError(t, err, out)
-	assert.Contains(t, out, "Framework store tables migrated to version 4")
+	assert.Contains(t, out, "Framework store tables migrated to version 3")
 	for _, table := range []string{"widgets", "gosaz_sessions", "gosaz_rate_limits", "gosaz_admin_tokens", "gosaz_admin_saved_views", "gosaz_admin_log", "gosaz_framework_migrations"} {
 		assert.True(t, sqliteTableExists(t, dbPath, table), table)
 	}
@@ -55,15 +55,15 @@ func TestMigrateUp_AppliesFrameworkStoreTables(t *testing.T) {
 
 	out, err = runMigrateCommand(t, NewStatusCommand().Definition(), "--path", migrations)
 	require.NoError(t, err, out)
-	assert.Contains(t, out, "Framework store tables: version 4 of 4, up to date")
+	assert.Contains(t, out, "Framework store tables: version 3 of 3, up to date")
 	assert.Contains(t, out, "Current Version: 1", "the application's version is tracked separately")
 }
 
 func TestMigrateUp_FrameworkTablesWithoutApplicationMigrations(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "app.db")
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", dbPath)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", dbPath)
 
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
 	require.NoError(t, err, out)
@@ -72,6 +72,6 @@ func TestMigrateUp_FrameworkTablesWithoutApplicationMigrations(t *testing.T) {
 
 	out, err = runMigrateCommand(t, NewStatusCommand().Definition(), "--path", dir)
 	require.NoError(t, err, out)
-	assert.Contains(t, out, "Framework store tables: version 4 of 4, up to date",
+	assert.Contains(t, out, "Framework store tables: version 3 of 3, up to date",
 		"the framework version shows even without application migrations")
 }

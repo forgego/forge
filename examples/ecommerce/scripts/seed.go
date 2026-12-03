@@ -27,7 +27,7 @@ func main() {
 		dbUser := cfg.GetString("database.user", "postgres")
 		dbPassword := cfg.GetString("database.password", "")
 		dbSSLMode := cfg.GetString("database.sslmode", "disable")
-		dbName := cfg.GetString("database.name", "forge_ecommerce")
+		dbName := cfg.GetString("database.name", "gosaz_ecommerce")
 		dsn = db.PostgresKeywordDSN(dbHost, dbPort, dbUser, dbPassword, dbName, dbSSLMode)
 	} else {
 		dsn = sqlitePath

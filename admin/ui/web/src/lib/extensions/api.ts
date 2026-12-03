@@ -65,7 +65,7 @@ import {
   TooltipProvider,
 } from "../../components/ui/tooltip";
 
-export const FORGE_ADMIN_API_VERSION = 1;
+export const GOSAZ_ADMIN_API_VERSION = 1;
 
 export interface PageNavConfig {
   label?: string;
@@ -102,7 +102,7 @@ export interface ActionFormProps {
   onSubmit: (params: NonNullable<BulkActionRequest["params"]>) => void;
 }
 
-export interface ForgeAdminAPI {
+export interface GosazAdminAPI {
   version: number;
   registerWidget: (type: string, Component: React.ComponentType<WidgetProps>) => void;
   registerPage: (
@@ -123,7 +123,7 @@ export interface ForgeAdminAPI {
 
 declare global {
   interface Window {
-    ForgeAdmin?: ForgeAdminAPI;
+    GosazAdmin?: GosazAdminAPI;
   }
 }
 
@@ -332,8 +332,8 @@ const uiPrimitives = {
   TooltipProvider,
 };
 
-export const ForgeAdmin: ForgeAdminAPI = Object.freeze({
-  version: FORGE_ADMIN_API_VERSION,
+export const GosazAdmin: GosazAdminAPI = Object.freeze({
+  version: GOSAZ_ADMIN_API_VERSION,
   registerWidget,
   registerPage,
   registerFieldEditor,
@@ -344,7 +344,7 @@ export const ForgeAdmin: ForgeAdminAPI = Object.freeze({
 
 // Mount on window object at module load
 if (typeof window !== "undefined") {
-  window.ForgeAdmin = ForgeAdmin;
+  window.GosazAdmin = GosazAdmin;
 }
 
-export default ForgeAdmin;
+export default GosazAdmin;

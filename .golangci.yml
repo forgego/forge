@@ -16,7 +16,6 @@ linters:
     paths:
       - vendor
       - examples
-      - cmd/forge
       - cmd/saz
       - '.*\.gen\.go$'
 issues:

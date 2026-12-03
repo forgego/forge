@@ -3,13 +3,11 @@ package stores_test
 import (
 	"context"
 	"errors"
-	"os"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/forgego/forge/stores"
 	"github.com/forgego/forge/stores/storestest"
 	"github.com/stretchr/testify/assert"
@@ -21,43 +19,6 @@ func forEachBackend(t *testing.T, fn func(t *testing.T, backend storestest.Backe
 	for _, backend := range storestest.Backends() {
 		t.Run(backend.Name, func(t *testing.T) { fn(t, backend) })
 	}
-}
-
-func TestStoreMigrationsRenameLegacyTablesInPlace(t *testing.T) {
-	forEachBackend(t, func(t *testing.T, backend storestest.Backend) {
-		ctx := context.Background()
-		database := storestest.Open(t, backend.Driver, backend.NewDSN(t))
-		dir := "sqlite3"
-		if backend.Driver == "postgres" {
-			dir = "postgres"
-		}
-		native, err := runner.New(database.DB, runner.Config{
-			Driver: backend.Driver,
-			Table:  stores.MigrationsTable,
-		}, runner.FSSource(os.DirFS("migrations"), dir))
-		require.NoError(t, err)
-
-		require.NoError(t, native.ApplyTo(ctx, 3))
-		_, err = database.ExecContext(ctx,
-			"INSERT INTO forge_sessions (token, data, expires_at) VALUES ($1, $2, $3)", "legacy-session", []byte("payload"), int64(123))
-		require.NoError(t, err)
-		_, err = database.ExecContext(ctx, `INSERT INTO forge_admin_saved_views
-			(id, user_key, model, name, name_key, filters, ordering, display, search, created_at, updated_at)
-			VALUES ('legacy-view', 'alice', 'products', 'Legacy', 'legacy', '{}', '[]', '[]', 'oak', $1, $1)`, time.Now().UTC())
-		require.NoError(t, err)
-
-		require.NoError(t, native.Apply(ctx))
-		var data []byte
-		require.NoError(t, database.QueryRowContext(ctx, "SELECT data FROM gosaz_sessions WHERE token = $1", "legacy-session").Scan(&data))
-		assert.Equal(t, []byte("payload"), data)
-		var name string
-		require.NoError(t, database.QueryRowContext(ctx, "SELECT name FROM gosaz_admin_saved_views WHERE id = $1", "legacy-view").Scan(&name))
-		assert.Equal(t, "Legacy", name)
-
-		require.NoError(t, native.Rollback(ctx, 1))
-		require.NoError(t, database.QueryRowContext(ctx, "SELECT data FROM forge_sessions WHERE token = $1", "legacy-session").Scan(&data))
-		require.NoError(t, database.QueryRowContext(ctx, "SELECT name FROM forge_admin_saved_views WHERE id = $1", "legacy-view").Scan(&name))
-	})
 }
 
 // twoInstances opens two connections to one migrated database, as two

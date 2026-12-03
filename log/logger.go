@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	logexporters "github.com/forgego/forge/log/exporters"
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
@@ -79,7 +79,7 @@ func newLoggerFromConfig(config *LoggingConfig, hooks ...Hook) (*Logger, error) 
 			core, closer = createFileCore(encoder, level, output.File)
 			closers = append(closers, closer)
 		case OutputRemote:
-			return nil, forgeerrors.NewNotImplementedError("remote log output is unsupported")
+			return nil, gosazerrors.NewNotImplementedError("remote log output is unsupported")
 		default:
 			continue
 		}

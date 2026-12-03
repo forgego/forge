@@ -1,6 +1,6 @@
 name: Install Smoke
 
-# Installs the forge CLI from the public module proxy, the way the README tells
+# Installs the saz CLI from the public module proxy, the way the README tells
 # users to, and checks that a new project builds and serves. Nothing here uses
 # the checkout except go.mod's Go version, so a replace directive or a local
 # build cannot hide a broken release.
@@ -97,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 5); do
-            if go install "github.com/forgego/forge/cmd/forge@${VERSION}"; then
+            if go install "github.com/forgego/forge/cmd/saz@${VERSION}"; then
               echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
               exit 0
             fi
@@ -106,15 +106,15 @@ jobs:
           done
           exit 1
 
-      - name: forge version reports the installed version
+      - name: saz version reports the installed version
         env:
           VERSION: ${{ steps.resolve.outputs.version }}
         run: |
           set -euo pipefail
-          got=$(forge version 2>/dev/null)
+          got=$(saz version 2>/dev/null)
           echo "$got"
-          if [ "$got" != "Forge ${VERSION}" ] && [ "$got" != "Gosaz ${VERSION}" ]; then
-            echo "::error::forge version printed '$got', want 'Gosaz ${VERSION}' (or 'Forge ${VERSION}' before the rename)"
+          if [ "$got" != "Gosaz ${VERSION}" ]; then
+            echo "::error::saz version printed '$got', want 'Gosaz ${VERSION}'"
             exit 1
           fi
 
@@ -124,16 +124,16 @@ jobs:
           VERSION: ${{ steps.resolve.outputs.version }}
         run: |
           set -euo pipefail
-          forge new smokeapp --template simple --database postgres --docker=false
+          saz new smokeapp --template simple --database postgres --docker=false
           cd smokeapp
           pinned=$(awk '$1 == "github.com/forgego/forge" { print $2 }' go.mod)
           if [ "$pinned" != "$VERSION" ]; then
-            echo "::error::forge new pinned github.com/forgego/forge '${pinned}', want ${VERSION}"
+            echo "::error::saz new pinned github.com/forgego/forge '${pinned}', want ${VERSION}"
             cat go.mod
             exit 1
           fi
-          forge add app blog --example
-          forge generate --models ./app/blog --output ./app/blog
+          saz add app blog --example
+          saz generate --models ./app/blog --output ./app/blog
           go mod tidy
           go build ./...
           go vet ./...
@@ -142,26 +142,26 @@ jobs:
       - name: Migrate, serve and shut down
         working-directory: ${{ runner.temp }}/smokeapp
         env:
-          FORGE_APP_ENV: production
-          FORGE_APP_DEBUG: 'false'
-          FORGE_SERVER_HOST: 127.0.0.1
-          FORGE_SERVER_PORT: '8000'
-          FORGE_DATABASE_HOST: 127.0.0.1
-          FORGE_DATABASE_PORT: '5432'
-          FORGE_DATABASE_USER: smoke
-          FORGE_DATABASE_PASSWORD: smoke
-          FORGE_DATABASE_NAME: smokeapp
+          GOSAZ_APP_ENV: production
+          GOSAZ_APP_DEBUG: 'false'
+          GOSAZ_SERVER_HOST: 127.0.0.1
+          GOSAZ_SERVER_PORT: '8000'
+          GOSAZ_DATABASE_HOST: 127.0.0.1
+          GOSAZ_DATABASE_PORT: '5432'
+          GOSAZ_DATABASE_USER: smoke
+          GOSAZ_DATABASE_PASSWORD: smoke
+          GOSAZ_DATABASE_NAME: smokeapp
         run: |
           set -euo pipefail
-          forge makemigrations initial --auto --models ./app/blog
-          forge migrate up
-          forge migrate status | tee status.txt
+          saz makemigrations initial --auto --models ./app/blog
+          saz migrate up
+          saz migrate status | tee status.txt
           if grep -qE 'DIRTY|Pending Migrations' status.txt; then
             echo "::error::migrations did not apply cleanly"
             exit 1
           fi
 
-          # The .env written by forge new supplies the production secrets.
+          # The .env written by saz new supplies the production secrets.
           ./server > server.log 2>&1 &
           pid=$!
           for i in $(seq 1 50); do

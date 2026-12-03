@@ -30,8 +30,8 @@ import (
 // TestMain configures explicit admin credentials for the suite: since the
 // framework ships no default login, tests must provide their own.
 func TestMain(m *testing.M) {
-	_ = os.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	_ = os.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	_ = os.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	_ = os.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 	os.Exit(m.Run())
 }
 
@@ -184,7 +184,7 @@ func TestBuildEcommerceRouter_HTTPReachability(t *testing.T) {
 				if status != http.StatusOK {
 					return newTestErr("expected / status 200, got %d", status)
 				}
-				if !strings.Contains(body, "Forge ecommerce example") || !strings.Contains(body, ">Storefront<") {
+				if !strings.Contains(body, "Gosaz ecommerce example") || !strings.Contains(body, ">Storefront<") {
 					return newTestErr("expected storefront page content, got %q", body)
 				}
 				return nil
@@ -473,8 +473,8 @@ func TestBuildEcommerceRouter_AdminAPIAuthFlow(t *testing.T) {
 }
 
 func TestBuildEcommerceRouter_AdminAPILoginConfiguredCredentials(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "ecommerce-admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "ecommerce-secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "ecommerce-admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "ecommerce-secret")
 
 	dbPath := filepath.Join(t.TempDir(), "ecommerce-admin-login-config-test.sqlite")
 	cfg := config.NewConfig()
@@ -2150,8 +2150,8 @@ func TestBuildEcommerceRouter_APISupportAndReturnFlow(t *testing.T) {
 
 func TestBuildEcommerceRouter_FullFrameworkWithSeedData(t *testing.T) {
 	ctx := context.Background()
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "admin123")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "admin123")
 
 	dbPath := filepath.Join(t.TempDir(), "ecommerce_seed_test.sqlite")
 	cfg := config.NewConfig()

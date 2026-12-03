@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strconv"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 // Pagination provides pagination functionality for API responses.
@@ -34,8 +34,8 @@ type PaginatedResponse struct {
 // Invalid values are replaced with defaults. A page_size above the configured
 // maximum is clamped to the maximum (MaxPageSize).
 func ParsePaginationParams(r *http.Request, defaultPageSize int) (page, pageSize, offset int) {
-	page = forgehttp.GetQueryInt(r, "page", 1)
-	pageSize = forgehttp.GetQueryInt(r, "page_size", defaultPageSize)
+	page = gosazhttp.GetQueryInt(r, "page", 1)
+	pageSize = gosazhttp.GetQueryInt(r, "page_size", defaultPageSize)
 
 	// Validate page
 	if page < 1 {
@@ -146,5 +146,5 @@ func BuildPaginatedResponse(r *http.Request, results interface{}, totalCount, pa
 // SendPaginatedResponse sends a paginated JSON response
 func SendPaginatedResponse(w http.ResponseWriter, r *http.Request, results interface{}, totalCount, page, pageSize int) error {
 	response := BuildPaginatedResponse(r, results, totalCount, page, pageSize)
-	return forgehttp.SendJSON(w, http.StatusOK, response)
+	return gosazhttp.SendJSON(w, http.StatusOK, response)
 }

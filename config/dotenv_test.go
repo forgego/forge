@@ -22,10 +22,10 @@ func chdirToTempProject(t *testing.T) string {
 
 func TestDotEnvValueIsVisibleThroughConfig(t *testing.T) {
 	dir := chdirToTempProject(t)
-	require.NoError(t, os.Unsetenv("FORGE_APP_NAME"))
-	t.Cleanup(func() { _ = os.Unsetenv("FORGE_APP_NAME") })
+	require.NoError(t, os.Unsetenv("GOSAZ_APP_NAME"))
+	t.Cleanup(func() { _ = os.Unsetenv("GOSAZ_APP_NAME") })
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".env"),
-		[]byte("FORGE_APP_NAME=dotenv-app-name\n"), 0644))
+		[]byte("GOSAZ_APP_NAME=dotenv-app-name\n"), 0644))
 
 	cfg := NewConfig()
 	require.Equal(t, "dotenv-app-name", cfg.GetString("app.name", ""))
@@ -33,10 +33,10 @@ func TestDotEnvValueIsVisibleThroughConfig(t *testing.T) {
 
 func TestDotEnvQuotedValueIsUnquoted(t *testing.T) {
 	dir := chdirToTempProject(t)
-	require.NoError(t, os.Unsetenv("FORGE_APP_NAME"))
-	t.Cleanup(func() { _ = os.Unsetenv("FORGE_APP_NAME") })
+	require.NoError(t, os.Unsetenv("GOSAZ_APP_NAME"))
+	t.Cleanup(func() { _ = os.Unsetenv("GOSAZ_APP_NAME") })
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".env"),
-		[]byte("# comment line\n\nFORGE_APP_NAME=\"quoted app name\"\n"), 0644))
+		[]byte("# comment line\n\nGOSAZ_APP_NAME=\"quoted app name\"\n"), 0644))
 
 	cfg := NewConfig()
 	require.Equal(t, "quoted app name", cfg.GetString("app.name", ""))
@@ -44,9 +44,9 @@ func TestDotEnvQuotedValueIsUnquoted(t *testing.T) {
 
 func TestExistingEnvironmentWinsOverDotEnv(t *testing.T) {
 	dir := chdirToTempProject(t)
-	t.Setenv("FORGE_APP_NAME", "from-environment")
+	t.Setenv("GOSAZ_APP_NAME", "from-environment")
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".env"),
-		[]byte("FORGE_APP_NAME=from-dotenv-file\n"), 0644))
+		[]byte("GOSAZ_APP_NAME=from-dotenv-file\n"), 0644))
 
 	cfg := NewConfig()
 	require.Equal(t, "from-environment", cfg.GetString("app.name", ""))
@@ -54,10 +54,10 @@ func TestExistingEnvironmentWinsOverDotEnv(t *testing.T) {
 
 func TestMalformedDotEnvLineIsIgnored(t *testing.T) {
 	dir := chdirToTempProject(t)
-	require.NoError(t, os.Unsetenv("FORGE_APP_NAME"))
-	t.Cleanup(func() { _ = os.Unsetenv("FORGE_APP_NAME") })
+	require.NoError(t, os.Unsetenv("GOSAZ_APP_NAME"))
+	t.Cleanup(func() { _ = os.Unsetenv("GOSAZ_APP_NAME") })
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".env"),
-		[]byte("THIS LINE HAS NO EQUALS SIGN\nFORGE_APP_NAME=after-malformed\n"), 0644))
+		[]byte("THIS LINE HAS NO EQUALS SIGN\nGOSAZ_APP_NAME=after-malformed\n"), 0644))
 
 	cfg := NewConfig()
 	require.NotNil(t, cfg)

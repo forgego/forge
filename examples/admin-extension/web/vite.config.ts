@@ -3,7 +3,7 @@ import path from "path";
 
 // Vite configuration for Gosaz Admin extensions.
 // Builds a library targeting ES module output with entry point index.js,
-// externalizing React and mapping it to the global ForgeAdmin.react.
+// externalizing React and mapping it to the global GosazAdmin.react.
 export default defineConfig({
   build: {
     outDir: "dist",
@@ -18,7 +18,7 @@ export default defineConfig({
       external: ["react", "react-dom"],
       output: {
         globals: {
-          react: "ForgeAdmin.react",
+          react: "GosazAdmin.react",
         },
       },
     },

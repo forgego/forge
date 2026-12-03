@@ -34,7 +34,7 @@ func freeTCPPort(t *testing.T) string {
 // drain, then a second SIGTERM. The second signal must kill the child at once
 // instead of being swallowed until server.graceful_timeout expires.
 func TestStartWithGracefulShutdownSecondSignalKills(t *testing.T) {
-	if os.Getenv("FORGE_TEST_SIGNAL_CHILD") == "1" {
+	if os.Getenv("GOSAZ_TEST_SIGNAL_CHILD") == "1" {
 		runSignalChild()
 		return
 	}
@@ -44,7 +44,7 @@ func TestStartWithGracefulShutdownSecondSignalKills(t *testing.T) {
 
 	port := freeTCPPort(t)
 	cmd := exec.Command(os.Args[0], "-test.run=^TestStartWithGracefulShutdownSecondSignalKills$")
-	cmd.Env = append(os.Environ(), "FORGE_TEST_SIGNAL_CHILD=1", "FORGE_TEST_SIGNAL_PORT="+port)
+	cmd.Env = append(os.Environ(), "GOSAZ_TEST_SIGNAL_CHILD=1", "GOSAZ_TEST_SIGNAL_PORT="+port)
 	require.NoError(t, cmd.Start())
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
@@ -103,7 +103,7 @@ func TestStartWithGracefulShutdownSecondSignalKills(t *testing.T) {
 func runSignalChild() {
 	settings := &config.Settings{
 		App:    config.AppSettings{Env: "test"},
-		Server: config.ServerSettings{Host: "127.0.0.1", Port: os.Getenv("FORGE_TEST_SIGNAL_PORT"), ReadTimeout: 60, WriteTimeout: 60, GracefulTimeout: 60},
+		Server: config.ServerSettings{Host: "127.0.0.1", Port: os.Getenv("GOSAZ_TEST_SIGNAL_PORT"), ReadTimeout: 60, WriteTimeout: 60, GracefulTimeout: 60},
 	}
 	database, err := db.NewDBWithDriver("sqlite3", ":memory:", db.WithMaxOpenConns(1), db.WithMaxIdleConns(1))
 	if err != nil {

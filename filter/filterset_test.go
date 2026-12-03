@@ -60,7 +60,7 @@ func TestDocumentedFilterSetRequestAPI(t *testing.T) {
 	security.AllowedLookups["username"] = []string{"icontains"}
 	security.AllowedLookups["id"] = []string{"in"}
 	fs.WithQueryset(base).WithSecurity(security)
-	if _, err := fs.ApplyQueryParams(context.Background(), httptest.NewRequest("GET", "/?username__icontains=forge", nil)); err != nil {
+	if _, err := fs.ApplyQueryParams(context.Background(), httptest.NewRequest("GET", "/?username__icontains=gosaz", nil)); err != nil {
 		t.Fatalf("allowed lookup: %v", err)
 	}
 	if _, err := fs.ApplyQueryParams(context.Background(), httptest.NewRequest("GET", "/?id__in=1,2", nil)); err != nil {

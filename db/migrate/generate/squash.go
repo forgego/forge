@@ -1,6 +1,6 @@
 package generate
 
-import forgeerrors "github.com/forgego/forge/errors"
+import gosazerrors "github.com/forgego/forge/errors"
 
 // Squasher squashes multiple migrations into a single migration
 type Squasher struct {
@@ -16,5 +16,5 @@ func NewSquasher(migrationsDir string) *Squasher {
 
 // SquashMigrations squashes migrations from startVersion to endVersion into a single migration
 func (s *Squasher) SquashMigrations(startVersion, endVersion, newName string) error {
-	return forgeerrors.NewNotImplementedError("migrations squash")
+	return gosazerrors.NewNotImplementedError("migrations squash")
 }

@@ -15,9 +15,6 @@ import (
 // and application migration versions never collide.
 const MigrationsTable = "gosaz_framework_migrations"
 
-// LegacyMigrationsTable is the pre-Gosaz framework migration ledger name.
-const LegacyMigrationsTable = "forge_framework_migrations"
-
 //go:embed migrations
 var migrationFiles embed.FS
 
@@ -29,7 +26,6 @@ var migrationSet = embeddedmigrate.Set{
 	Name:           "stores",
 	FS:             mustSub(migrationFiles, "migrations"),
 	Table:          MigrationsTable,
-	LegacyTable:    LegacyMigrationsTable,
 	Description:    "framework store",
 	ErrNotMigrated: ErrNotMigrated,
 	MigrateCommand: "saz migrate up",

@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
-	forgehttp "github.com/forgego/forge/server"
+	gosazerrors "github.com/forgego/forge/errors"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -141,7 +141,7 @@ func (m *priceTestManager) Get(ctx context.Context, id int64) (interface{}, erro
 	defer m.mu.Unlock()
 	item, ok := m.items[id]
 	if !ok {
-		return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+		return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 	}
 	cp := *item
 	return &cp, nil
@@ -168,7 +168,7 @@ func TestBaseViewSet_Create_InvalidFieldValueReturns400(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/items/", bytes.NewBufferString(`{"price":"abc"}`))
@@ -247,11 +247,11 @@ func TestBaseViewSet_Create_RejectsInvalidBase64ForBytes(t *testing.T) {
 	assert.Equal(t, 0, mgr.createCalls)
 }
 
-func newPriceTestHandler(mgr *priceTestManager) *forgehttp.Router {
+func newPriceTestHandler(mgr *priceTestManager) *gosazhttp.Router {
 	vs := NewBaseViewSet(newPriceTestSerializer, mgr, &priceTestItem{})
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return handler
 }
@@ -266,7 +266,7 @@ func TestBaseViewSet_Patch_ConvertsFloat(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	req := httptest.NewRequest(http.MethodPatch, "/api/items/1", bytes.NewBufferString(`{"price": 12.5}`))

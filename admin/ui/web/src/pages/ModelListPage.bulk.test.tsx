@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ForgeAdmin, clearRegisteredActionForms } from "../lib/extensions/api";
+import { GosazAdmin, clearRegisteredActionForms } from "../lib/extensions/api";
 import ModelListPage from "./ModelListPage";
 
 const executeActionMock = vi.hoisted(() => vi.fn());
@@ -83,7 +83,7 @@ describe("ModelListPage bulk action feedback", () => {
 
   it("submits parameters from a registered bulk action form", async () => {
     executeActionMock.mockResolvedValue({ success: true, affected: 1 });
-    ForgeAdmin.registerActionForm("activate", ({ model, ids, onSubmit, pending }) => (
+    GosazAdmin.registerActionForm("activate", ({ model, ids, onSubmit, pending }) => (
       <form onSubmit={(event) => {
         event.preventDefault();
         onSubmit({ reason: new FormData(event.currentTarget).get("reason") });

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 )
 
 // AggregateValuer is an optional capability that QuerySet implementations may
@@ -34,7 +34,7 @@ type resolvedAggregate struct {
 func AggregateValues[T any](ctx context.Context, qs QuerySet[T], aggs ...Aggregate) (map[string]any, error) {
 	valuer, ok := qs.(AggregateValuer)
 	if !ok {
-		return nil, forgeerrors.NewNotImplementedError("AggregateValues for this QuerySet implementation")
+		return nil, gosazerrors.NewNotImplementedError("AggregateValues for this QuerySet implementation")
 	}
 	return valuer.AggregateValues(ctx, aggs...)
 }
@@ -130,7 +130,7 @@ func (qs *BaseQuerySet[T]) checkManyToManyHop(fieldPath string) error {
 			break
 		}
 		if rel.Type == RelationManyToMany {
-			return forgeerrors.NewNotImplementedError(
+			return gosazerrors.NewNotImplementedError(
 				fmt.Sprintf("aggregate field %s: aggregates across many-to-many relations are not supported yet", fieldPath),
 			)
 		}
@@ -162,7 +162,7 @@ func isNumericType(t reflect.Type) bool {
 
 func (qs *BaseQuerySet[T]) resolveAggregates(aggs []Aggregate) ([]resolvedAggregate, error) {
 	if len(aggs) == 0 {
-		return nil, forgeerrors.NewInvalidInputError("aggregates", "at least one aggregate is required")
+		return nil, gosazerrors.NewInvalidInputError("aggregates", "at least one aggregate is required")
 	}
 	resolved := make([]resolvedAggregate, 0, len(aggs))
 	names := make(map[string]bool, len(aggs))
@@ -171,7 +171,7 @@ func (qs *BaseQuerySet[T]) resolveAggregates(aggs []Aggregate) ([]resolvedAggreg
 		switch function {
 		case string(AggCount), string(AggSum), string(AggAvg), string(AggMin), string(AggMax):
 		default:
-			return nil, forgeerrors.NewNotImplementedError("aggregate " + aggregate.Func)
+			return nil, gosazerrors.NewNotImplementedError("aggregate " + aggregate.Func)
 		}
 		name := aggregate.Name
 		if name == "" {
@@ -181,7 +181,7 @@ func (qs *BaseQuerySet[T]) resolveAggregates(aggs []Aggregate) ([]resolvedAggreg
 			name = strings.ToLower(function) + "_" + aggregate.Field
 		}
 		if names[name] {
-			return nil, forgeerrors.NewInvalidInputError("aggregates", "duplicate aggregate name "+name)
+			return nil, gosazerrors.NewInvalidInputError("aggregates", "duplicate aggregate name "+name)
 		}
 		names[name] = true
 
@@ -200,13 +200,13 @@ func (qs *BaseQuerySet[T]) resolveAggregates(aggs []Aggregate) ([]resolvedAggreg
 			}
 			field, _, err := qs.schema.ResolvePath(aggregate.Field)
 			if err != nil {
-				return nil, forgeerrors.NewInvalidInputError(aggregate.Field, "field does not resolve to a model column")
+				return nil, gosazerrors.NewInvalidInputError(aggregate.Field, "field does not resolve to a model column")
 			}
 			item.column = EscapeIdentifier(field.DBColumn)
 			item.fieldType = field.Type
 			if function == string(AggSum) || function == string(AggAvg) {
 				if !isNumericType(item.fieldType) {
-					return nil, forgeerrors.NewInvalidInputError(aggregate.Field, fmt.Sprintf("%s aggregate requires a numeric field, got %v", function, item.fieldType))
+					return nil, gosazerrors.NewInvalidInputError(aggregate.Field, fmt.Sprintf("%s aggregate requires a numeric field, got %v", function, item.fieldType))
 				}
 			}
 		}

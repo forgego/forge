@@ -15,14 +15,14 @@ import (
 
 	adminrest "github.com/forgego/forge/admin/api/rest"
 	admincore "github.com/forgego/forge/admin/core"
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	"github.com/forgego/forge/api/authentication"
 	"github.com/forgego/forge/api/permissions"
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/identity/models"
 	"github.com/forgego/forge/identity/repository"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/go-chi/chi/v5"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/spf13/cobra"
@@ -35,10 +35,10 @@ type entrypointTarget struct {
 	Value string `json:"value"`
 }
 
-type entrypointSerializer struct{ *forgeapi.BaseSerializer }
+type entrypointSerializer struct{ *gosazapi.BaseSerializer }
 
-func newEntrypointSerializer() forgeapi.Serializer {
-	return &entrypointSerializer{BaseSerializer: forgeapi.NewBaseSerializer(map[string]interface{}{})}
+func newEntrypointSerializer() gosazapi.Serializer {
+	return &entrypointSerializer{BaseSerializer: gosazapi.NewBaseSerializer(map[string]interface{}{})}
 }
 func (*entrypointSerializer) Fields() []string { return []string{"value"} }
 
@@ -197,7 +197,7 @@ func TestPrincipalEntryPointsDenyUnavailableUsers(t *testing.T) {
 				require.NoError(t, sqlDB.QueryRow("SELECT value FROM entrypoint_targets WHERE id = 1").Scan(&value))
 				assert.Equal(t, "original", value, "%s must leave the target row unchanged", entrypoint)
 			}
-			identityDB := mustForgeDB(t, dsn)
+			identityDB := mustGosazDB(t, dsn)
 			defer identityDB.Close()
 			userStore := repository.NewUserRepository(identityDB)
 			if tc.username == "inactive" {
@@ -223,12 +223,12 @@ func TestPrincipalEntryPointsDenyUnavailableUsers(t *testing.T) {
 			if tc.username == "inactive" {
 				apiUser = &models.User{ID: 1, Username: "inactive", IsActive: false, IsStaff: true}
 			}
-			apiView := forgeapi.NewBaseViewSet(newEntrypointSerializer, &sqliteTargetWriter{db: sqlDB, limit: 100}, &entrypointTarget{})
+			apiView := gosazapi.NewBaseViewSet(newEntrypointSerializer, &sqliteTargetWriter{db: sqlDB, limit: 100}, &entrypointTarget{})
 			apiView.Authentication = []authentication.Authentication{apiAuth{user: apiUser}}
 			apiView.Permissions = []permissions.Permission{permissions.NewIsAuthenticated(), permissions.NewIsStaffUser()}
-			apiRouter := forgeapi.NewRouter("/api")
+			apiRouter := gosazapi.NewRouter("/api")
 			apiRouter.Register("entrypoint_targets", apiView)
-			apiMux := forgehttp.NewRouter()
+			apiMux := gosazhttp.NewRouter()
 			apiRouter.RegisterRoutes(apiMux)
 			apiReq := httptest.NewRequest(http.MethodPost, "/api/entrypoint_targets/", strings.NewReader(`{"value":"changed"}`))
 			apiRec := httptest.NewRecorder()
@@ -236,8 +236,8 @@ func TestPrincipalEntryPointsDenyUnavailableUsers(t *testing.T) {
 			require.Equal(t, tc.apiCode, apiRec.Code, apiRec.Body.String())
 			assertTarget("API viewset")
 
-			t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-			t.Setenv("FORGE_DATABASE_NAME", dsn)
+			t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+			t.Setenv("GOSAZ_DATABASE_NAME", dsn)
 			registry := core.GetRegistry()
 			registry.RegisterCommand("mutate", &sqliteBusinessCommand{db: sqlDB})
 			root := registry.BuildRootCommand()
@@ -266,7 +266,7 @@ CREATE TABLE users (
 	return err
 }
 
-func mustForgeDB(t *testing.T, dsn string) *db.DB {
+func mustGosazDB(t *testing.T, dsn string) *db.DB {
 	t.Helper()
 	database, err := db.NewDBWithDriver("sqlite", dsn)
 	require.NoError(t, err)

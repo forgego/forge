@@ -11,8 +11,8 @@ import (
 
 func configureMigrationDB(t *testing.T, path string) {
 	t.Helper()
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", path)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", path)
 }
 
 func openTestLedger(t *testing.T, dir, dbPath string) *sql.DB {

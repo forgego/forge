@@ -61,7 +61,7 @@ func TestValidateField_Choices(t *testing.T) {
 
 func TestDocumentedValidatorFieldAPI(t *testing.T) {
 	v := NewValidator()
-	assert.NoError(t, v.ValidateField("forge", "min=3"))
+	assert.NoError(t, v.ValidateField("gosaz", "min=3"))
 	assert.Error(t, v.ValidateField("go", "min=3"))
 }
 

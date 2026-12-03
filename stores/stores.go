@@ -4,7 +4,7 @@
 //
 // It backs:
 //
-//   - scs sessions (the forge_session cookie): Stores.Sessions
+//   - scs sessions (the gosaz_session cookie): Stores.Sessions
 //   - API throttling counters: Stores.RateLimiter
 //   - admin bearer tokens: Stores.AdminTokens
 //   - the admin login lockout: Stores.LoginAttempts
@@ -95,6 +95,6 @@ func (s *Stores) cleanupExpired(ctx context.Context, statement string) {
 	s.mu.Unlock()
 
 	if _, err := s.db.ExecContext(ctx, statement, unixMillis(now)); err != nil {
-		log.Printf("forge/stores: deleting expired rows: %v", err)
+		log.Printf("gosaz/stores: deleting expired rows: %v", err)
 	}
 }

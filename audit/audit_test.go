@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	forgeDB "github.com/forgego/forge/db"
+	gosazDB "github.com/forgego/forge/db"
 	_ "github.com/mattn/go-sqlite3"
 )
 
 func TestSQLSinkWritesWithCallerTransaction(t *testing.T) {
 	ctx := context.Background()
-	db, err := forgeDB.NewDBWithDriver("sqlite3", ":memory:")
+	db, err := gosazDB.NewDBWithDriver("sqlite3", ":memory:")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,7 @@ func TestSQLSinkWritesWithCallerTransaction(t *testing.T) {
 		t.Fatal(err)
 	}
 	var ledgerRows int
-	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM gosaz_audit_migrations WHERE version=2 AND status='applied'").Scan(&ledgerRows); err != nil || ledgerRows != 1 {
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM gosaz_audit_migrations WHERE version=1 AND status='applied'").Scan(&ledgerRows); err != nil || ledgerRows != 1 {
 		t.Fatalf("audit migration ledger rows=%d, error=%v", ledgerRows, err)
 	}
 	event := Event{ActorID: "user-1", ActorKind: "user", Operation: "update", Outcome: OutcomeSuccess, CorrelationID: "req-1", Source: "admin"}

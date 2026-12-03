@@ -135,8 +135,8 @@ func (c *AddHandlerCommand) Execute(ctx *core.Context, args []string) error {
 // renderHandlerTemplate supplies the route path under both names used by
 // existing handler templates, including project overrides.
 func renderHandlerTemplate(data templates.TemplateData) ([]byte, error) {
-	path := filepath.Join(".forge", "templates", "handlers.go.tmpl")
-	content, err := safepath.ReadFile(filepath.Join(".", ".forge", "templates"), path)
+	path := filepath.Join(".gosaz", "templates", "handlers.go.tmpl")
+	content, err := safepath.ReadFile(filepath.Join(".", ".gosaz", "templates"), path)
 	if os.IsNotExist(err) {
 		content, err = templates.ReadTemplate("handlers.go.tmpl")
 	}

@@ -31,11 +31,11 @@ func TestLintNativeTransactionAndDirectionRules(t *testing.T) {
 		name, sql, want string
 	}{
 		{"forward_only", "CREATE TABLE products (id INT);", ""},
-		{"destructive_down", "CREATE TABLE products (id INT);\n-- forge:down\nDROP TABLE products;", ""},
-		{"txmode_none", "-- forge:txmode none\nCREATE INDEX CONCURRENTLY idx ON products(id);", ""},
-		{"non_tx_ddl", "CREATE INDEX CONCURRENTLY idx ON products(id);", "up SQL requires -- forge:txmode none"},
+		{"destructive_down", "CREATE TABLE products (id INT);\n-- gosaz:down\nDROP TABLE products;", ""},
+		{"txmode_none", "-- gosaz:txmode none\nCREATE INDEX CONCURRENTLY idx ON products(id);", ""},
+		{"non_tx_ddl", "CREATE INDEX CONCURRENTLY idx ON products(id);", "up SQL requires -- gosaz:txmode none"},
 		{"explicit_tx", "BEGIN; SELECT 1; COMMIT;", "up SQL contains explicit transaction control"},
-		{"explicit_down_tx", "SELECT 1;\n-- forge:down\nBEGIN; SELECT 1; COMMIT;", "down SQL contains explicit transaction control"},
+		{"explicit_down_tx", "SELECT 1;\n-- gosaz:down\nBEGIN; SELECT 1; COMMIT;", "down SQL contains explicit transaction control"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "000001_"+tc.name+".sql")

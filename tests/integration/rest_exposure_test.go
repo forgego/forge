@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	"github.com/forgego/forge/api/docs"
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/orm"
@@ -91,9 +91,9 @@ func TestRESTExposure_UnregisteredModel_NoRouteOrDocs(t *testing.T) {
 	require.Equal(t, "secret-xyz", unregItem.SecretToken)
 
 	// Register ONLY the registered model on the API router
-	apiRouter := forgeapi.NewRouter("/api/v1")
-	vs := forgeapi.NewBaseViewSet(
-		func() forgeapi.Serializer { return forgeapi.NewBaseSerializer(nil) },
+	apiRouter := gosazapi.NewRouter("/api/v1")
+	vs := gosazapi.NewBaseViewSet(
+		func() gosazapi.Serializer { return gosazapi.NewBaseSerializer(nil) },
 		regMgr,
 		&ExposureRegisteredModel{},
 	)
@@ -145,7 +145,7 @@ func TestRESTExposure_UnregisteredModel_NoRouteOrDocs(t *testing.T) {
 
 	// 3. OpenAPI paths: Contains no paths for unregistered model
 	t.Run("OpenAPI paths exclude unregistered model", func(t *testing.T) {
-		gen := docs.NewOpenAPIGenerator("Exposure Test API", "1.0.0").WithRoutes(forgeapi.DocsRoutes(apiRouter.Routes()))
+		gen := docs.NewOpenAPIGenerator("Exposure Test API", "1.0.0").WithRoutes(gosazapi.DocsRoutes(apiRouter.Routes()))
 		spec := gen.Generate()
 		require.NotEmpty(t, spec.Paths)
 
@@ -187,7 +187,7 @@ func (DistinctExposureModel) Fields() []schema.Field {
 }
 
 type distinctExposureSerializer struct {
-	*forgeapi.BaseSerializer
+	*gosazapi.BaseSerializer
 	getAction func() string
 }
 
@@ -228,11 +228,11 @@ func TestRESTExposure_DistinctCreateUpdateResponseAllowlists(t *testing.T) {
 	manager, err := orm.NewManagerWithDB[DistinctExposureModel]("distinct_exposure_models", database)
 	require.NoError(t, err)
 
-	var vs *forgeapi.BaseViewSet
-	vs = forgeapi.NewBaseViewSet(
-		func() forgeapi.Serializer {
+	var vs *gosazapi.BaseViewSet
+	vs = gosazapi.NewBaseViewSet(
+		func() gosazapi.Serializer {
 			return &distinctExposureSerializer{
-				BaseSerializer: forgeapi.NewBaseSerializer(nil),
+				BaseSerializer: gosazapi.NewBaseSerializer(nil),
 				getAction: func() string {
 					if vs == nil {
 						return ""
@@ -247,7 +247,7 @@ func TestRESTExposure_DistinctCreateUpdateResponseAllowlists(t *testing.T) {
 	vs.Authentication = nil
 	vs.Permissions = nil
 
-	apiRouter := forgeapi.NewRouter("/api/v1")
+	apiRouter := gosazapi.NewRouter("/api/v1")
 	apiRouter.Register("contracts", vs)
 	mux := server.NewRouter()
 	apiRouter.RegisterRoutes(mux)
@@ -420,18 +420,18 @@ func TestRESTExposure_FieldLevelReadAndWriteDenials(t *testing.T) {
 	manager, err := orm.NewManagerWithDB[FieldDenialTestModel]("field_denial_models", database)
 	require.NoError(t, err)
 
-	vs := forgeapi.NewBaseViewSet(
-		func() forgeapi.Serializer { return forgeapi.NewBaseSerializer(nil) },
+	vs := gosazapi.NewBaseViewSet(
+		func() gosazapi.Serializer { return gosazapi.NewBaseSerializer(nil) },
 		manager,
 		&FieldDenialTestModel{},
 	)
-	vs.ExcludeResponseFields = forgeapi.NonSerializableFields(&FieldDenialTestModel{})
-	vs.ReadOnlyRequestFields = forgeapi.NonEditableFields(&FieldDenialTestModel{})
+	vs.ExcludeResponseFields = gosazapi.NonSerializableFields(&FieldDenialTestModel{})
+	vs.ReadOnlyRequestFields = gosazapi.NonEditableFields(&FieldDenialTestModel{})
 	vs.RejectUnknownRequestFields = true
 	vs.Authentication = nil
 	vs.Permissions = nil
 
-	apiRouter := forgeapi.NewRouter("/api/v1")
+	apiRouter := gosazapi.NewRouter("/api/v1")
 	apiRouter.Register("denials", vs)
 	mux := server.NewRouter()
 	apiRouter.RegisterRoutes(mux)

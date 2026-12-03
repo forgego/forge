@@ -67,7 +67,7 @@ func sessionRoundTrip(t *testing.T, writer, reader *httptest.Server) string {
 	require.Equal(t, http.StatusNoContent, resp.StatusCode)
 	var cookie *http.Cookie
 	for _, c := range resp.Cookies() {
-		if c.Name == "forge_session" {
+		if c.Name == "gosaz_session" {
 			cookie = c
 		}
 	}

@@ -11,7 +11,6 @@ retract (
 ignore (
 	./admin/ui/web/node_modules
 	./docs-site
-	./forge/admin/ui/web/node_modules
 )
 
 require (

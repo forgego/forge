@@ -26,7 +26,7 @@ async function login(page: Page) {
 }
 
 test.describe('Reference Admin Extension', () => {
-  test('loads reference extension, shows nav, renders page, and freezes ForgeAdmin', async ({
+  test('loads reference extension, shows nav, renders page, and freezes GosazAdmin', async ({
     page,
   }) => {
     expect(fs.existsSync(ASSET_PATH)).toBe(true);
@@ -45,16 +45,16 @@ test.describe('Reference Admin Extension', () => {
     // 1) Login
     await login(page);
 
-    // 2) Verify ForgeAdmin is frozen and has version 1
+    // 2) Verify GosazAdmin is frozen and has version 1
     const isFrozen = await page.evaluate(() => {
-      const win = window as Window & { ForgeAdmin?: unknown };
-      return win.ForgeAdmin ? Object.isFrozen(win.ForgeAdmin) : false;
+      const win = window as Window & { GosazAdmin?: unknown };
+      return win.GosazAdmin ? Object.isFrozen(win.GosazAdmin) : false;
     });
     expect(isFrozen).toBe(true);
 
     const version = await page.evaluate(() => {
-      const win = window as Window & { ForgeAdmin?: { version?: number } };
-      return win.ForgeAdmin?.version;
+      const win = window as Window & { GosazAdmin?: { version?: number } };
+      return win.GosazAdmin?.version;
     });
     expect(version).toBe(1);
 

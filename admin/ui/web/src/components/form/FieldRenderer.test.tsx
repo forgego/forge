@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { adminAPI } from "../../api/client";
 import { FieldRenderer } from "./FieldRenderer";
 import type { FieldMetadata } from "../../api/types";
-import { ForgeAdmin, clearRegisteredFieldEditors } from "../../lib/extensions/api";
+import { GosazAdmin, clearRegisteredFieldEditors } from "../../lib/extensions/api";
 
 describe("FieldRenderer", () => {
   const uploadUnsupportedField: FieldMetadata = {
@@ -136,7 +136,7 @@ describe("FieldRenderer", () => {
   });
 
   it("renders a registered custom extension field editor when available", () => {
-    ForgeAdmin.registerFieldEditor(
+    GosazAdmin.registerFieldEditor(
       { model: "products", field: "tags" },
       ({ value }) => <div data-testid="custom-tags-editor">Tags: {String(value)}</div>
     );

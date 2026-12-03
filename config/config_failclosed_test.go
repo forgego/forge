@@ -6,8 +6,8 @@ import (
 )
 
 func TestEnsureSecretsFailClosedWhenRandomnessFails(t *testing.T) {
-	t.Setenv("FORGE_SECURITY_SECRET_KEY", "")
-	t.Setenv("FORGE_SECURITY_SESSION_SECRET", "")
+	t.Setenv("GOSAZ_SECURITY_SECRET_KEY", "")
+	t.Setenv("GOSAZ_SECURITY_SESSION_SECRET", "")
 
 	orig := randRead
 	randRead = func([]byte) (int, error) { return 0, errors.New("simulated entropy failure") }

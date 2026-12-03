@@ -114,7 +114,7 @@ func NewDBFromConfig(cfg *config.Config) (*DB, error) {
 	port := cfg.GetInt("database.port", 5432)
 	user := cfg.GetString("database.user", "postgres")
 	password := cfg.GetString("database.password", "")
-	name := cfg.GetString("database.name", "forge")
+	name := cfg.GetString("database.name", "gosaz")
 	sslmode := cfg.GetString("database.sslmode", "disable")
 
 	var dsn string

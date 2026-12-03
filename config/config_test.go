@@ -49,8 +49,8 @@ func TestNewConfig_GeneratesSecrets(t *testing.T) {
 }
 
 func TestNewConfig_OverridesPlaceholderSecrets(t *testing.T) {
-	t.Setenv("FORGE_SECURITY_SECRET_KEY", "change-me-in-production-with-random-string")
-	t.Setenv("FORGE_SECURITY_SESSION_SECRET", "secret")
+	t.Setenv("GOSAZ_SECURITY_SECRET_KEY", "change-me-in-production-with-random-string")
+	t.Setenv("GOSAZ_SECURITY_SESSION_SECRET", "secret")
 
 	cfg := NewConfig()
 	for _, key := range []string{
@@ -68,8 +68,8 @@ func TestNewConfig_OverridesPlaceholderSecrets(t *testing.T) {
 }
 
 func TestConfigGeneratedSecretsReportsOnlyGeneratedKeyNames(t *testing.T) {
-	t.Setenv("FORGE_SECURITY_SECRET_KEY", "this-is-an-explicit-strong-secret-key-value")
-	t.Setenv("FORGE_SECURITY_SESSION_SECRET", "")
+	t.Setenv("GOSAZ_SECURITY_SECRET_KEY", "this-is-an-explicit-strong-secret-key-value")
+	t.Setenv("GOSAZ_SECURITY_SESSION_SECRET", "")
 
 	cfg := NewConfig()
 	want := []string{"security.session_secret"}
@@ -92,7 +92,7 @@ func TestNewConfig_Defaults(t *testing.T) {
 		key      string
 		expected interface{}
 	}{
-		{"app.name", "app.name", "forge"},
+		{"app.name", "app.name", "gosaz"},
 		{"app.env", "app.env", "development"},
 		{"app.debug", "app.debug", false},
 		{"app.version", "app.version", "0.1.0"},
@@ -105,13 +105,13 @@ func TestNewConfig_Defaults(t *testing.T) {
 		{"database.port", "database.port", 5432},
 		{"database.user", "database.user", "postgres"},
 		{"database.password", "database.password", ""},
-		{"database.name", "database.name", "forge"},
+		{"database.name", "database.name", "gosaz"},
 		{"database.sslmode", "database.sslmode", "disable"},
 		{"database.max_open_conns", "database.max_open_conns", 25},
 		{"database.max_idle_conns", "database.max_idle_conns", 10},
 		{"admin.enabled", "admin.enabled", true},
 		{"admin.path", "admin.path", "/admin"},
-		{"admin.title", "admin.title", "forge Admin"},
+		{"admin.title", "admin.title", "gosaz Admin"},
 	}
 
 	for _, tt := range tests {
@@ -139,8 +139,8 @@ func TestConfig_GetString(t *testing.T) {
 
 	// Test existing key
 	result := cfg.GetString("app.name", "default")
-	if result != "forge" {
-		t.Errorf("GetString('app.name') = %q, want 'forge'", result)
+	if result != "gosaz" {
+		t.Errorf("GetString('app.name') = %q, want 'gosaz'", result)
 	}
 
 	// Test non-existing key with default
@@ -275,11 +275,11 @@ func TestPoolConfig_Struct(t *testing.T) {
 }
 
 func TestNewConfig_EnvironmentOverrides(t *testing.T) {
-	t.Setenv("FORGE_SERVER_HOST", "0.0.0.0")
-	t.Setenv("FORGE_SERVER_PORT", "8020")
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_SERVER_HOST", "0.0.0.0")
+	t.Setenv("GOSAZ_SERVER_PORT", "8020")
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
 	secret := strings.Repeat("a", 64)
-	t.Setenv("FORGE_SECURITY_SESSION_SECRET", secret)
+	t.Setenv("GOSAZ_SECURITY_SESSION_SECRET", secret)
 	cfg := NewConfig()
 	if got := cfg.GetString("server.host", ""); got != "0.0.0.0" {
 		t.Errorf("host = %q", got)

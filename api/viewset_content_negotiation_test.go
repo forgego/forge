@@ -18,7 +18,7 @@ import (
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -46,7 +46,7 @@ func newCNTestSerializer() Serializer {
 	return &cnTestSerializer{BaseSerializer: NewBaseSerializer(make(map[string]interface{}))}
 }
 
-func setupCNViewSet(t *testing.T, perPage int) (*orm.Manager[cnTestItem], *forgehttp.Router) {
+func setupCNViewSet(t *testing.T, perPage int) (*orm.Manager[cnTestItem], *gosazhttp.Router) {
 	t.Helper()
 	database, err := db.NewDBWithDriver("sqlite3", filepath.Join(t.TempDir(), "cn.sqlite"), db.WithMaxOpenConns(1))
 	require.NoError(t, err)
@@ -81,7 +81,7 @@ func setupCNViewSet(t *testing.T, perPage int) (*orm.Manager[cnTestItem], *forge
 	}
 	router := NewRouter("/api")
 	router.Register("items", cfg)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return manager, handler
 }
@@ -536,7 +536,7 @@ func TestBaseViewSet_FormBoolCoercionEmbeddedAndDBTagEndToEnd(t *testing.T) {
 	}
 	router := NewRouter("/api")
 	router.Register("bools", cfg)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	form := url.Values{}
@@ -623,7 +623,7 @@ func TestBaseViewSet_CustomJSONParserUsedOnCreate(t *testing.T) {
 	}
 	router := NewRouter("/api")
 	router.Register("items", cfg)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	t.Run("unwraps data envelope on create", func(t *testing.T) {
@@ -686,7 +686,7 @@ func TestBaseViewSet_MultipleAcceptHeaderLinesNegotiateJSON(t *testing.T) {
 	}
 	router := NewRouter("/api")
 	router.Register("items", cfg)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/items/", nil)

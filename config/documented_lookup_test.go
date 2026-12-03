@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Dotted configuration keys have the documented FORGE_ environment form.
+// Dotted configuration keys have the documented GOSAZ_ environment form.
 func TestEnvironmentOverridesDottedConfigurationKeys(t *testing.T) {
 	keys := NewConfig().AllKeys()
 	if len(keys) < 20 {
@@ -16,11 +16,11 @@ func TestEnvironmentOverridesDottedConfigurationKeys(t *testing.T) {
 	}
 	for i, key := range keys {
 		value := strings.Repeat("x", 64) + string(rune('a'+i))
-		t.Setenv("FORGE_"+strings.ToUpper(strings.ReplaceAll(key, ".", "_")), value)
+		t.Setenv("GOSAZ_"+strings.ToUpper(strings.ReplaceAll(key, ".", "_")), value)
 	}
 	// The documented form must also work through typed accessors used by the DB layer.
-	t.Setenv("FORGE_DATABASE_MAX_OPEN_CONNS", "7")
-	t.Setenv("FORGE_DATABASE_CONN_MAX_LIFETIME", "13m")
+	t.Setenv("GOSAZ_DATABASE_MAX_OPEN_CONNS", "7")
+	t.Setenv("GOSAZ_DATABASE_CONN_MAX_LIFETIME", "13m")
 	cfg := NewConfig()
 	for i, key := range keys {
 		if key == "database.max_open_conns" || key == "database.conn_max_lifetime" {
@@ -65,7 +65,7 @@ func TestConfigSearchesCurrentAndAdjacentConfigDirectories(t *testing.T) {
 // DATABASE_URL has no config key or connection-string effect.
 func TestDatabaseURLIsNotAConfiguredSetting(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://ignored/elsewhere")
-	t.Setenv("FORGE_DATABASE_HOST", "localhost")
+	t.Setenv("GOSAZ_DATABASE_HOST", "localhost")
 	cfg := NewConfig()
 	if cfg.IsSet("database_url") || cfg.IsSet("database.url") {
 		t.Fatal("unexpected DATABASE_URL setting")

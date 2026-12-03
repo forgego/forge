@@ -8,7 +8,7 @@ import { Input } from "../components/ui/input";
 function resolveSiteTitle(): string {
   if (typeof document !== "undefined") {
     const metaTitle = document
-      .querySelector('meta[name="forge-site-title"]')
+      .querySelector('meta[name="gosaz-site-title"]')
       ?.getAttribute("content")
       ?.trim();
     if (metaTitle) return metaTitle;
@@ -215,7 +215,7 @@ export default function LoginPage() {
           Every model you register shows up here with list, search, filters,
           forms and history.
           <span className="mt-2.5 block font-mono text-meta font-normal text-subtle-foreground">
-            forge admin
+            gosaz admin
           </span>
         </blockquote>
       </aside>

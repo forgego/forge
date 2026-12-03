@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export const RECENTS_STORAGE_KEY = "forge.admin.recents";
+export const RECENTS_STORAGE_KEY = "gosaz.admin.recents";
 export const MAX_RECENTS = 5;
 
 export interface RecentItem {

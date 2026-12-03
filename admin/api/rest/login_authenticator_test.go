@@ -31,8 +31,8 @@ func (e *customDeniedError) Error() string      { return "custom denied" }
 func (e *customDeniedError) InvalidLogin() bool { return true }
 
 func TestHandleLogin_AuthenticatorSuccess(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "")
 
 	tokens := newAdminSessionStore()
 	router := NewRouter(core.NewRegistry()).SetStores(Stores{
@@ -74,8 +74,8 @@ func TestHandleLogin_AuthenticatorSuccess(t *testing.T) {
 }
 
 func TestHandleLogin_AuthenticatorInvalid_FallsBackToEnvWhenSet(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "envadmin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "envsecret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "envadmin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "envsecret")
 
 	router := newTestRouter(core.NewRegistry())
 	router.SetLoginAuthenticator(&fakeAuthenticator{
@@ -100,8 +100,8 @@ func TestHandleLogin_AuthenticatorInvalid_FallsBackToEnvWhenSet(t *testing.T) {
 }
 
 func TestHandleLogin_AuthenticatorInvalid_FallsBackToEnvWithWrongPassword(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "envadmin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "envsecret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "envadmin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "envsecret")
 
 	router := newTestRouter(core.NewRegistry())
 	router.SetLoginAuthenticator(&fakeAuthenticator{
@@ -127,8 +127,8 @@ func TestHandleLogin_AuthenticatorInvalid_FallsBackToEnvWithWrongPassword(t *tes
 }
 
 func TestHandleLogin_AuthenticatorInvalid_NoEnvConfigured(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "")
 
 	router := newTestRouter(core.NewRegistry())
 	router.SetLoginAuthenticator(&fakeAuthenticator{
@@ -154,8 +154,8 @@ func TestHandleLogin_AuthenticatorInvalid_NoEnvConfigured(t *testing.T) {
 }
 
 func TestHandleLogin_AuthenticatorInfraError(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "")
 
 	limiter := newLoginLimiter()
 	router := NewRouter(core.NewRegistry()).SetStores(Stores{
@@ -187,8 +187,8 @@ func TestHandleLogin_AuthenticatorInfraError(t *testing.T) {
 }
 
 func TestHandleLogin_NoAuthenticatorAndNoEnv(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "")
 
 	router := newTestRouter(core.NewRegistry())
 

@@ -1,6 +1,6 @@
 [
   {
-    "query": "What CI checks and linters must pass when I modify core Go packages in the Forge repo?",
+    "query": "What CI checks and linters must pass when I modify core Go packages in the Gosaz repo?",
     "expected_trigger": true
   },
   {
@@ -8,11 +8,11 @@
     "expected_trigger": true
   },
   {
-    "query": "Where are the review standards and documentation ownership rules for Forge contributors?",
+    "query": "Where are the review standards and documentation ownership rules for Gosaz contributors?",
     "expected_trigger": true
   },
   {
-    "query": "How do I scaffold a new Forge web app with forge new?",
+    "query": "How do I scaffold a new Gosaz web app with saz new?",
     "expected_trigger": false
   },
   {

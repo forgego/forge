@@ -9,7 +9,7 @@ test.use({
 });
 
 test.describe('workbench feature tour', () => {
-  test('walks through the redesigned Forge admin workbench end-to-end', async ({ page, api, tag }) => {
+  test('walks through the redesigned Gosaz admin workbench end-to-end', async ({ page, api, tag }) => {
     const inactiveCat = await api.createCategory(tag, {
       n: '-1',
       name: `${tag} Dormant`,

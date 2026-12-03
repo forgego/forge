@@ -17,14 +17,14 @@ func TestGeneratedAPIRegistersAndRejectsUnknownFields(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds a generated module")
 	}
-	forgePath, err := filepath.Abs("..")
+	gosazPath, err := filepath.Abs("..")
 	require.NoError(t, err)
 	moduleDir := t.TempDir()
 	pkgDir := filepath.Join(moduleDir, "catalog")
 	require.NoError(t, os.MkdirAll(pkgDir, 0o755))
 
 	require.NoError(t, os.WriteFile(filepath.Join(moduleDir, "go.mod"), []byte(
-		"module example.com/apiruntime\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+forgePath+"\n"), 0o644))
+		"module example.com/apiruntime\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"), 0o644))
 
 	require.NoError(t, os.WriteFile(filepath.Join(pkgDir, "models.go"), []byte(`package catalog
 
@@ -60,11 +60,11 @@ import (
 	"strings"
 	"testing"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 func TestGeneratedAPI(t *testing.T) {
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	RegisterAPIRoutes(router)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/products/", strings.NewReader(`+"`"+`{"name":"x","bogus":"typo","id":7,"created_at":"now"}`+"`"+`))
@@ -97,14 +97,14 @@ func TestGeneratedReadOnlyViewSet(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds a generated module")
 	}
-	forgePath, err := filepath.Abs("..")
+	gosazPath, err := filepath.Abs("..")
 	require.NoError(t, err)
 	moduleDir := t.TempDir()
 	pkgDir := filepath.Join(moduleDir, "webshops")
 	require.NoError(t, os.MkdirAll(pkgDir, 0o755))
 
 	require.NoError(t, os.WriteFile(filepath.Join(moduleDir, "go.mod"), []byte(
-		"module example.com/readonlyapi\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+forgePath+"\n"), 0o644))
+		"module example.com/readonlyapi\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"), 0o644))
 
 	require.NoError(t, os.WriteFile(filepath.Join(pkgDir, "models.go"), []byte(`package webshops
 
@@ -139,11 +139,11 @@ import (
 	"github.com/forgego/forge/api"
 	"github.com/forgego/forge/api/authentication"
 	"github.com/forgego/forge/api/permissions"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 func TestGeneratedViewSetReadOnlyFieldAndResponses(t *testing.T) {
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	viewset := NewWebshopViewSet()
 	viewset.ReadOnly = true
 	viewset.Authentication = []authentication.Authentication{}

@@ -295,8 +295,8 @@ func TestReferenceDefinitionsChecked(t *testing.T) {
 
 func TestBacktickedDirectoriesChecked(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "README.md", "Missing "+bt+"docs/missing-dir/"+bt+".\nValid "+bt+"forge/orm/"+bt+".\nIgnore "+bt+"go test ./..."+bt+".\n")
-	if err := os.MkdirAll(filepath.Join(root, "forge", "orm"), 0o755); err != nil {
+	writeFixture(t, root, "README.md", "Missing "+bt+"docs/missing-dir/"+bt+".\nValid "+bt+"gosaz/orm/"+bt+".\nIgnore "+bt+"go test ./..."+bt+".\n")
+	if err := os.MkdirAll(filepath.Join(root, "gosaz", "orm"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	problems := checkFixture(t, root)

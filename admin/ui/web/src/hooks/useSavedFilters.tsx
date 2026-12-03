@@ -29,7 +29,7 @@ interface SavedFiltersProps {
 }
 
 function readStoredFilters(modelName: string): SavedFilter[] {
-  const key = `forge-saved-filters-${modelName}`;
+  const key = `gosaz-saved-filters-${modelName}`;
   const stored = localStorage.getItem(key);
   if (stored) {
     try {
@@ -62,7 +62,7 @@ export function SavedFilters({
   }
 
   const saveFilters = (filters: SavedFilter[]) => {
-    const key = `forge-saved-filters-${model}`;
+    const key = `gosaz-saved-filters-${model}`;
     localStorage.setItem(key, JSON.stringify(filters));
     setSavedFilters(filters);
   };
@@ -247,13 +247,13 @@ export function useSavedFilters(model: string) {
       createdAt: new Date().toISOString(),
     };
     const updated = [...savedFilters, newFilter];
-    localStorage.setItem(`forge-saved-filters-${model}`, JSON.stringify(updated));
+    localStorage.setItem(`gosaz-saved-filters-${model}`, JSON.stringify(updated));
     setSavedFilters(updated);
   };
 
   const deleteFilter = (id: string) => {
     const updated = savedFilters.filter((f) => f.id !== id);
-    localStorage.setItem(`forge-saved-filters-${model}`, JSON.stringify(updated));
+    localStorage.setItem(`gosaz-saved-filters-${model}`, JSON.stringify(updated));
     setSavedFilters(updated);
   };
 

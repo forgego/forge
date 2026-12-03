@@ -35,7 +35,7 @@ func TestConcurrentApplyIsSerialized(t *testing.T) {
 		"DRIVER": "postgres", "HOST": u.Hostname(), "PORT": u.Port(), "USER": u.User.Username(),
 		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": u.Query().Get("sslmode"),
 	} {
-		t.Setenv("FORGE_DATABASE_"+key, value)
+		t.Setenv("GOSAZ_DATABASE_"+key, value)
 	}
 
 	work := t.TempDir()
@@ -45,7 +45,7 @@ func TestConcurrentApplyIsSerialized(t *testing.T) {
 	require.NoError(t, os.MkdirAll(migrationsDir, 0o755))
 
 	require.NoError(t, os.WriteFile(filepath.Join(modelsDir, "models.go"), []byte(lifecycleModelsV1), 0o644))
-	out, err := forgeRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	out, err := sazRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 
 	type applyResult struct {
@@ -62,7 +62,7 @@ func TestConcurrentApplyIsSerialized(t *testing.T) {
 		go func(idx int) {
 			defer wg.Done()
 			<-start
-			resOut, resErr := forgeRun(t, "migrate", "up", "--path", migrationsDir)
+			resOut, resErr := sazRun(t, "migrate", "up", "--path", migrationsDir)
 			results[idx] = applyResult{out: resOut, err: resErr}
 		}(i)
 	}

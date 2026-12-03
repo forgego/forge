@@ -4,7 +4,7 @@
     "expected_trigger": true
   },
   {
-    "query": "How do I use SelectRelated, PrefetchRelated, or AggregateValues in Forge ORM?",
+    "query": "How do I use SelectRelated, PrefetchRelated, or AggregateValues in Gosaz ORM?",
     "expected_trigger": true
   },
   {

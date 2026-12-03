@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,6 +17,6 @@ func TestQuerySetGet_EmptyResultReturnsTypedNotFound(t *testing.T) {
 	require.NoError(t, err)
 	_, err = qs.SetDB(database).Filter(F("id").Eq(int64(999))).Get(context.Background())
 	require.Error(t, err)
-	assert.True(t, forgeerrors.IsNotFound(err))
+	assert.True(t, gosazerrors.IsNotFound(err))
 	assert.Equal(t, "companies matching query does not exist", err.Error())
 }

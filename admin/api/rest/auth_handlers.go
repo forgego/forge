@@ -51,7 +51,7 @@ func (r *Router) checkLoginRateLimit(w http.ResponseWriter, req *http.Request, i
 	if errIP != nil || errUser != nil {
 		// Without the counts the lockout cannot be enforced, so the
 		// attempt is refused rather than let through unchecked.
-		log.Printf("forge/admin: login lockout store: %v", errors.Join(errIP, errUser))
+		log.Printf("gosaz/admin: login lockout store: %v", errors.Join(errIP, errUser))
 		respondError(w, http.StatusServiceUnavailable, "login_unavailable", "Login is temporarily unavailable", nil)
 		return false
 	}
@@ -85,7 +85,7 @@ func (r *Router) recordLogin(ctx context.Context, failed bool, keys ...string) {
 			err = r.loginAttempts.Succeeded(ctx, key)
 		}
 		if err != nil {
-			log.Printf("forge/admin: login lockout store: %v", err)
+			log.Printf("gosaz/admin: login lockout store: %v", err)
 		}
 	}
 }

@@ -28,13 +28,13 @@ type TemplateData struct {
 	MigrationName   string
 	Timestamp       string
 	DatabaseType    string
-	ForgeVersion    string // module version new projects require
+	GosazVersion    string // module version new projects require
 }
 
 // RenderTemplate renders a template with the given data
 func RenderTemplate(templateName string, data TemplateData) ([]byte, error) {
 	// First check for user-overridable template
-	userTemplatePath := filepath.Join(".forge", "templates", templateName)
+	userTemplatePath := filepath.Join(".gosaz", "templates", templateName)
 	if _, err := os.Stat(userTemplatePath); err == nil {
 		content, err := os.ReadFile(userTemplatePath)
 		if err != nil {

@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
-	forgehttp "github.com/forgego/forge/server"
+	gosazerrors "github.com/forgego/forge/errors"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -67,7 +67,7 @@ func (m *readOnlyTestManager) Get(ctx context.Context, id int64) (interface{}, e
 	defer m.mu.Unlock()
 	item, ok := m.items[id]
 	if !ok {
-		return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+		return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 	}
 	cp := *item
 	return &cp, nil
@@ -106,7 +106,7 @@ func TestBaseViewSet_ReadOnlyRequestFields_IgnoredOnCreateAndUpdate(t *testing.T
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	// POST: created_by must be ignored, title must be applied.

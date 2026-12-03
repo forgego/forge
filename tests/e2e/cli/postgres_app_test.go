@@ -24,15 +24,15 @@ import (
 )
 
 // TestCLIPostgresAppJourney is the release gate for a freshly generated
-// external application on PostgreSQL. It builds nothing by hand that Forge
-// generates: `forge new` scaffolds the project outside the repository,
-// `forge generate --api --strict` writes the models' code and REST API,
-// `forge makemigrations` and `forge migrate` build the schema, and the
+// external application on PostgreSQL. It builds nothing by hand that Gosaz
+// generates: `saz new` scaffolds the project outside the repository,
+// `saz generate --api --strict` writes the models' code and REST API,
+// `saz makemigrations` and `saz migrate` build the schema, and the
 // scaffolded server serves real HTTP. The test only writes what a developer
 // writes: models, route wiring, one line in main.go, and a small command
 // that uses the transaction API.
 //
-// When RUN_POSTGRES_TESTS=1 or FORGE_REQUIRE_DB=1 is set, a missing
+// When RUN_POSTGRES_TESTS=1 or GOSAZ_REQUIRE_DB=1 is set, a missing
 // PostgreSQL fails the test instead of skipping it.
 func TestCLIPostgresAppJourney(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
@@ -45,15 +45,15 @@ func TestCLIPostgresAppJourney(t *testing.T) {
 
 	// Generate, compile and migrate.
 	app.generate()
-	out := app.forge("makemigrations", "initial", "--auto", "--models", "./app/work")
+	out := app.saz("makemigrations", "initial", "--auto", "--models", "./app/work")
 	assert.Contains(t, out, "000001_initial.sql")
-	app.forge("migrate", "up")
-	assert.Contains(t, app.forge("migrate", "status"), "Current Version: 1")
+	app.saz("migrate", "up")
+	assert.Contains(t, app.saz("migrate", "status"), "Current Version: 1")
 	for _, fk := range []string{"fk_tasks_project_id", "fk_tasks_owner_id"} {
 		assert.Equal(t, 1, app.count(`SELECT count(*) FROM pg_constraint WHERE conname = $1 AND contype = 'f'`, fk),
 			"foreign key %s must exist", fk)
 	}
-	assert.Contains(t, app.forge("makemigrations", "unchanged", "--auto", "--models", "./app/work"), "No changes detected")
+	assert.Contains(t, app.saz("makemigrations", "unchanged", "--auto", "--models", "./app/work"), "No changes detected")
 	assert.Len(t, app.migrationFiles(), 1, "unchanged models must not write a migration")
 
 	// Members authenticate with API tokens; they have no API of their own.
@@ -76,7 +76,7 @@ func TestCLIPostgresAppJourney(t *testing.T) {
 	status, body = api.do(http.MethodPost, "/projects/", "", map[string]any{"name": "Anonymous"})
 	assert.Equal(t, http.StatusUnauthorized, status, "anonymous create: %s", body)
 	assert.Equal(t, "Token", api.lastHeader.Get("WWW-Authenticate"), "anonymous create challenge")
-	status, body = api.do(http.MethodPost, "/projects/", "not-a-token", map[string]any{"name": "Forged"})
+	status, body = api.do(http.MethodPost, "/projects/", "not-a-token", map[string]any{"name": "Crafted"})
 	assert.Equal(t, http.StatusUnauthorized, status, "unknown token: %s", body)
 	assert.Zero(t, app.count(`SELECT count(*) FROM projects`), "rejected creates must not write")
 
@@ -189,7 +189,7 @@ func TestCLIPostgresAppJourney(t *testing.T) {
 	// Change the schema: add a field, regenerate, and migrate existing rows.
 	app.writeModels(`schema.Int32Field("priority", schema.Default(0)),`)
 	app.generate()
-	out = app.forge("makemigrations", "add_priority", "--auto", "--models", "./app/work")
+	out = app.saz("makemigrations", "add_priority", "--auto", "--models", "./app/work")
 	assert.Contains(t, out, "000002_add_priority.sql")
 	assert.Len(t, app.migrationFiles(), 2)
 	upSQL, err := os.ReadFile(filepath.Join(projectDir, "migrations", "000002_add_priority.sql"))
@@ -197,9 +197,9 @@ func TestCLIPostgresAppJourney(t *testing.T) {
 	assert.Contains(t, string(upSQL), `ALTER TABLE tasks ADD COLUMN "priority" INTEGER DEFAULT 0;`)
 	assert.NotContains(t, string(upSQL), "ALTER COLUMN", "only the new column may change")
 	assert.NotContains(t, string(upSQL), "CONSTRAINT", "foreign keys are unchanged")
-	app.forge("migrate", "up")
-	assert.Contains(t, app.forge("migrate", "status"), "Current Version: 2")
-	assert.Contains(t, app.forge("makemigrations", "unchanged", "--auto", "--models", "./app/work"), "No changes detected")
+	app.saz("migrate", "up")
+	assert.Contains(t, app.saz("migrate", "status"), "Current Version: 2")
+	assert.Contains(t, app.saz("makemigrations", "unchanged", "--auto", "--models", "./app/work"), "No changes detected")
 
 	assert.Zero(t, app.count(`SELECT count(*) FROM tasks WHERE priority IS DISTINCT FROM 0`), "existing rows take the default")
 	assert.Equal(t, 1, app.count(`SELECT count(*) FROM information_schema.columns
@@ -227,14 +227,14 @@ func TestCLIPostgresAppJourney(t *testing.T) {
 // SQLite release journeys. Each test owns its migration and HTTP assertions.
 func newTrackerJourney(t *testing.T, ctx context.Context, engine string, env map[string]string) (*journeyApp, string) {
 	t.Helper()
-	workdir, cleanup := testhelpers.TempWorkdir(t, "forge-e2e-"+engine+"-app-")
+	workdir, cleanup := testhelpers.TempWorkdir(t, "gosaz-e2e-"+engine+"-app-")
 	t.Cleanup(cleanup)
 	projectDir := filepath.Join(workdir, "tracker")
 	app := &journeyApp{t: t, ctx: ctx, dir: projectDir, env: env}
-	app.forgeIn(workdir, "new", "tracker", "--path", projectDir,
+	app.sazIn(workdir, "new", "tracker", "--path", projectDir,
 		"--template", "simple", "--database", engine, "--docker=false")
 	require.NoError(t, patchGeneratedProject(projectDir))
-	app.forge("add", "app", "work")
+	app.saz("add", "app", "work")
 	app.writeModels("")
 	testhelpers.WriteFileString(t, filepath.Join(projectDir, "app", "work", "routes.go"), trackerRoutes)
 	testhelpers.WriteFileString(t, filepath.Join(projectDir, "cmd", "txcheck", "main.go"), trackerTxCommand)
@@ -245,8 +245,8 @@ func newTrackerJourney(t *testing.T, ctx context.Context, engine string, env map
 }
 
 // requireJourneyPostgres creates a database for the journey on the
-// PostgreSQL configured through FORGE_TEST_DATABASE_URL or POSTGRES_*, and
-// returns a connection to it with the FORGE_DATABASE_* environment the
+// PostgreSQL configured through GOSAZ_TEST_DATABASE_URL or POSTGRES_*, and
+// returns a connection to it with the GOSAZ_DATABASE_* environment the
 // application and the CLI connect with.
 func requireJourneyPostgres(t *testing.T, ctx context.Context) (*sql.DB, map[string]string) {
 	return journeyPostgres(t, ctx, false)
@@ -260,7 +260,7 @@ func journeyPostgres(t *testing.T, ctx context.Context, retain bool) (*sql.DB, m
 	}
 	database, dsn, cleanup, err := testhelpers.StartPostgresContainer(ctx, opts)
 	if err != nil {
-		if os.Getenv("RUN_POSTGRES_TESTS") == "1" || os.Getenv("FORGE_REQUIRE_DB") == "1" {
+		if os.Getenv("RUN_POSTGRES_TESTS") == "1" || os.Getenv("GOSAZ_REQUIRE_DB") == "1" {
 			t.Fatalf("PostgreSQL is required for the release gate but unavailable: %v", err)
 		}
 		t.Skipf("PostgreSQL unavailable (set RUN_POSTGRES_TESTS=1 to fail instead): %v", err)
@@ -283,13 +283,13 @@ func journeyPostgres(t *testing.T, ctx context.Context, retain bool) (*sql.DB, m
 		sslmode = "disable"
 	}
 	return database, map[string]string{
-		"FORGE_DATABASE_DRIVER":   "postgres",
-		"FORGE_DATABASE_HOST":     u.Hostname(),
-		"FORGE_DATABASE_PORT":     u.Port(),
-		"FORGE_DATABASE_USER":     u.User.Username(),
-		"FORGE_DATABASE_PASSWORD": password,
-		"FORGE_DATABASE_NAME":     strings.TrimPrefix(u.Path, "/"),
-		"FORGE_DATABASE_SSLMODE":  sslmode,
+		"GOSAZ_DATABASE_DRIVER":   "postgres",
+		"GOSAZ_DATABASE_HOST":     u.Hostname(),
+		"GOSAZ_DATABASE_PORT":     u.Port(),
+		"GOSAZ_DATABASE_USER":     u.User.Username(),
+		"GOSAZ_DATABASE_PASSWORD": password,
+		"GOSAZ_DATABASE_NAME":     strings.TrimPrefix(u.Path, "/"),
+		"GOSAZ_DATABASE_SSLMODE":  sslmode,
 	}
 }
 
@@ -321,15 +321,15 @@ type journeyApp struct {
 	db  *sql.DB
 }
 
-func (a *journeyApp) forge(args ...string) string {
+func (a *journeyApp) saz(args ...string) string {
 	a.t.Helper()
-	return a.forgeIn(a.dir, args...)
+	return a.sazIn(a.dir, args...)
 }
 
-func (a *journeyApp) forgeIn(dir string, args ...string) string {
+func (a *journeyApp) sazIn(dir string, args ...string) string {
 	a.t.Helper()
 	out, _, err := testhelpers.RunCLI(a.ctx, dir, a.env, args, 90*time.Second)
-	require.NoError(a.t, err, "forge %s:\n%s", strings.Join(args, " "), out)
+	require.NoError(a.t, err, "saz %s:\n%s", strings.Join(args, " "), out)
 	return out
 }
 
@@ -352,7 +352,7 @@ func (a *journeyApp) writeModels(extraTaskField string) {
 // generate runs the code generator and proves the result compiles and vets.
 func (a *journeyApp) generate() {
 	a.t.Helper()
-	a.forge("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
+	a.saz("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
 	a.goCmd("mod", "tidy")
 	a.goCmd("build", "./...")
 	a.goCmd("vet", "./...")

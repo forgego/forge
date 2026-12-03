@@ -14,24 +14,24 @@ func TestDBGateContract(t *testing.T) {
 		const customURL = "postgres://custom:5432/db"
 
 		t.Run("uses custom URL when set", func(t *testing.T) {
-			t.Setenv("FORGE_TEST_DATABASE_URL", customURL)
+			t.Setenv("GOSAZ_TEST_DATABASE_URL", customURL)
 			if got := testDatabaseURL(defaultURL); got != customURL {
 				t.Errorf("expected %q, got %q", customURL, got)
 			}
 		})
 
 		t.Run("falls back to default URL when unset", func(t *testing.T) {
-			t.Setenv("FORGE_TEST_DATABASE_URL", "")
+			t.Setenv("GOSAZ_TEST_DATABASE_URL", "")
 			if got := testDatabaseURL(defaultURL); got != defaultURL {
 				t.Errorf("expected %q, got %q", defaultURL, got)
 			}
 		})
 	})
 
-	// Test derived DSN keeps query parameters from FORGE_TEST_DATABASE_URL
+	// Test derived DSN keeps query parameters from GOSAZ_TEST_DATABASE_URL
 	t.Run("derived DSN keeps query parameters", func(t *testing.T) {
 		const customURL = "postgres://u:p@remotehost:5432/customdb?sslmode=require&connect_timeout=5"
-		t.Setenv("FORGE_TEST_DATABASE_URL", customURL)
+		t.Setenv("GOSAZ_TEST_DATABASE_URL", customURL)
 
 		opts := LocalPostgresOpts("gate_test")
 		dsn := opts.DSN()
@@ -54,7 +54,7 @@ func TestDBGateContract(t *testing.T) {
 	})
 
 	t.Run("derived DSN unchanged without env var", func(t *testing.T) {
-		t.Setenv("FORGE_TEST_DATABASE_URL", "")
+		t.Setenv("GOSAZ_TEST_DATABASE_URL", "")
 
 		opts := LocalPostgresOpts("gate_test_default")
 		dsn := opts.DSN()
@@ -69,8 +69,8 @@ func TestDBGateContract(t *testing.T) {
 
 	// Test env parsing and pure decision functions
 	t.Run("requireDB and dbUnavailableAction", func(t *testing.T) {
-		t.Run("required when FORGE_REQUIRE_DB=1", func(t *testing.T) {
-			t.Setenv("FORGE_REQUIRE_DB", "1")
+		t.Run("required when GOSAZ_REQUIRE_DB=1", func(t *testing.T) {
+			t.Setenv("GOSAZ_REQUIRE_DB", "1")
 			if !requireDB() {
 				t.Errorf("expected requireDB() to be true")
 			}
@@ -79,8 +79,8 @@ func TestDBGateContract(t *testing.T) {
 			}
 		})
 
-		t.Run("not required when FORGE_REQUIRE_DB is unset", func(t *testing.T) {
-			t.Setenv("FORGE_REQUIRE_DB", "")
+		t.Run("not required when GOSAZ_REQUIRE_DB is unset", func(t *testing.T) {
+			t.Setenv("GOSAZ_REQUIRE_DB", "")
 			if requireDB() {
 				t.Errorf("expected requireDB() to be false")
 			}
@@ -89,8 +89,8 @@ func TestDBGateContract(t *testing.T) {
 			}
 		})
 
-		t.Run("not required when FORGE_REQUIRE_DB is other value", func(t *testing.T) {
-			t.Setenv("FORGE_REQUIRE_DB", "0")
+		t.Run("not required when GOSAZ_REQUIRE_DB is other value", func(t *testing.T) {
+			t.Setenv("GOSAZ_REQUIRE_DB", "0")
 			if requireDB() {
 				t.Errorf("expected requireDB() to be false")
 			}
@@ -103,7 +103,7 @@ func TestDBGateContract(t *testing.T) {
 
 func TestDatabaseURLDerivedDSN(t *testing.T) {
 	const customURL = "postgres://user:pass@dbhost:5432/origdb?sslmode=require&connect_timeout=5"
-	t.Setenv("FORGE_TEST_DATABASE_URL", customURL)
+	t.Setenv("GOSAZ_TEST_DATABASE_URL", customURL)
 
 	opts := LocalPostgresOpts("derived")
 	dsn := opts.DSN()
@@ -128,7 +128,7 @@ func TestDatabaseURLDerivedDSN(t *testing.T) {
 }
 
 func TestPostgresPrecedenceContract(t *testing.T) {
-	t.Setenv("FORGE_TEST_DATABASE_URL", "postgres://u1:p1@h1:6543/base?sslmode=require")
+	t.Setenv("GOSAZ_TEST_DATABASE_URL", "postgres://u1:p1@h1:6543/base?sslmode=require")
 	t.Setenv("POSTGRES_USER", "other")
 
 	t.Run("DefaultPostgresOptsWithTest", func(t *testing.T) {
@@ -216,7 +216,7 @@ func TestPostgresPrecedenceContract(t *testing.T) {
 }
 
 func TestPostgresOptsDSN_EscapedCredentialsAndIPv6(t *testing.T) {
-	t.Setenv("FORGE_TEST_DATABASE_URL", "")
+	t.Setenv("GOSAZ_TEST_DATABASE_URL", "")
 	opts := PostgresOpts{
 		User:     "u@x",
 		Password: "p:ss/word",
@@ -266,21 +266,21 @@ func (m *mockTB) Skipf(format string, args ...any) {
 }
 
 func TestRequirePostgresURL(t *testing.T) {
-	t.Run("prefers FORGE_TEST_DATABASE_URL when both set", func(t *testing.T) {
-		t.Setenv("FORGE_TEST_DATABASE_URL", "postgres://forge-test:5432/db")
+	t.Run("prefers GOSAZ_TEST_DATABASE_URL when both set", func(t *testing.T) {
+		t.Setenv("GOSAZ_TEST_DATABASE_URL", "postgres://gosaz-test:5432/db")
 		t.Setenv("DATABASE_URL", "postgres://fallback:5432/db")
 		m := &mockTB{}
 		url := RequirePostgresURL(m)
-		if url != "postgres://forge-test:5432/db" {
-			t.Errorf("expected %q, got %q", "postgres://forge-test:5432/db", url)
+		if url != "postgres://gosaz-test:5432/db" {
+			t.Errorf("expected %q, got %q", "postgres://gosaz-test:5432/db", url)
 		}
 		if m.failed || m.skipped {
 			t.Errorf("expected not failed or skipped")
 		}
 	})
 
-	t.Run("falls back to DATABASE_URL when FORGE_TEST_DATABASE_URL is unset", func(t *testing.T) {
-		t.Setenv("FORGE_TEST_DATABASE_URL", "")
+	t.Run("falls back to DATABASE_URL when GOSAZ_TEST_DATABASE_URL is unset", func(t *testing.T) {
+		t.Setenv("GOSAZ_TEST_DATABASE_URL", "")
 		t.Setenv("DATABASE_URL", "postgres://fallback:5432/db")
 		m := &mockTB{}
 		url := RequirePostgresURL(m)
@@ -292,10 +292,10 @@ func TestRequirePostgresURL(t *testing.T) {
 		}
 	})
 
-	t.Run("fails when both unset and FORGE_REQUIRE_DB=1", func(t *testing.T) {
-		t.Setenv("FORGE_TEST_DATABASE_URL", "")
+	t.Run("fails when both unset and GOSAZ_REQUIRE_DB=1", func(t *testing.T) {
+		t.Setenv("GOSAZ_TEST_DATABASE_URL", "")
 		t.Setenv("DATABASE_URL", "")
-		t.Setenv("FORGE_REQUIRE_DB", "1")
+		t.Setenv("GOSAZ_REQUIRE_DB", "1")
 		m := &mockTB{}
 		url := RequirePostgresURL(m)
 		if url != "" {
@@ -312,10 +312,10 @@ func TestRequirePostgresURL(t *testing.T) {
 		}
 	})
 
-	t.Run("skips when both unset and FORGE_REQUIRE_DB unset", func(t *testing.T) {
-		t.Setenv("FORGE_TEST_DATABASE_URL", "")
+	t.Run("skips when both unset and GOSAZ_REQUIRE_DB unset", func(t *testing.T) {
+		t.Setenv("GOSAZ_TEST_DATABASE_URL", "")
 		t.Setenv("DATABASE_URL", "")
-		t.Setenv("FORGE_REQUIRE_DB", "")
+		t.Setenv("GOSAZ_REQUIRE_DB", "")
 		m := &mockTB{}
 		url := RequirePostgresURL(m)
 		if url != "" {

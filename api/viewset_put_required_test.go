@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -90,7 +90,7 @@ func newPutRequiredHandler(t *testing.T, seed interface{}, strict bool) (*putReq
 	vs.RejectUnknownRequestFields = strict
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return mgr, handler
 }
@@ -159,7 +159,7 @@ func TestUpdatePut_ReplacesOmittedWritableFieldsWhilePatchKeepsThem(t *testing.T
 			vs := NewBaseViewSet(func() Serializer { return NewBaseSerializer(nil) }, mgr, &putOptionalSlugModel{})
 			router := NewRouter("/api")
 			router.Register("items", vs)
-			handler := forgehttp.NewRouter()
+			handler := gosazhttp.NewRouter()
 			router.RegisterRoutes(handler)
 			rec := performSchemaInputRequest(t, handler, method, "/api/items/1", `{"title":"new"}`)
 			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())

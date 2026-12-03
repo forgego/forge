@@ -65,7 +65,7 @@ func (s *Site) SetUserStore(users rest.AdminUserStore) *Site {
 type UISource string
 
 const (
-	UISourceEmbedded UISource = "embedded" // Use UI files embedded in the forge binary
+	UISourceEmbedded UISource = "embedded" // Use UI files embedded in the gosaz binary
 	UISourceStatic   UISource = "static"   // Use UI files from a local directory
 	UISourceExternal UISource = "external" // Use UI from an external URL (e.g. dev server)
 )
@@ -244,15 +244,15 @@ func (s *Site) logStoresError(err error) {
 			Error(string, ...any)
 		}
 		if pl, ok := s.logger.(printfLogger); ok {
-			pl.Printf("forge/admin: stores unavailable: %v", err)
+			pl.Printf("gosaz/admin: stores unavailable: %v", err)
 			return
 		}
 		if el, ok := s.logger.(errLogger); ok {
-			el.Error(fmt.Sprintf("forge/admin: stores unavailable: %v", err))
+			el.Error(fmt.Sprintf("gosaz/admin: stores unavailable: %v", err))
 			return
 		}
 	}
-	log.Printf("forge/admin: stores unavailable: %v", err)
+	log.Printf("gosaz/admin: stores unavailable: %v", err)
 }
 
 // Handler returns the HTTP handler for the admin site
@@ -370,7 +370,7 @@ func adminIndexTransform(prefix string) func([]byte) []byte {
 		}
 
 		// Inject runtime prefix meta tag immediately after <head> or prepend if absent
-		metaTag := []byte(fmt.Sprintf(`<meta name="forge-admin-prefix" content="%s">`, html.EscapeString(prefix)))
+		metaTag := []byte(fmt.Sprintf(`<meta name="gosaz-admin-prefix" content="%s">`, html.EscapeString(prefix)))
 		loc := headTagRegex.FindIndex(out)
 		if loc != nil {
 			res := make([]byte, 0, len(out)+len(metaTag))
