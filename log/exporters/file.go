@@ -205,7 +205,7 @@ func (w *rotatingFileWriter) rotate() error {
 }
 
 func (w *rotatingFileWriter) openFile() error {
-	file, err := os.OpenFile(w.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	file, err := os.OpenFile(filepath.Clean(w.path), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
 	if err != nil {
 		return err
 	}
