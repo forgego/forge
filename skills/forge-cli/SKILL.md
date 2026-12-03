@@ -2,7 +2,7 @@
 name: forge-cli
 description: Use the Forge CLI (`forge`) for project scaffolding, app/model/api generation, AST codegen, SQL migrations, dev server, checks, and superuser creation. Trigger on `forge new`, `forge add`, `forge auth`, `forge generate`, `forge makemigrations`, `forge migrate`, `forge runserver`, `forge createsuperuser`, `forge check`, `forge test`, or `forge version`. Do NOT use for modifying the Forge framework repository itself (use `forge-contributor`).
 license: MIT
-compatibility: Go 1.26.10+, github.com/forgego/forge v0.2.x
+compatibility: Go 1.26.11+, github.com/forgego/forge v0.3.x
 metadata:
   author: forgego
   version: "0.2"

@@ -48,7 +48,7 @@ The application ledger is `forge_migrations` (with format metadata in `forge_mig
 
 ### Pre-v1 ledger reset
 
-The native engine is incompatible with the previous `schema_migrations` and `forge_migration_checksums` ledgers. **Before using this migration engine on a database migrated by the old engine, back up required data and recreate the database/schema, then reapply the single-file migrations.** The new engine deliberately stops when it detects either legacy table; it does not convert or adopt old ledger rows. The framework and identity streams also use their own migration state, so include their data and migrations in your recovery plan.
+The native engine is incompatible with the previous `schema_migrations` and `forge_migration_checksums` ledgers, and with a `forge_framework_migrations` table written by v0.2.0. **Before using this migration engine on a database migrated by the old engine, back up required data and recreate the database/schema, then reapply the single-file migrations.** The new engine stops when it finds any of these tables; it does not convert or adopt old ledger rows. Restore only your application tables' data (for example `pg_restore --data-only -t <table>`), then move each identity column's sequence past the restored rows with `SELECT setval(pg_get_serial_sequence('<table>', 'id'), (SELECT max(id) FROM <table>));`. The framework and identity streams also use their own migration state, so include their data and migrations in your recovery plan.
 
 ## Recovery
 

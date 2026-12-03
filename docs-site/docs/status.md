@@ -12,7 +12,7 @@ This page is the canonical statement of what Forge supports. Other pages, the
 README link here instead of repeating it. When this page and another page
 disagree, this page wins, and the other page is a documentation bug.
 
-Forge is pre-1.0. The current release line is **v0.2.x**. See
+Forge is pre-1.0. The current release line is **v0.3.x**. See
 [Stability and breaking changes](#stability-and-breaking-changes) for what that
 means for your code.
 
@@ -35,8 +35,8 @@ The `release-gate` job runs every package serially against PostgreSQL with
 
 | Component | Tier | What is tested | Evidence |
 | --- | --- | --- | --- |
-| Go 1.26.10+ and 1.27.4+ | Supported | `go.mod` requires Go 1.26.10 or newer, including standard-library security fixes. Unit tests run on Go 1.26.10 and 1.27.4. The other jobs use 1.27.4. | `unit-tests` matrix, all other jobs |
-| Go older than 1.26.10 | Not supported | `go` requires a newer toolchain to build the module. Go 1.27.0–1.27.2 are also outside the tested matrix; use 1.27.4 or newer for current security fixes. | [`go.mod`](https://github.com/forgego/forge/blob/master/go.mod) |
+| Go 1.26.11+ and 1.27.4+ | Supported | `go.mod` requires Go 1.26.11 or newer, including standard-library security fixes. Unit tests run on Go 1.26.11 and 1.27.4. The other jobs use 1.27.4. | `unit-tests` matrix, all other jobs |
+| Go older than 1.26.11 | Not supported | `go` requires a newer toolchain to build the module. Go 1.27.0–1.27.2 are also outside the tested matrix; use 1.27.4 or newer for current security fixes. | [`go.mod`](https://github.com/forgego/forge/blob/master/go.mod) |
 | PostgreSQL 15 | Supported | The CI service image is `postgres:15` (major tag only). | `integration-tests`, `cli-e2e`, `release-gate`, `ecommerce-sample` |
 | PostgreSQL 16 and later | Partially tested | Nothing in Forge is known to depend on 15. The admin browser journeys run against `postgres:16` (on pushes to master, and on pull requests that touch the admin or the ecommerce example); the ORM, migration and CLI suites do not run against 16, and no job runs 17 or later. | `Admin browser E2E result` job |
 | PostgreSQL 14 and earlier | Not supported | Not tested. | None |
@@ -67,7 +67,7 @@ The `release-gate` job runs every package serially against PostgreSQL with
 | Scalar `AggregateValues` with `Count`, `Sum`, `Avg`, `Min`, `Max` | Supported | Scalar aggregates are supported; grouped/custom aggregates and `Union`, `Intersection`, `Difference` are unsupported. Also tested on SQLite. | `TestAggregateValues*` in `orm/aggregates_test.go` |
 | `QuerySet.Update`, `BulkUpdate`, `UpdateBuilder`, `QuerySet.Delete`, `Exists` | Supported | `BulkUpdate` executes sequentially within a single transaction. | `TestUpdateBuilder_Integration`, `TestQuerySet_PG_UpdateDeleteExistsAndBulkUpdate`, `TestBulkUpdateRollsBackAtomicallyOnError` |
 | `Values`, `ValuesList`, `Only`, `Defer`, `Select`, `Distinct`, `Reverse`, `Annotate` | Supported | PostgreSQL and SQLite. | `TestQuerySet_PG_ValuesAndValuesList`, `TestQuerySet_PG_OnlyDeferSelect`, `TestQuerySet_PG_DistinctReverseAnnotate` |
-| Raw SQL | Supported | Use the `*sql.DB` embedded in `db.DB` directly (`database/sql`). There is no ORM raw-query API. | `database/sql` |
+| Raw SQL | Supported | `Manager.RawQuery(ctx, query, args...)` returns `*sql.Rows` and `Manager.RawExec(ctx, query, args...)` returns `sql.Result`; both use the manager's transaction when bound with `WithTx`. Pass values as `args`. You can also use the `*sql.DB` embedded in `db.DB` directly. | `orm/manager.go` |
 | Grouped/custom aggregates, `STDDEV`/`VARIANCE`, aggregates registered with `orm.RegisterAggregate`, aggregates across many-to-many paths, `Aggregate` chained into a row query | Not implemented | Scalar aggregates are supported; these cases are rejected with `NotImplemented` before any SQL runs. | `orm/aggregates_test.go` |
 | `Union`, `Intersection`, `Difference` | Not implemented | Return `NotImplemented`; these queryset set operations are unsupported. | `orm/queryset_not_implemented_test.go` |
 | Window functions, recursive CTEs, full-text search | Not implemented | Not modeled in the query DSL. Use raw SQL. | None |
@@ -149,7 +149,7 @@ variables, the code `forge generate` writes, the migration file format and the
   API on purpose; if a security fix has to, the changelog says so.
 - Regenerate code (`forge generate`) after every upgrade. Hand edits to
   generated files are not preserved.
-- Applied migrations are never rewritten by Forge. The pre-v1 native migration
+- Applied migrations are never rewritten by Forge. The v0.3.0 native migration
   engine change is incompatible with legacy `schema_migrations` and
   `forge_migration_checksums` tables: back up required data, recreate the
   database/schema and reapply migrations before using the native engine. It does

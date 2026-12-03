@@ -41,7 +41,7 @@ func TestProjectTemplateSecurity(t *testing.T) {
 	binPath := filepath.Join(projectDir, "bin", binName)
 	build := exec.CommandContext(ctx, "go", "build", "-o", binPath, "./cmd/server")
 	build.Dir = projectDir
-	build.Env = append(os.Environ(), "GOTOOLCHAIN=go1.26.10", "GOFLAGS=-buildvcs=false")
+	build.Env = append(os.Environ(), "GOTOOLCHAIN=go1.26.11", "GOFLAGS=-buildvcs=false")
 	buildOutput, err := build.CombinedOutput()
 	require.NoError(t, err, "build generated server: %s", buildOutput)
 

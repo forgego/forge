@@ -2,7 +2,7 @@
 name: forge-server
 description: Configure Forge's HTTP server, middleware, security headers, CORS, rate limiting, Viper config (`config/`), `FORGE_*` env vars, logging (`log/`), and database-backed framework stores (`server.WithDatabase`). Use when wiring `server.NewServer`, graceful shutdown, health checks, or multi-instance deployment. Do NOT use for REST API ViewSet logic (use `forge-api`) or ORM queries (use `forge-orm`).
 license: MIT
-compatibility: Go 1.26.10+, PostgreSQL 15
+compatibility: Go 1.26.11+, PostgreSQL 15
 metadata:
   author: forgego
   version: "0.2"

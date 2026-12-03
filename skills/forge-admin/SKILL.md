@@ -2,7 +2,7 @@
 name: forge-admin
 description: Register and customize Forge's React admin panel (`github.com/forgego/forge/admin`). Use when configuring `admin.Config[T]`, `ListDisplay`, `ListFilter`, `SearchFields`, `Fieldsets`, `Actions`, per-object permission hooks, `DefaultSite`, `UseDatabaseStores`, or mounting `adminSite.Handler()`. Do NOT use for REST API ViewSets/Serializers (use `forge-api`) or model schema definitions (use `forge-models`).
 license: MIT
-compatibility: Go 1.26.10+, github.com/forgego/forge v0.2.x
+compatibility: Go 1.26.11+, github.com/forgego/forge v0.3.x
 metadata:
   author: forgego
   version: "0.2"

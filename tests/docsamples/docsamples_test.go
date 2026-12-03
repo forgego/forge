@@ -255,7 +255,7 @@ func NewProductSerializer() api.Serializer { return &ProductSerializer{api.NewBa
 			if err := os.WriteFile(filepath.Join(dir, "sample_test.go"), []byte(source), 0644); err != nil {
 				t.Fatal(err)
 			}
-			mod := fmt.Sprintf("module example.com/docsample\n\ngo 1.26.10\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => %s\n", root)
+			mod := fmt.Sprintf("module example.com/docsample\n\ngo 1.26.11\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => %s\n", root)
 			if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0644); err != nil {
 				t.Fatal(err)
 			}
@@ -268,7 +268,7 @@ func NewProductSerializer() api.Serializer { return &ProductSerializer{api.NewBa
 			}
 			cmd := exec.Command("go", "test", "-mod=mod", "./...")
 			cmd.Dir = dir
-			cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=go1.26.10")
+			cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=go1.26.11")
 			if output, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("published sample did not compile and run: %v\n%s", err, output)
 			}

@@ -2,7 +2,7 @@
 name: forge-models
 description: Define and update Forge data models using `github.com/forgego/forge/schema` functional builders, relations, `Meta` constraints/indexes, and `ModelHooks`. Use when creating or modifying model structs, fields, relations, constraints, or lifecycle hooks. Do NOT use for querying models with `QuerySet`/`Manager` (use `forge-orm`) or running SQL migrations (use `forge-migrations-schema`).
 license: MIT
-compatibility: Go 1.26.10+, github.com/forgego/forge v0.2.x
+compatibility: Go 1.26.11+, github.com/forgego/forge v0.3.x
 metadata:
   author: forgego
   version: "0.2"

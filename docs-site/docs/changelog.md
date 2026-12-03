@@ -11,12 +11,187 @@ the change.
 
 ## Unreleased
 
+Nothing yet.
+
+## v0.3.0 (2026-12-03)
+
+v0.3.0 is a minor release with breaking changes. The migration engine is new
+and does not read databases or migration files from v0.2.0 without the steps in
+**Upgrading from v0.2.0** below. Read them before you update.
+
+### Upgrading from v0.2.0
+
+1. Use Go 1.26.11 or newer (CI tests 1.26.11 and 1.27.4). Go 1.26.10 has a
+   `net/http` denial-of-service bug (CVE-2026-97054). Update `go.mod` and the
+   `FROM golang:` line of your Dockerfile.
+2. Update the module and regenerate:
+
+   ```bash
+   go get github.com/forgego/forge@v0.3.0 && go mod tidy
+   forge generate --models ./app/<name> --output ./app/<name>
+   ```
+
+3. Convert migration files. Each `NNNNNN_name.up.sql` and `NNNNNN_name.down.sql`
+   pair becomes one `NNNNNN_name.sql` file: the up SQL first, then a
+   `-- forge:down` line, then the down SQL. The new loader rejects `.up.sql`
+   and `.down.sql` files.
+4. Recreate the database. The new engine keeps its ledger in
+   `forge_migrations` and stops if it finds the old `schema_migrations` or
+   `forge_migration_checksums` tables, or a `forge_framework_migrations` table
+   written by v0.2.0; it does not import them. Back up your data, recreate the
+   database or schema, run `forge migrate up`, and restore only your
+   application tables' data (for example `pg_restore --data-only -t <table>`).
+   Then move each identity column's sequence past the restored rows:
+   `SELECT setval(pg_get_serial_sequence('<table>', 'id'), (SELECT max(id) FROM <table>));`.
+   See [Pre-v1 ledger reset](/docs/migrations/#pre-v1-ledger-reset).
+5. Apply the identity tables with `forge migrate identity`, or call
+   `identity.Migrate(ctx, database)` before `identity.SetupIdentitySystem`.
+   They are tracked in `forge_identity_migrations`.
+6. Remove the CSRF secret. Delete `security.csrf_secret_key`,
+   `FORGE_SECURITY_CSRF_SECRET_KEY` and any `CSRFSecretKey` fields. Replace
+   `server.NewCSRF(key, options...)` with `server.NewCSRF()`, and stop sending
+   the CSRF cookie, `X-CSRF-Token` header and hidden form field. A browser
+   frontend on another origin needs its origin in
+   `security.csrf_trusted_origins`. See the
+   [CSRF upgrade guide](/docs/server/security/).
+7. If your API used the XML or YAML renderers or the XML parser, remove them
+   from your viewsets; they no longer exist. Requests that ask for those
+   formats now get 406.
+8. Passwords longer than 72 bytes are rejected with
+   `identity.ErrPasswordTooLong`. Tell users of your sign-up form.
+
 ### Breaking
 
-- The `server.stores` setting is removed. Framework state always lives in the database. Applications must pass `server.WithDatabase(database)` to `server.NewServer`. Upgrade step: run `forge migrate up` before starting the new version.
-- `server.NewServer` now uses Go's origin-based CSRF checks by default. The CSRF signing secret, cookie, and form token helpers are removed. See the [CSRF upgrade guide](/docs/server/security/) for changes to custom middleware and existing path exemptions.
+- The migration engine is new. It replaces golang-migrate with Forge's own
+  runner: one SQL file per migration with a `-- forge:down` section, one
+  transaction per file on PostgreSQL and SQLite (`-- forge:txmode none` opts
+  out), an advisory lock, checksums of every applied file, and the ledger
+  tables `forge_migrations` and `forge_migrations_meta`. Old ledgers and
+  `.up.sql`/`.down.sql` files are rejected; see the upgrade steps
+  ([#516](https://github.com/forgego/forge/pull/516)).
+- `server.NewServer` uses Go's `net/http.CrossOriginProtection` for CSRF. The
+  CSRF signing secret, cookie, header and form token helpers are removed, and
+  gorilla/csrf is no longer a dependency
+  ([#511](https://github.com/forgego/forge/pull/511)).
+- The API XML and YAML renderers and the XML parser are removed. The JSON,
+  HTML and CSV renderers and the JSON, form and multipart parsers remain ([#502](https://github.com/forgego/forge/pull/502)).
+- `identity.HashPassword` and `identity.HashPasswordWithCost` always hash their
+  input. Before, input that already looked like a bcrypt hash was stored as is.
+  Hashing a password over 72 bytes returns `identity.ErrPasswordTooLong`, and
+  `identity.CheckPassword` returns false for one
+  ([#503](https://github.com/forgego/forge/pull/503)).
+- Migrations generated for `TimeField` now use the same column type as
+  `DateTimeField` (a point in time), not `TIME`. `EmailField` and `URLField`
+  respect `MaxLength`, and `UUIDField` is `UUID` on PostgreSQL. Review the next
+  `makemigrations --auto` output for these columns
+  ([#497](https://github.com/forgego/forge/pull/497)).
+
+### Added
+
+- Go data migrations. `forge makemigrations <name> --go` writes a Go migration
+  and `migrations/registry.go`. `forge migrate` runs them through
+  `go run ./cmd/server migrate` (change it with `--app-cmd`), and the built
+  application binary runs them in production without a Go toolchain
+  ([#535](https://github.com/forgego/forge/pull/535)). Projects created
+  before v0.3.0 must change `cmd/server/main.go` first: call
+  `appcli.Handle(cfg, migrations.Source(), os.Args[1:])` right after
+  `config.NewConfig()` and return when it reports the command as handled, as
+  new projects do. SQL-only projects do not need this.
+- `forge migrate up` and `forge migrate to` accept `--direct-dsn`,
+  `--lock-wait`, `--ddl-lock-timeout` and `--statement-timeout`, and
+  `forge migrate up` also accepts `--allow-out-of-order`.
+  `forge makemigrations --with-down` writes a down
+  section ([#516](https://github.com/forgego/forge/pull/516),
+  [#535](https://github.com/forgego/forge/pull/535)).
+- Identity tables ship as embedded migrations, applied by
+  `forge migrate identity` or `identity.Migrate`, and checked with
+  `identity.CheckMigrated` ([#500](https://github.com/forgego/forge/pull/500)).
+- `forge migrate to <version>` ([#514](https://github.com/forgego/forge/pull/514)).
+- `BaseViewSet` does content negotiation (`Accept` and `?format=`), API
+  versioning by header or query parameter, and a `PerPage` setting. An
+  unmatched format returns 406 before any write
+  ([#502](https://github.com/forgego/forge/pull/502)).
+- The admin UI is redesigned: a sidebar with pinned and recent models, a
+  command palette (Ctrl/Cmd K), a dashboard, saved views, filter chips, a bulk
+  action bar, keyboard navigation, record history with field diffs, and an
+  activity page backed by the new `GET /activity` endpoint
+  ([#489](https://github.com/forgego/forge/pull/489)).
+- Admin extension actions can declare forms and custom widgets
+  ([#514](https://github.com/forgego/forge/pull/514)).
+- `IStartsWith` and `IEndsWith` lookups on string fields
+  ([#498](https://github.com/forgego/forge/pull/498)).
+- Filter complexity limits, and the `errors.*` settings now reach the error
+  handler ([#504](https://github.com/forgego/forge/pull/504)).
+- A reference workload benchmark suite
+  ([#530](https://github.com/forgego/forge/pull/530)).
 
 ### Fixed
+
+- `Defer` selects every column except the deferred ones, and a QuerySet without
+  `OrderBy` uses the model's `Meta().OrderBy`
+  ([#498](https://github.com/forgego/forge/pull/498)).
+- `BulkUpdate` runs in one transaction, so a failure leaves no rows changed
+  ([#528](https://github.com/forgego/forge/pull/528)).
+- Content negotiation reads every `Accept` header value, honours `q=0`, and
+  returns 415 for conflicting `Content-Type` values. Custom parsers are no
+  longer bypassed for JSON, and list filtering ignores the configured version
+  and `format` query parameters
+  ([#521](https://github.com/forgego/forge/pull/521)).
+- Error settings are applied exactly as configured, including turning
+  sanitization off. The idempotency middleware returns an error for a missing
+  or failing store instead of passing requests through, and the JSON depth
+  check can no longer be skipped with whitespace in the media type
+  ([#520](https://github.com/forgego/forge/pull/520)).
+- Admin date ranges include the whole end day, raw-id values are range-checked,
+  and SQLite DSN parameters are not printed by `dbinfo`
+  ([#522](https://github.com/forgego/forge/pull/522)).
+- Admin config fields, relation hiding and saved view search work as documented
+  ([#515](https://github.com/forgego/forge/pull/515)).
+- Bulk delete in the admin cancels list queries that are still loading
+  ([#510](https://github.com/forgego/forge/pull/510)).
+- `OPTIONS` on an API route returns its metadata as JSON
+  ([#527](https://github.com/forgego/forge/pull/527)).
+- Documentation: corrected feature claims, plain-language rewrites of the core
+  pages, and comparison pages for Django and other Go frameworks
+  ([#487](https://github.com/forgego/forge/pull/487),
+  [#501](https://github.com/forgego/forge/pull/501),
+  [#531](https://github.com/forgego/forge/pull/531),
+  [#534](https://github.com/forgego/forge/pull/534)).
+- Dependencies: `@tanstack/react-query`, `cross-spawn`, `serialize-javascript`,
+  `webpack-dev-middleware` and `http-proxy-middleware` updated
+  ([#487](https://github.com/forgego/forge/pull/487),
+  [#499](https://github.com/forgego/forge/pull/499),
+  [#505](https://github.com/forgego/forge/pull/505),
+  [#506](https://github.com/forgego/forge/pull/506),
+  [#507](https://github.com/forgego/forge/pull/507),
+  [#508](https://github.com/forgego/forge/pull/508)).
+
+### Known issues
+
+- There is no tool that converts v0.2.0 migration files or ledgers. Step 3 and
+  step 4 of the upgrade are manual.
+- Migration schema/type and round-trip limitations remain tracked in
+  [#292](https://github.com/forgego/forge/issues/292).
+- Typed custom fields are not supported yet
+  ([#533](https://github.com/forgego/forge/issues/533)).
+
+## v0.2.0 (2026-11-29)
+
+The v0.2.0 release notes were written when the release was prepared on
+2026-09-29; the tag was published on 2026-11-29. The first part below lists
+what merged between those two dates; the original notes start at
+**Upgrading from v0.1.1**.
+
+v0.2.0 is a minor release because it contains breaking changes. Read
+**Upgrading from v0.1.1** below before you update.
+
+### Merged after release preparation
+
+#### Breaking
+
+- The `server.stores` setting is removed. Framework state always lives in the database. Applications must pass `server.WithDatabase(database)` to `server.NewServer`. Upgrade step: run `forge migrate up` before starting the new version.
+
+#### Fixed
 
 - Static `IndexOn`/`UniqueIndexOn` metadata is preserved during generation,
   including genuine schema import aliases. Dynamic arguments still fail static
@@ -52,7 +227,7 @@ the change.
 - The public documentation checker excludes the exact local working notes
   listed by the documentation policy while continuing to check public guides.
 
-### Security and upgrade requirements
+#### Security and upgrade requirements
 
 - Rewrite reported unsupported model expressions into supported static DSL
   before automatic migration generation. Review any migration drafts generated
@@ -83,7 +258,7 @@ the change.
   verification tokens and review account password-expiry/lockout dates. No
   automatic data conversion or revocation is performed.
 
-### Known issues
+#### Known issues
 
 - Consumer acceptance on 2026-10-20 found that regenerating all apps with
   `--api` after `forge auth` duplicates its handwritten user serializer. Generate
@@ -96,15 +271,6 @@ the change.
   dependency; see [contributor guidance](/docs/contributing/development/).
 - Migration schema/type and round-trip limitations remain tracked in
   [#292](https://github.com/forgego/forge/issues/292).
-
-## v0.2.0 (2026-09-29)
-
-Release preparation merged on this date. Publication still requires a new tag,
-successful public install smoke, and a GitHub release; as of 2026-10-20 the
-public module proxy's latest release is v0.1.1.
-
-v0.2.0 is a minor release because it contains breaking changes. Read
-**Upgrading from v0.1.1** below before you update.
 
 ### Upgrading from v0.1.1
 

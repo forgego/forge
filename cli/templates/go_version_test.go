@@ -13,9 +13,9 @@ func TestScaffoldTemplatesPinSupportedGoVersion(t *testing.T) {
 		ForgeVersion: "v0.2.0",
 	})
 	require.NoError(t, err)
-	assert.Contains(t, string(goMod), "go 1.26.10\n")
+	assert.Contains(t, string(goMod), "go 1.26.11\n")
 
 	dockerfile, err := ReadTemplate("dockerfile.tmpl")
 	require.NoError(t, err)
-	assert.Contains(t, string(dockerfile), "FROM golang:1.26.10-alpine AS builder")
+	assert.Contains(t, string(dockerfile), "FROM golang:1.26.11-alpine AS builder")
 }

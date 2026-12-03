@@ -20,7 +20,7 @@ Checked in December 2026.
 | **[GoFrame](https://github.com/gogf/gf)** | Usable as a full application framework or as independent modules | [`gf gen dao`](https://goframe.org/en/docs/cli/gen-dao) generates data access code from database tables | `gf` CLI |
 | **[Ent](https://github.com/ent/ent)** | Entity framework, not a web framework | Schema as code; MySQL, MariaDB, TiDB, PostgreSQL, CockroachDB, SQLite, and Gremlin; [automatic migrations](https://entgo.io/docs/migrate) and [versioned migrations](https://entgo.io/docs/versioned-migrations) | Statically typed generated API |
 
-Forge is pre-1.0 (`v0.2.x`), treats PostgreSQL 15 as its primary CI-tested database, and does not implement MySQL, SQL Server, or other database drivers; see the [support contract](../status.md) for the full matrix and test evidence.
+Forge is pre-1.0 (`v0.3.x`), treats PostgreSQL 15 as its primary CI-tested database, and does not implement MySQL, SQL Server, or other database drivers; see the [support contract](../status.md) for the full matrix and test evidence.
 
 ## Which one to choose
 

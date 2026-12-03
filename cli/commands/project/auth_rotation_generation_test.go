@@ -105,7 +105,7 @@ func TestGeneratedJWTKeyRotationRuntime(t *testing.T) {
 
 	cmd := exec.Command("go", "test", "-mod=mod", "./app/auth", "-run", "^TestGeneratedJWTKeyRotationRuntime$")
 	cmd.Dir = projectPath
-	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=go1.26.10", "GOFLAGS=-buildvcs=false")
+	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=go1.26.11", "GOFLAGS=-buildvcs=false")
 	output, err := cmd.CombinedOutput()
 	require.NoError(t, err, "generated auth project key rotation test failed:\n%s", output)
 }

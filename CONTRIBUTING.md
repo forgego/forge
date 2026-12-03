@@ -36,7 +36,7 @@ We are committed to providing a welcoming and inspiring community for all. Pleas
 
 ### Prerequisites
 
-- **Go 1.26.10+** - [Install Go](https://go.dev/dl/)
+- **Go 1.26.11+** - [Install Go](https://go.dev/dl/)
 - **PostgreSQL 15+** - [Install PostgreSQL](https://www.postgresql.org/download/)
 - **Node.js 26.8.1+** (Node 20+ minimum for docs site) - [Install Node](https://nodejs.org/) (for admin UI and docs)
 - **Git** - [Install Git](https://git-scm.com/)
@@ -462,8 +462,8 @@ What you expected to happen.
 
 **Environment:**
 - OS: [e.g., Ubuntu 22.04]
-- Go version: [e.g., 1.26.10]
-- Forge version: [e.g., v0.2.0]
+- Go version: [e.g., 1.26.11]
+- Forge version: [e.g., v0.3.0]
 
 **Additional context**
 Any other relevant information.

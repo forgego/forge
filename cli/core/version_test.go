@@ -13,8 +13,8 @@ func TestVersionFromBuildInfo(t *testing.T) {
 		want string
 	}{
 		"installed release": {
-			info: &debug.BuildInfo{Main: debug.Module{Path: modulePath, Version: "v0.2.0"}},
-			want: "v0.2.0",
+			info: &debug.BuildInfo{Main: debug.Module{Path: modulePath, Version: "v0.3.0"}},
+			want: "v0.3.0",
 		},
 		"installed commit": {
 			info: &debug.BuildInfo{Main: debug.Module{Path: modulePath, Version: "v0.2.1-0.20260928120000-abcdef123456"}},
