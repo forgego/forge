@@ -163,14 +163,12 @@ export function Sidebar({
           aria-hidden
           className="grid h-7 w-7 shrink-0 place-items-center rounded-sm bg-foreground"
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-4 w-4 fill-none stroke-primary"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5 20V6l7-3 7 3v14M5 11h14M9 20v-5h6v5" />
+          <svg viewBox="0 0 112 102" className="h-4 w-4">
+            <path
+              className="fill-background"
+              d="M0 102V56a56 56 0 0 1 112 0v46H84V56a28 28 0 0 0-56 0v46Z"
+            />
+            <path className="fill-primary" d="M41 102V62a15 15 0 0 1 30 0v40Z" />
           </svg>
         </div>
         <div className="min-w-0 flex-1">
