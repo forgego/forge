@@ -50,7 +50,8 @@ func (c *RunServerCommand) Execute(ctx *core.Context, args []string) error {
 		if err != nil || n < 1 || n > 65535 {
 			return fmt.Errorf("invalid port %q: expected 1-65535", port)
 		}
-		cmd.Env = append(os.Environ(), "FORGE_SERVER_PORT="+port)
+		// Also set the legacy FORGE_ name so projects pinned to an older framework version (which read only FORGE_SERVER_PORT) pick up the port.
+		cmd.Env = append(os.Environ(), "GOSAZ_SERVER_PORT="+port, "FORGE_SERVER_PORT="+port)
 	}
 
 	// Pass through arguments if needed

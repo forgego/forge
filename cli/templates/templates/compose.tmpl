@@ -6,11 +6,11 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - FORGE_SERVER_HOST=0.0.0.0
-      - FORGE_DATABASE_HOST=db
-      - FORGE_DATABASE_USER=postgres
-      - FORGE_DATABASE_PASSWORD=postgres
-      - FORGE_DATABASE_NAME={{.ProjectName}}_db
+      - GOSAZ_SERVER_HOST=0.0.0.0
+      - GOSAZ_DATABASE_HOST=db
+      - GOSAZ_DATABASE_USER=postgres
+      - GOSAZ_DATABASE_PASSWORD=postgres
+      - GOSAZ_DATABASE_NAME={{.ProjectName}}_db
     depends_on:
       - db
     volumes:
