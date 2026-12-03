@@ -17,14 +17,14 @@ image: /social-card.png
 | `database.port` | `GOSAZ_DATABASE_PORT` | `5432` | PostgreSQL port |
 | `database.user` | `GOSAZ_DATABASE_USER` | `"postgres"` | Database user |
 | `database.password` | `GOSAZ_DATABASE_PASSWORD` | `""` | Database password (prefer env var or `.pgpass`) |
-| `database.name` | `GOSAZ_DATABASE_NAME` | `"forge"` | Database name (or file path for SQLite) |
+| `database.name` | `GOSAZ_DATABASE_NAME` | `"gosaz"` | Database name (or file path for SQLite) |
 | `database.sslmode` | `GOSAZ_DATABASE_SSLMODE` | `"disable"` | PostgreSQL SSL mode (`require` or `verify-full` over network) |
 | `database.max_open_conns` | `GOSAZ_DATABASE_MAX_OPEN_CONNS` | `25` | Max open pool connections (`>= 2` for Postgres migrations) |
 | `database.max_idle_conns` | `GOSAZ_DATABASE_MAX_IDLE_CONNS` | `10` | Max idle pool connections |
 | `database.conn_max_lifetime` | `GOSAZ_DATABASE_CONN_MAX_LIFETIME` | `5m` | Max connection lifetime |
 | `database.conn_max_idle_time` | `GOSAZ_DATABASE_CONN_MAX_IDLE_TIME` | `2m` | Max idle connection time |
 
-Forge does not read a `DATABASE_URL` environment variable; set `GOSAZ_DATABASE_*` keys instead.
+Gosaz does not read a `DATABASE_URL` environment variable; set `GOSAZ_DATABASE_*` keys instead.
 
 ```yaml
 database:

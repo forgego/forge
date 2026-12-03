@@ -67,7 +67,7 @@ func (s *ProductSerializer) Validate() error {
 }
 ```
 
-Forge calls the serializer's `Validate()` method. Methods named `ValidatePrice` are not discovered automatically. For model-level checks, implement validation on the model or define schema field constraints.
+Gosaz calls the serializer's `Validate()` method. Methods named `ValidatePrice` are not discovered automatically. For model-level checks, implement validation on the model or define schema field constraints.
 
 ---
 

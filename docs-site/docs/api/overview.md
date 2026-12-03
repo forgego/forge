@@ -8,7 +8,7 @@ image: /social-card.png
 
 # REST API framework overview
 
-In Forge, a viewset serves the CRUD routes for one model, a serializer controls request and response fields, and an API router mounts the routes on the application's server router.
+In Gosaz, a viewset serves the CRUD routes for one model, a serializer controls request and response fields, and an API router mounts the routes on the application's server router.
 
 ## Main components
 

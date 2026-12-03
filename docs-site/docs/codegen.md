@@ -1,7 +1,7 @@
 ---
 title: Go ORM code generation
 sidebar_label: Code Generation
-description: How forge generate parses Go ASTs to emit typed models, managers, fields, and REST APIs.
+description: How saz generate parses Go ASTs to emit typed models, managers, fields, and REST APIs.
 image: /social-card.png
 ---
 
@@ -13,7 +13,7 @@ image: /social-card.png
 
 ```bash
 # Default: scans ./app (if present) or ./models, writes to ./models
-forge generate
+saz generate
 
 # Recommended for `saz new` apps: pass both --models and --output
 `saz generate --models ./app/blog --output ./app/blog
@@ -40,5 +40,5 @@ forge generate
 
 - **Same-file requirement**: The AST parser inspects each `.go` file independently. `Fields()`, `Meta()`, `Relations()`, and `Hooks()` must live in the same file as the model struct.
 - **`--api` primary key requirement**: `saz generate --api` refuses any model whose primary key is not a single auto-increment `int64` named `id`, plus a writable `int64` ID (declared `ID`/`Id`, embedded `<Model>Generated`, or `GetID`/`SetID` on the model itself).
-- **Never hand-edit generated files**: Changes to `gen.go` or `api_gen.go` are overwritten on the next `saz generate` run. Always regenerate after model edits or Forge upgrades.
+- **Never hand-edit generated files**: Changes to `gen.go` or `api_gen.go` are overwritten on the next `saz generate` run. Always regenerate after model edits or Gosaz upgrades.
 - **`saz auth` + `--api`**: Running `saz generate --api` on an `app/auth` package that already defines user serializers can duplicate symbols; inspect `api_gen.go` if customizing `app/auth`.

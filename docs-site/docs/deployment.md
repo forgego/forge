@@ -1,14 +1,14 @@
 ---
 sidebar_position: 22
-title: Deploy a Forge Go application
+title: Deploy a Gosaz Go application
 sidebar_label: Deployment
-description: The minimum production deployment contract for Forge on PostgreSQL, with one or more instances.
+description: The minimum production deployment contract for Gosaz on PostgreSQL, with one or more instances.
 image: /social-card.png
 ---
 
 # Deployment
 
-This guide covers the deployment Forge supports today: **one or more
+This guide covers the deployment Gosaz supports today: **one or more
 application instances** built from a `saz new` project, talking to **one
 PostgreSQL 15 database**, behind a reverse proxy that terminates TLS.
 Framework state always lives in the database; see
@@ -16,7 +16,7 @@ Framework state always lives in the database; see
 [support contract](/docs/status/) defines the tiers used below.
 
 Every statement here was checked against the code at the time of writing, and
-the runbook at the end was rehearsed against PostgreSQL. Where Forge lacks
+the runbook at the end was rehearsed against PostgreSQL. Where Gosaz lacks
 something a production service normally needs, this guide says so instead of
 describing a workaround as a feature.
 
@@ -24,7 +24,7 @@ describing a workaround as a feature.
 
 A deployable release of your application is:
 
-1. **The server binary**, built from your project with the Forge version pinned
+1. **The server binary**, built from your project with the Gosaz version pinned
    in `go.mod`:
 
    ```bash
@@ -32,22 +32,22 @@ A deployable release of your application is:
    ```
 
    `CGO_ENABLED=0` works for PostgreSQL. SQLite needs cgo and is experimental.
-2. **`config/config.yaml`** with non-secret settings. Forge looks for
+2. **`config/config.yaml`** with non-secret settings. Gosaz looks for
    `config.yaml` in `.`, `./config` and `../config` relative to the working
    directory, so start the binary from the directory that contains `config/`.
-3. **The `migrations/` directory**, applied with the `forge` CLI. `forge
-   migrate up` also creates Forge's own store tables (see
+3. **The `migrations/` directory**, applied with the `saz` CLI. `saz
+   migrate up` also creates Gosaz's own store tables (see
    [shared state](#shared-state)).
-4. **The `forge` CLI at the same version as the library**, so migrations are
+4. **The `saz` CLI at the same version as the library**, so migrations are
    applied by the code that generated them:
 
    ```bash
-   go install github.com/gosaz-dev/gosaz/cmd/forge@$(go list -m -f '{{.Version}}' github.com/gosaz-dev/gosaz)
+   go install github.com/gosaz-dev/gosaz/cmd/saz@$(go list -m -f '{{.Version}}' github.com/gosaz-dev/gosaz)
    ```
 
 `saz new --docker` writes a `Dockerfile` and `compose.yaml` you can start
 from. The image contains only the binary and `config/`. It does not include
-`migrations/` or the `forge` CLI, runs as root on `alpine:latest`, and has no
+`migrations/` or the `saz` CLI, runs as root on `alpine:latest`, and has no
 `HEALTHCHECK`; the compose file uses fixed development passwords. Treat both as
 a development starting point.
 
@@ -64,7 +64,7 @@ a development starting point.
   `database.max_idle_conns` (10), `database.conn_max_lifetime` (5m),
   `database.conn_max_idle_time` (2m). Keep `max_open_conns` below the
   server's `max_connections`, minus what migrations and administration need.
-- Forge builds a `key=value` connection string with every value quoted, so a
+- Gosaz builds a `key=value` connection string with every value quoted, so a
   password may contain spaces, quotes and backslashes. An empty
   `database.password` is left out, so `PGPASSWORD` or a pgpass file can
   supply it.
@@ -195,18 +195,18 @@ memory option.
 
 | State | Table |
 | --- | --- |
-| Server sessions (`forge_session` cookie) | `forge_sessions` |
-| API throttling counters (throttles without their own `WithStore`) | `forge_rate_limits` |
-| Admin bearer tokens (24 h lifetime) | `forge_admin_tokens` (SHA-256 hashes only) |
-| Admin login attempt limiter, keyed by client IP and by username | `forge_rate_limits` |
-| Admin saved views | `forge_admin_saved_views` |
+| Server sessions (`gosaz_session` cookie) | `gosaz_sessions` |
+| API throttling counters (throttles without their own `WithStore`) | `gosaz_rate_limits` |
+| Admin bearer tokens (24 h lifetime) | `gosaz_admin_tokens` (SHA-256 hashes only) |
+| Admin login attempt limiter, keyed by client IP and by username | `gosaz_rate_limits` |
+| Admin saved views | `gosaz_admin_saved_views` |
 | Admin change history | `gosaz_admin_log` |
 
-The tables are created by framework migrations embedded in Forge.
+The tables are created by framework migrations embedded in Gosaz.
 `saz migrate up` always applies them before your own migrations, and records
 them in `gosaz_framework_migrations`, separately from your
-`gosaz_migrations`, so they never appear in `migrations/` or in `forge
-makemigrations` output. Saved filters (`forge_saved_filters`) and idempotency
+`gosaz_migrations`, so they never appear in `migrations/` or in `saz
+makemigrations` output. Saved filters (`gosaz_saved_filters`) and idempotency
 keys (`idempotency_keys`) also use framework tables. `saz migrate status`
 shows their version. `saz migrate rollback` does not touch them; to remove
 them, drop the framework tables and `gosaz_framework_migrations`. To apply
@@ -216,7 +216,7 @@ them from Go instead, call `stores.Migrate(ctx, database)`.
 if framework tables are missing, reporting that you must run `saz migrate
 up`. In the admin, `adminSite.SetDB(database)` applies the database stores
 automatically. If the tables are missing, the admin answers 503 "admin stores
-unavailable: run forge migrate up".
+unavailable: run saz migrate up".
 
 Expired sessions, tokens and counter rows are deleted by the instances
 themselves, at most once a minute per table, on the write path; no cron job is
@@ -293,7 +293,7 @@ configuration file keys:
 - `database.max_open_conns`, `database.max_idle_conns`, `database.conn_max_lifetime`, `database.conn_max_idle_time`: connection pool limits.
 - `logging.level` (`GOSAZ_LOGGING_LEVEL`), `logging.format` (`GOSAZ_LOGGING_FORMAT`): logging level (`info`) and format (`json`).
 
-Compile the application server binary with the pinned Forge library version:
+Compile the application server binary with the pinned Gosaz library version:
 
 ```bash
 CGO_ENABLED=0 go build -trimpath -o server ./cmd/server
@@ -325,10 +325,10 @@ If any secret check fails, the process exits with status 1.
 
 ### 3. Schema changes
 
-Run migration commands from the project directory using the matching `forge` CLI version.
+Run migration commands from the project directory using the matching `saz` CLI version.
 Framework store tables need `saz migrate up` before the application server starts:
-`server.NewServer` checks for framework tables (`forge_sessions`, `forge_rate_limits`,
-`forge_admin_tokens`, `forge_admin_saved_views`, `gosaz_admin_log`) and fails with exit
+`server.NewServer` checks for framework tables (`gosaz_sessions`, `gosaz_rate_limits`,
+`gosaz_admin_tokens`, `gosaz_admin_saved_views`, `gosaz_admin_log`) and fails with exit
 status 1 if they have not been created.
 
 1. **Take a database backup**:
@@ -337,25 +337,25 @@ status 1 if they have not been created.
    ```
 2. **Verify migration integrity**:
    ```bash
-   forge migrate recover --verify
+   saz migrate recover --verify
    ```
    Compares applied migration files against recorded SHA-256 baselines in
    `gosaz_migration_checksums` and checks for dirty state (`cli/commands/migrations/recover.go`).
 3. **Inspect current migration status**:
    ```bash
-   forge migrate status
+   saz migrate status
    ```
    Ensures the database is not in a `DIRTY` state and lists pending migrations
    (`cli/commands/migrations/status.go`).
 4. **Preview pending migrations (plan)**:
    ```bash
-   forge migrate up --dry-run
+   saz migrate up --dry-run
    ```
    Previews the SQL statements that will execute without altering the database
    (`cli/commands/migrations/up.go`).
 5. **Apply migrations**:
    ```bash
-   forge migrate up
+   saz migrate up
    ```
    Applies framework store tables first, then pending application migrations in order
    (`cli/commands/migrations/up.go`).
@@ -364,7 +364,7 @@ status 1 if they have not been created.
    refuses to run and lists the destructive operations. To proceed after reviewing the
    SQL and backup, run:
    ```bash
-   forge migrate up --allow-destructive
+   saz migrate up --allow-destructive
    ```
 
 ### 4. Health checks and server startup
@@ -402,10 +402,10 @@ You can also run the automated `./smoke-check.sh` script to verify endpoints:
 When a deployment fails, choose the appropriate rollback procedure:
 
 1. **Schema rollback**:
-   **Forge does not have a `saz migrate down` command.** The real command to roll back
+   **Gosaz does not have a `saz migrate down` command.** The real command to roll back
    schema migrations is `saz migrate rollback`:
    ```bash
-   forge migrate rollback
+   saz migrate rollback
    ```
    This executes the `-- gosaz:down` section of the last applied migration
    (`cli/commands/migrations/rollback.go`). To step back multiple migrations, pass
@@ -415,12 +415,12 @@ When a deployment fails, choose the appropriate rollback procedure:
    - If the migration aborted without committing partial changes (PostgreSQL rolls back
      failed DDL transactions), fix the migration SQL and clear the failed ledger entry:
      ```bash
-     forge migrate recover --version <version> --delete-failed
+     saz migrate recover --version <version> --delete-failed
      ```
      (`cli/commands/migrations/recover.go`), then re-run `saz migrate up`.
    - If the schema changes were completed manually, mark the version applied:
      ```bash
-     forge migrate recover --version <version> --mark-applied
+     saz migrate recover --version <version> --mark-applied
      ```
      (`cli/commands/migrations/recover.go`).
 3. **Binary rollback**:
@@ -431,7 +431,7 @@ When a deployment fails, choose the appropriate rollback procedure:
    restore from the pre-deploy backup:
    ```bash
    pg_restore --clean --if-exists -h "$GOSAZ_DATABASE_HOST" -U "$GOSAZ_DATABASE_USER" -d "$GOSAZ_DATABASE_NAME" pre-deploy.dump
-   forge migrate status
+   saz migrate status
    ```
 
 ## Smoke check
@@ -479,9 +479,9 @@ case "$base" in
     ;;
 esac
 
-# Migration state, when the forge CLI and the migrations directory are here.
-if [ -d migrations ] && command -v forge >/dev/null 2>&1; then
-  status=$(forge migrate status 2>&1) || fail "forge migrate status failed: $status"
+# Migration state, when the saz CLI and the migrations directory are here.
+if [ -d migrations ] && command -v saz >/dev/null 2>&1; then
+  status=$(saz migrate status 2>&1) || fail "saz migrate status failed: $status"
   if echo "$status" | grep -q 'DIRTY'; then fail "migrations are dirty"; fi
   if echo "$status" | grep -q 'Pending Migrations'; then fail "migrations are pending"; fi
   echo "ok   migrations applied and clean"

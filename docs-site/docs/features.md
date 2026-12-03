@@ -1,14 +1,14 @@
 ---
 sidebar_position: 40
-title: Forge Go framework features
+title: Gosaz Go framework features
 sidebar_label: Features
-description: Forge features by category, covering the schema DSL, code generation, ORM, migrations, FilterSets, admin UI, REST API, auth, server, and CLI.
+description: Gosaz features by category, covering the schema DSL, code generation, ORM, migrations, FilterSets, admin UI, REST API, auth, server, and CLI.
 image: /social-card.png
 ---
 
 # Features
 
-This page maps Forge packages and commands to their detailed guides. The [support contract](./status.md) is the source of truth for support tiers, database coverage, and exclusions.
+This page maps Gosaz packages and commands to their detailed guides. The [support contract](./status.md) is the source of truth for support tiers, database coverage, and exclusions.
 
 ## Schema and code generation
 
@@ -18,7 +18,7 @@ See the [models guide](/docs/models) and [code generation guide](/docs/codegen).
 
 ## ORM and database access
 
-Generated fields provide typed comparisons and ordering, while `orm.And`, `orm.Or`, and `orm.Not` compose expressions. Forge also accepts names at run time through `orm.Where`, `orm.F`, string aggregates, `OrderBy`, and relation loaders, so invalid dynamic names are reported during query construction or execution rather than by the compiler. `Distinct`, `Select`, `Only`, `Defer`, `Values`, `ValuesList`, `Annotate`, `BulkUpdate`, and `UpdateBuilder` are supported; grouped aggregates, set operations, window functions, recursive CTEs, and full-text search are not implemented.
+Generated fields provide typed comparisons and ordering, while `orm.And`, `orm.Or`, and `orm.Not` compose expressions. Gosaz also accepts names at run time through `orm.Where`, `orm.F`, string aggregates, `OrderBy`, and relation loaders, so invalid dynamic names are reported during query construction or execution rather than by the compiler. `Distinct`, `Select`, `Only`, `Defer`, `Values`, `ValuesList`, `Annotate`, `BulkUpdate`, and `UpdateBuilder` are supported; grouped aggregates, set operations, window functions, recursive CTEs, and full-text search are not implemented.
 
 `SelectRelated` loads foreign keys and one-to-one relations with joins, and `PrefetchRelated` loads many-to-many and reverse relations with additional queries. Raw SQL is available through the `*sql.DB` embedded in `db.DB` and through `Manager.RawQuery` and `Manager.RawExec`; transactions use `db.WithTx`, `Manager.WithTx`, and savepoints.
 
@@ -70,7 +70,7 @@ See the [logging guide](/docs/config/logging), [error settings](/docs/config/err
 
 ## CLI
 
-The `forge` command creates projects and apps, generates model and API code, manages migrations, starts the development server, creates a superuser, runs tests and static analysis, and provides a small interactive shell. `saz auth` scaffolds `app/auth`; `saz add service --inject` writes a manual wiring placeholder rather than injecting the service automatically.
+The `saz` command creates projects and apps, generates model and API code, manages migrations, starts the development server, creates a superuser, runs tests and static analysis, and provides a small interactive shell. `saz auth` scaffolds `app/auth`; `saz add service --inject` writes a manual wiring placeholder rather than injecting the service automatically.
 
 See the [CLI reference](/docs/cli).
 

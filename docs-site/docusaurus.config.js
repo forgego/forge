@@ -6,7 +6,7 @@ const darkCodeTheme = require('prism-react-renderer').themes.dracula;
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: 'Forge',
+  title: 'Gosaz',
   tagline: 'The batteries-included web framework for Go.',
   favicon: 'favicon.svg',
 
@@ -57,13 +57,13 @@ const config = {
       metadata: [
         {name: 'keywords', content: 'go, golang, web framework, orm, migrations, admin panel, rest api, code generation, postgresql, sqlite'},
         {property: 'og:type', content: 'website'},
-        {property: 'og:site_name', content: 'Forge'},
+        {property: 'og:site_name', content: 'Gosaz'},
         {name: 'twitter:card', content: 'summary_large_image'},
       ],
       navbar: {
-        title: 'Forge',
+        title: 'Gosaz',
         logo: {
-          alt: 'Forge',
+          alt: 'Gosaz',
           src: 'logo.svg',
           srcDark: 'logo-dark.svg',
         },
@@ -145,7 +145,7 @@ const config = {
             ],
           },
         ],
-        copyright: `Copyright © ${new Date().getFullYear()} The Forge authors. MIT License.`,
+        copyright: `Copyright © ${new Date().getFullYear()} The Gosaz authors. MIT License.`,
       },
       prism: {
         theme: lightCodeTheme,

@@ -1,20 +1,20 @@
 ---
 sidebar_position: 3
-title: Install Forge for Go
+title: Install Gosaz for Go
 sidebar_label: Installation
-description: Complete installation guide for Forge framework.
+description: Complete installation guide for Gosaz framework.
 image: /social-card.png
 ---
 
 # Installation
 
-This guide covers everything you need to install and set up Forge for development.
+This guide covers everything you need to install and set up Gosaz for development.
 
 ## System Requirements
 
 ### Go Version
 
-Forge requires Go 1.26.11 or higher (Go 1.26.11+ or 1.27.4+ are tested in CI). Check your version:
+Gosaz requires Go 1.26.11 or higher (Go 1.26.11+ or 1.27.4+ are tested in CI). Check your version:
 
 ```bash
 go version
@@ -39,37 +39,37 @@ psql --version
 
 ### Operating System
 
-Forge works on:
+Gosaz works on:
 - Linux (any distribution)
 - macOS (10.15+)
 - Windows (with WSL recommended)
 
-## Install Forge CLI
+## Install Gosaz CLI
 
-The Forge CLI provides commands for project creation, code generation, migrations, and more.
+The Gosaz CLI provides commands for project creation, code generation, migrations, and more.
 
 ### Global Installation
 
-Install the `forge` command globally:
+Install the `saz` command globally:
 
 ```bash
-go install github.com/gosaz-dev/gosaz/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/saz@latest
 ```
 
 This installs the binary to `$GOPATH/bin` or `$GOBIN`.
 
 ### Verify Installation
 
-Check that `forge` is available:
+Check that `saz` is available:
 
 ```bash
-forge version
+saz version
 ```
 
 It prints the module version the binary was installed from, for example:
 
 ```
-Forge v0.3.0
+Gosaz v0.3.0
 ```
 
 Binaries built from v0.1.1 or earlier print `v0.1.0` whatever their real
@@ -78,7 +78,7 @@ new projects.
 
 ### Add to PATH
 
-If the `forge` command isn't found, add Go's bin directory to your PATH.
+If the `saz` command isn't found, add Go's bin directory to your PATH.
 
 **Bash/Zsh** (add to `~/.bashrc` or `~/.zshrc`):
 
@@ -100,7 +100,7 @@ source ~/.bashrc  # or ~/.zshrc
 
 ## Install as a Library
 
-If you want to use Forge in an existing Go project without the CLI:
+If you want to use Gosaz in an existing Go project without the CLI:
 
 ```bash
 go get github.com/gosaz-dev/gosaz@latest
@@ -184,7 +184,7 @@ GoLand has built-in Go support. Enable these:
 
 ### Git
 
-Forge projects use Git for version control:
+Gosaz projects use Git for version control:
 
 ```bash
 git --version
@@ -206,21 +206,21 @@ Configure your database in `config/config.yaml`, add an app, then generate and m
 ```bash
 `saz add app blog --example
 `saz generate --models ./app/blog --output ./app/blog
-forge makemigrations initial --auto --models ./app/blog
-forge migrate up
-forge runserver
+saz makemigrations initial --auto --models ./app/blog
+saz migrate up
+saz runserver
 ```
 
 Visit http://localhost:8000/admin/ to see the admin interface.
 
-## Upgrading Forge
+## Upgrading Gosaz
 
 ### Upgrade CLI
 
 To upgrade to the latest version:
 
 ```bash
-go install github.com/gosaz-dev/gosaz/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/saz@latest
 ```
 
 ### Upgrade Library
@@ -235,14 +235,14 @@ go mod tidy
 ### Check Version
 
 ```bash
-forge version
+saz version
 ```
 
 ## Troubleshooting
 
-### Command not found: forge
+### Command not found: saz
 
-**Problem**: Shell can't find the `forge` command.
+**Problem**: Shell can't find the `saz` command.
 
 **Solution**: Make sure `$GOPATH/bin` is in your PATH:
 
@@ -311,7 +311,7 @@ kill $(lsof -ti:8000)
 
 ### Module download issues
 
-**Problem**: Can't download Forge or dependencies.
+**Problem**: Can't download Gosaz or dependencies.
 
 **Solutions**:
 
@@ -334,7 +334,7 @@ kill $(lsof -ti:8000)
 
 Every configuration key can be set from the environment as `GOSAZ_` plus the
 key in upper case with dots replaced by underscores. `saz new` writes
-development secrets to a local `.env` file, which Forge loads without
+development secrets to a local `.env` file, which Gosaz loads without
 overriding variables that are already set.
 
 ### Development Environment
@@ -389,7 +389,7 @@ database:
 
 ## Next Steps
 
-Now that Forge is installed:
+Now that Gosaz is installed:
 
 1. [Quick Start](/docs/quickstart) - Build your first app
 2. [Models Guide](/docs/models) - Define your data

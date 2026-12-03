@@ -11,7 +11,7 @@ The `github.com/gosaz-dev/gosaz/schema` package provides expressive constructors
 
 ## Relation Types
 
-Forge supports three relational cardinality patterns:
+Gosaz supports three relational cardinality patterns:
 
 ### 1. `schema.ForeignKeyField` (Many-to-One)
 

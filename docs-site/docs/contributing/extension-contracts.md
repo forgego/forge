@@ -1,12 +1,12 @@
 ---
 sidebar_position: 34
 title: Extension Contracts
-description: Architectural and runtime contracts for Forge extension points.
+description: Architectural and runtime contracts for Gosaz extension points.
 ---
 
 # Extension Contracts
 
-This document defines the architectural and runtime contracts for Forge extension points. Each contract specifies the interface or type signature, resource ownership, concurrency requirements, error semantics, semantic versioning compatibility, cleanup lifecycle, and corresponding test coverage.
+This document defines the architectural and runtime contracts for Gosaz extension points. Each contract specifies the interface or type signature, resource ownership, concurrency requirements, error semantics, semantic versioning compatibility, cleanup lifecycle, and corresponding test coverage.
 
 Every contract is derived directly from runtime call sites in the codebase. Where behavior is intentionally omitted or left undefined in code, this document explicitly notes it as unspecified.
 
@@ -185,7 +185,7 @@ None. `Principal` is an in-memory value struct. No teardown or cleanup is requir
 
 ## 3. Admin Extensions and Registry Extensions
 
-Forge provides two distinct extension mechanisms: admin UI extensions (`admin.RegisterExtension`) for serving custom frontend bundles, and registry extensions (`registry/extensions.go`) for augmenting core model, manager, query, and relation behaviors.
+Gosaz provides two distinct extension mechanisms: admin UI extensions (`admin.RegisterExtension`) for serving custom frontend bundles, and registry extensions (`registry/extensions.go`) for augmenting core model, manager, query, and relation behaviors.
 
 ### 3A. Admin Extensions
 

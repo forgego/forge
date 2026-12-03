@@ -112,7 +112,7 @@ export default function SearchBar() {
                 ref={inputRef}
                 type="search"
                 className={styles.input}
-                placeholder="Search Forge docs (models, ORM, CLI, migrations, API...)"
+                placeholder="Search Gosaz docs (models, ORM, CLI, migrations, API...)"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleInputKeyDown}

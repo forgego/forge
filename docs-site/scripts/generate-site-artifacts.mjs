@@ -103,9 +103,9 @@ function collectDocsFromSidebar() {
 
 function buildLlmsTxt(entries) {
   const lines = [
-    '# Forge Documentation',
+    '# Gosaz Documentation',
     '',
-    '> Forge is a schema-first, batteries-included web framework for Go (v0.2.x): typed ORM queries, AST-driven SQL migrations, a DRF-style REST API, identity, and an embedded React admin panel.',
+    '> Gosaz is a schema-first, batteries-included web framework for Go (v0.2.x): typed ORM queries, AST-driven SQL migrations, a DRF-style REST API, identity, and an embedded React admin panel.',
     '',
     'Canonical support tiers and platform matrix: ' + `${BASE_URL}/docs/status/`,
     '',
@@ -126,7 +126,7 @@ function buildLlmsTxt(entries) {
 
 function buildLlmsFullTxt(entries) {
   const chunks = [
-    '# Forge Complete Documentation',
+    '# Gosaz Complete Documentation',
     '',
     '> Generated from docs-site/docs/ for AI coding agents and offline context loading.',
     '',

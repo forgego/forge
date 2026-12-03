@@ -1,5 +1,5 @@
 /**
- * Sidebar configuration for forge documentation
+ * Sidebar configuration for Gosaz documentation
  */
 
 // @ts-check

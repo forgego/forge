@@ -1,19 +1,19 @@
 ---
-title: Testing Forge Go applications
-sidebar_label: Testing Forge Apps
+title: Testing Gosaz Go applications
+sidebar_label: Testing Gosaz Apps
 description: Unit testing, API test client, shared stores test helpers, and PostgreSQL integration testing.
 image: /social-card.png
 ---
 
-# Testing Forge Applications
+# Testing Gosaz Applications
 
-Forge provides helpers for testing models, ORM queries, REST APIs, and shared stores in isolation or against PostgreSQL 15.
+Gosaz provides helpers for testing models, ORM queries, REST APIs, and shared stores in isolation or against PostgreSQL 15.
 
 ## Running Tests
 
 ```bash
 # Run project tests via CLI or standard Go tooling
-forge test
+saz test
 go test -race ./...
 ```
 
@@ -35,7 +35,7 @@ Note: Applying generated SQL migrations on SQLite is experimental; test schema m
 
 ## PostgreSQL Integration Tests
 
-When testing migrations, constraints, and production query behavior, run against PostgreSQL 15. In the Forge framework suite, setting `GOSAZ_REQUIRE_DB=1` causes missing database infrastructure to fail rather than skip:
+When testing migrations, constraints, and production query behavior, run against PostgreSQL 15. In the Gosaz framework suite, setting `GOSAZ_REQUIRE_DB=1` causes missing database infrastructure to fail rather than skip:
 
 ```bash
 GOSAZ_REQUIRE_DB=1 go test -race ./...

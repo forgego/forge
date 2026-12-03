@@ -1,6 +1,6 @@
 ---
 sidebar_position: 32
-description: Contributor entry point for Forge development.
+description: Contributor entry point for Gosaz development.
 ---
 
 # Development

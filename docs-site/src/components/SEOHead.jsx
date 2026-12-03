@@ -12,7 +12,7 @@ export default function SEOHead({
   image = '/social-card.png',
   type = 'website',
   url,
-  author = 'The Forge authors',
+  author = 'The Gosaz authors',
 }) {
   const {siteConfig} = useDocusaurusContext();
   const siteBaseUrl = `${siteConfig.url}${siteConfig.baseUrl}`;
@@ -29,7 +29,7 @@ export default function SEOHead({
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'Forge',
+    name: 'Gosaz',
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Any',
     description: description || siteConfig.tagline,

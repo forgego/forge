@@ -8,7 +8,7 @@ image: /social-card.png
 
 # Identity
 
-forge includes a full identity system for user management and authentication.
+Gosaz includes a full identity system for user management and authentication.
 
 ## What you can do
 
@@ -38,7 +38,7 @@ compatible with the existing repository interfaces.
 
 ## Principals
 
-Forge carries the actor for a request as an `identity/principal.Principal`.
+Gosaz carries the actor for a request as an `identity/principal.Principal`.
 Principals have an ID, a kind (`user`, `service`, `anonymous`, or `system`),
 a display name, and role and permission accessors. `principal.FromUser` adapts
 an active `models.User`; inactive or locked accounts return the same account
@@ -77,14 +77,14 @@ authenticated user.
 - `email_verification_tokens`
 - `password_reset_tokens`
 
-Forge embeds PostgreSQL and SQLite migrations for these tables and tracks them
+Gosaz embeds PostgreSQL and SQLite migrations for these tables and tracks them
 in `gosaz_identity_migrations`, separately from both your application's
 `gosaz_migrations` and `gosaz_framework_migrations`.
 
 Apply them with the CLI:
 
 ```bash
-forge migrate identity
+saz migrate identity
 ```
 
 Or apply them from Go before calling `identity.SetupIdentitySystem`:
@@ -130,7 +130,7 @@ current `kid`; API authentication accepts a previous key only until its
 single-key behavior. `security.token_max_lifetime` controls the lifetime of
 login tokens issued by the scaffold.
 
-Cookie-authenticated writes through identity middleware must pass Forge's
+Cookie-authenticated writes through identity middleware must pass Gosaz's
 [CSRF middleware](/docs/server/security/) before authentication.
 
 ```go
