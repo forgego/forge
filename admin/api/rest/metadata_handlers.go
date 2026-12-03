@@ -13,6 +13,7 @@ import (
 
 	"github.com/forgego/forge/admin/core"
 	apicore "github.com/forgego/forge/api/core"
+	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/identity/models"
 	"github.com/forgego/forge/identity/principal"
 	"github.com/go-chi/chi/v5"
@@ -198,7 +199,10 @@ func isStaffUser(ctx context.Context) bool {
 }
 
 func adminEnvironment() string {
-	for _, key := range []string{"FORGE_ENV", "APP_ENV", "GO_ENV", "ENV"} {
+	if value := strings.TrimSpace(config.Getenv("ENV")); value != "" {
+		return value
+	}
+	for _, key := range []string{"APP_ENV", "GO_ENV", "ENV"} {
 		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
 			return value
 		}

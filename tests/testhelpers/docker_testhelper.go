@@ -32,11 +32,11 @@ type PostgresOpts struct {
 	Host      string // Database host (e.g., "127.0.0.1")
 	Port      string // Database port (e.g., "5432")
 	UseDirect bool   // If true, connect directly without creating container
-	RawQuery  string // URL query parameters from FORGE_TEST_DATABASE_URL (e.g. "sslmode=require&connect_timeout=5")
+	RawQuery  string // URL query parameters from GOSAZ_TEST_DATABASE_URL (e.g. "sslmode=require&connect_timeout=5")
 }
 
 // DSN returns the PostgreSQL connection string for opts.
-// When FORGE_TEST_DATABASE_URL query parameters are present in opts.RawQuery, they are preserved.
+// When GOSAZ_TEST_DATABASE_URL query parameters are present in opts.RawQuery, they are preserved.
 // Otherwise, it defaults to sslmode=disable.
 func (opts PostgresOpts) DSN() string {
 	applyPostgresPrecedence(&opts)

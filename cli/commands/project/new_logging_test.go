@@ -33,8 +33,8 @@ func TestNewProjectLoggerReadsLoggingSettings(t *testing.T) {
 			assert.Equal(t, "info", settings.Logging.Level)
 			assert.Equal(t, "json", settings.Logging.Format)
 			env := readDotEnv(t, filepath.Join(projectPath, ".env"))
-			assert.Equal(t, "debug", env["FORGE_LOGGING_LEVEL"])
-			assert.Equal(t, "console", env["FORGE_LOGGING_FORMAT"])
+			assert.Equal(t, "debug", env["GOSAZ_LOGGING_LEVEL"])
+			assert.Equal(t, "console", env["GOSAZ_LOGGING_FORMAT"])
 		})
 	}
 }

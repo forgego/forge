@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/forgego/forge/config"
 	"github.com/lib/pq"
 )
 
@@ -52,7 +53,7 @@ func SetupTestDB(t *testing.T) *sql.DB {
 
 	dsn := testDatabaseURL(postgresURL(host, port, user, password, dbname))
 
-	if os.Getenv("FORGE_TEST_DATABASE_URL") == "" {
+	if config.Getenv("TEST_DATABASE_URL") == "" {
 		// Open connection to 'postgres' db to check/create 'forge_test'
 		defaultDSN := postgresURL(host, port, user, password, "postgres")
 		defaultDB, err := sql.Open("postgres", defaultDSN)
@@ -89,14 +90,14 @@ func SetupTestDB(t *testing.T) *sql.DB {
 }
 
 func testDatabaseURL(defaultURL string) string {
-	if u := os.Getenv("FORGE_TEST_DATABASE_URL"); u != "" {
+	if u := config.Getenv("TEST_DATABASE_URL"); u != "" {
 		return u
 	}
 	return defaultURL
 }
 
 func requireDB() bool {
-	return os.Getenv("FORGE_REQUIRE_DB") == "1"
+	return config.Getenv("REQUIRE_DB") == "1"
 }
 
 func dbUnavailableAction() string {
@@ -110,9 +111,9 @@ func skipOrFailNoDB(t testing.TB, format string, args ...any) {
 	t.Helper()
 	msg := fmt.Sprintf(format, args...)
 	if requireDB() {
-		t.Fatalf("%s (FORGE_REQUIRE_DB=1 is set)", msg)
+		t.Fatalf("%s (GOSAZ_REQUIRE_DB=1 is set)", msg)
 	}
-	t.Skipf("%s (set FORGE_REQUIRE_DB=1 to turn into failure)", msg)
+	t.Skipf("%s (set GOSAZ_REQUIRE_DB=1 to turn into failure)", msg)
 }
 
 // CleanupDB truncates all tables in the database
