@@ -78,8 +78,8 @@ authenticated user.
 - `password_reset_tokens`
 
 Forge embeds PostgreSQL and SQLite migrations for these tables and tracks them
-in `forge_identity_migrations`, separately from both your application's
-`forge_migrations` and `forge_framework_migrations`.
+in `gosaz_identity_migrations`, separately from both your application's
+`gosaz_migrations` and `gosaz_framework_migrations`.
 
 Apply them with the CLI:
 
@@ -99,14 +99,14 @@ if err != nil {
 }
 ```
 
-Both `forge migrate identity` and `identity.Migrate` are idempotent. You can
+Both `saz migrate identity` and `identity.Migrate` are idempotent. You can
 also verify that the schema is up to date with `identity.CheckMigrated(ctx, database)`,
-and once `forge_identity_migrations` exists, `forge migrate status` includes
+and once `gosaz_identity_migrations` exists, `saz migrate status` includes
 the identity migration version in its output.
 
-> **Note:** `forge migrate up` does not apply built-in identity migrations
-> automatically. Projects scaffolded with `forge auth` define and migrate their
-> own generated `users` model and table instead; only run `forge migrate identity`
+> **Note:** `saz migrate up` does not apply built-in identity migrations
+> automatically. Projects scaffolded with `saz auth` define and migrate their
+> own generated `users` model and table instead; only run `saz migrate identity`
 > (or `identity.Migrate`) when using `identity.SetupIdentitySystem`.
 
 ## Setup example
@@ -123,7 +123,7 @@ New tokens must be signed with the current key. Set
 previous key for at least that long after switching issuers. Remove expired
 keys after the overlap. Never log these secret values.
 
-The `forge auth` scaffold passes `settings.Security` to its JWT authenticator.
+The `saz auth` scaffold passes `settings.Security` to its JWT authenticator.
 When a key ID or previous key is configured, issued login tokens include the
 current `kid`; API authentication accepts a previous key only until its
 `verify_until` deadline. Without rotation keys, the scaffold keeps the existing

@@ -5,7 +5,7 @@ description: API Reference for the schema package.
 
 # Schema API Reference
 
-The `github.com/forgego/forge/schema` package contains the core types and interfaces used to declare models, fields, relations, metadata, and lifecycle hooks.
+The `github.com/gosaz-dev/gosaz/schema` package contains the core types and interfaces used to declare models, fields, relations, metadata, and lifecycle hooks.
 
 ---
 
@@ -37,7 +37,7 @@ func (BaseSchema) Meta() Meta            { return Meta{} }
 func (BaseSchema) Hooks() *ModelHooks    { return nil }
 ```
 
-For models you pass to `forge generate`, embed `<Model>Generated` (for example,
+For models you pass to `saz generate`, embed `<Model>Generated` (for example,
 `ArticleGenerated`) when you need the generated Go fields and CRUD methods.
 The generated type includes `BaseSchema`.
 
@@ -91,7 +91,7 @@ func (Product) Meta() schema.Meta {
 }
 ```
 
-`forge makemigrations` reads the literal `Constraint` above. The `schema.Check`
+`saz makemigrations` reads the literal `Constraint` above. The `schema.Check`
 helper builds equivalent runtime metadata but is not yet supported by source
 generation. `GINIndex` is PostgreSQL-specific; use B-tree indexes on SQLite.
 

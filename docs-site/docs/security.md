@@ -13,7 +13,7 @@ List responses check object permissions for each matching row. Denied rows are r
 
 For reporting channels and disclosure guidance, see the full security policy:
 
-- https://github.com/forgego/forge/blob/master/SECURITY.md
+- https://github.com/gosaz-dev/gosaz/blob/master/SECURITY.md
 
 CSV exports prefix text cells beginning with `=`, `+`, `-`, `@`, a tab, or a carriage return with a single quote so spreadsheet applications treat them as text. Go numeric values, including negative numbers, remain numeric. Admin autocomplete and global search only return objects allowed by `HasViewPermission` for the current user.
 

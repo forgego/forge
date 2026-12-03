@@ -9,7 +9,7 @@ image: /social-card.png
 # Deployment
 
 This guide covers the deployment Forge supports today: **one or more
-application instances** built from a `forge new` project, talking to **one
+application instances** built from a `saz new` project, talking to **one
 PostgreSQL 15 database**, behind a reverse proxy that terminates TLS.
 Framework state always lives in the database; see
 [multiple instances](#multiple-instances). The
@@ -42,10 +42,10 @@ A deployable release of your application is:
    applied by the code that generated them:
 
    ```bash
-   go install github.com/forgego/forge/cmd/forge@$(go list -m -f '{{.Version}}' github.com/forgego/forge)
+   go install github.com/gosaz-dev/gosaz/cmd/forge@$(go list -m -f '{{.Version}}' github.com/gosaz-dev/gosaz)
    ```
 
-`forge new --docker` writes a `Dockerfile` and `compose.yaml` you can start
+`saz new --docker` writes a `Dockerfile` and `compose.yaml` you can start
 from. The image contains only the binary and `config/`. It does not include
 `migrations/` or the `forge` CLI, runs as root on `alpine:latest`, and has no
 `HEALTHCHECK`; the compose file uses fixed development passwords. Treat both as
@@ -55,9 +55,9 @@ a development starting point.
 
 - Version: 15 is the CI-tested primary version; 16+ is partially tested (admin browser E2E runs against PostgreSQL 16). See the [support contract](/docs/status/).
 - Create a dedicated database and role for the application. The role needs to
-  create tables for `forge migrate up`; if you run migrations with a separate
+  create tables for `saz migrate up`; if you run migrations with a separate
   owner role, the application role only needs data privileges.
-- Set `database.sslmode` (`FORGE_DATABASE_SSLMODE`) to `require` or
+- Set `database.sslmode` (`GOSAZ_DATABASE_SSLMODE`) to `require` or
   `verify-full` for any database reached over a network. The default is
   `disable`.
 - Pool settings: `database.max_open_conns` (default 25),
@@ -72,26 +72,26 @@ a development starting point.
 
 ## Settings and secrets
 
-Every key can be set from the environment as `FORGE_` plus the key in upper
+Every key can be set from the environment as `GOSAZ_` plus the key in upper
 case with dots replaced by underscores. Environment variables win over
 `config.yaml`. Supply secrets only through the environment or your secrets
-manager; never ship the `.env` file that `forge new` generates for local use.
+manager; never ship the `.env` file that `saz new` generates for local use.
 
 | Variable | Production value | Why |
 | --- | --- | --- |
-| `FORGE_APP_ENV` | `production` | Turns on secret validation and `Secure` cookies. Case-insensitive. |
-| `FORGE_APP_DEBUG` | `false` (the default) | `true` allows the profiling routes (with `server.enable_profiling`) and is rejected in production; log level and format come from `logging.*`. `forge new` sets it to `true` only in the local `.env`. |
-| `FORGE_LOGGING_LEVEL` | `info` | The `config.yaml` from `forge new` sets `info`; its local `.env` sets `debug`. |
-| `FORGE_LOGGING_FORMAT` | `json` | The `config.yaml` from `forge new` sets `json`; its local `.env` sets `console`. |
-| `FORGE_SERVER_HOST` | `0.0.0.0` or the proxy-facing address | The default `localhost` is unreachable from outside a container. |
-| `FORGE_SERVER_PORT` | your port | Default `8000`. |
-| `FORGE_SERVER_TRUSTED_PROXIES` | your proxy's address or CIDR | Forwarding headers are honored only from these peers, for rate limiting and the admin login lockout. Empty by default: the TCP peer address is used. |
-| `FORGE_DATABASE_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD`, `_SSLMODE` | your database | |
-| `FORGE_SECURITY_SECRET_KEY`, `FORGE_SECURITY_SESSION_SECRET` | two independent random values, for example `openssl rand -hex 32` | Required in production. |
-| `FORGE_ADMIN_USERNAME`, `FORGE_ADMIN_PASSWORD` | only if you use environment-based admin login | Without them, and without a login authenticator, admin login answers `503 admin_login_disabled`. |
+| `GOSAZ_APP_ENV` | `production` | Turns on secret validation and `Secure` cookies. Case-insensitive. |
+| `GOSAZ_APP_DEBUG` | `false` (the default) | `true` allows the profiling routes (with `server.enable_profiling`) and is rejected in production; log level and format come from `logging.*`. `saz new` sets it to `true` only in the local `.env`. |
+| `GOSAZ_LOGGING_LEVEL` | `info` | The `config.yaml` from `saz new` sets `info`; its local `.env` sets `debug`. |
+| `GOSAZ_LOGGING_FORMAT` | `json` | The `config.yaml` from `saz new` sets `json`; its local `.env` sets `console`. |
+| `GOSAZ_SERVER_HOST` | `0.0.0.0` or the proxy-facing address | The default `localhost` is unreachable from outside a container. |
+| `GOSAZ_SERVER_PORT` | your port | Default `8000`. |
+| `GOSAZ_SERVER_TRUSTED_PROXIES` | your proxy's address or CIDR | Forwarding headers are honored only from these peers, for rate limiting and the admin login lockout. Empty by default: the TCP peer address is used. |
+| `GOSAZ_DATABASE_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD`, `_SSLMODE` | your database | |
+| `GOSAZ_SECURITY_SECRET_KEY`, `GOSAZ_SECURITY_SESSION_SECRET` | two independent random values, for example `openssl rand -hex 32` | Required in production. |
+| `GOSAZ_ADMIN_USERNAME`, `GOSAZ_ADMIN_PASSWORD` | only if you use environment-based admin login | Without them, and without a login authenticator, admin login answers `503 admin_login_disabled`. |
 
 **What is checked before the server listens** (in a project created by
-`forge new`):
+`saz new`):
 
 - The database: `db.NewDBFromConfig` pings it, and the process exits with
   status 1 if it cannot connect.
@@ -102,7 +102,7 @@ manager; never ship the `.env` file that `forge new` generates for local use.
 - Debug mode: with `app.env` set to production, `Server.Start` also refuses to
   listen while `app.debug` is true.
 - The store tables: `server.NewServer` fails, and the process exits with
-  status 1, until `forge migrate up` has created the framework store tables.
+  status 1, until `saz migrate up` has created the framework store tables.
 
 **What is not checked**: `server.host`, `database.sslmode`, admin
 credentials, and whether TLS is in front of the server. The server speaks
@@ -148,7 +148,7 @@ error text goes to the server log (standard `log` output), quoted.
 
 ## Graceful shutdown
 
-Projects created by `forge new` start the server with
+Projects created by `saz new` start the server with
 `Server.StartWithGracefulShutdown`. On SIGINT or SIGTERM the server stops
 accepting connections, waits up to `server.graceful_timeout` seconds (default
 30) for in-flight requests, closes the database and exits 0. If requests are
@@ -183,7 +183,7 @@ client address, user agent and request ID.
 - **Not redacted**: URL paths are logged verbatim, so keep secrets out of
   paths. Other error text is logged as-is, and non-error panic values are
   logged as-is. Treat logs as containing personal data.
-- The `main.go` from `forge new` builds its logger from the `logging.*` keys
+- The `main.go` from `saz new` builds its logger from the `logging.*` keys
   with `log.NewLoggerFromSettings(settings.Logging)`; see
   [logging](/docs/config/logging/).
 
@@ -200,20 +200,20 @@ memory option.
 | Admin bearer tokens (24 h lifetime) | `forge_admin_tokens` (SHA-256 hashes only) |
 | Admin login attempt limiter, keyed by client IP and by username | `forge_rate_limits` |
 | Admin saved views | `forge_admin_saved_views` |
-| Admin change history | `forge_admin_log` |
+| Admin change history | `gosaz_admin_log` |
 
 The tables are created by framework migrations embedded in Forge.
-`forge migrate up` always applies them before your own migrations, and records
-them in `forge_framework_migrations`, separately from your
-`forge_migrations`, so they never appear in `migrations/` or in `forge
+`saz migrate up` always applies them before your own migrations, and records
+them in `gosaz_framework_migrations`, separately from your
+`gosaz_migrations`, so they never appear in `migrations/` or in `forge
 makemigrations` output. Saved filters (`forge_saved_filters`) and idempotency
-keys (`idempotency_keys`) also use framework tables. `forge migrate status`
-shows their version. `forge migrate rollback` does not touch them; to remove
-them, drop the framework tables and `forge_framework_migrations`. To apply
+keys (`idempotency_keys`) also use framework tables. `saz migrate status`
+shows their version. `saz migrate rollback` does not touch them; to remove
+them, drop the framework tables and `gosaz_framework_migrations`. To apply
 them from Go instead, call `stores.Migrate(ctx, database)`.
 
 `server.NewServer` requires `server.WithDatabase(database)`. It fails to start
-if framework tables are missing, reporting that you must run `forge migrate
+if framework tables are missing, reporting that you must run `saz migrate
 up`. In the admin, `adminSite.SetDB(database)` applies the database stores
 automatically. If the tables are missing, the admin answers 503 "admin stores
 unavailable: run forge migrate up".
@@ -221,7 +221,7 @@ unavailable: run forge migrate up".
 Expired sessions, tokens and counter rows are deleted by the instances
 themselves, at most once a minute per table, on the write path; no cron job is
 needed. Behind a proxy, list it in `server.trusted_proxies`
-(`FORGE_SERVER_TRUSTED_PROXIES`); otherwise every client shares the proxy's
+(`GOSAZ_SERVER_TRUSTED_PROXIES`); otherwise every client shares the proxy's
 address, and failed logins from one client can lock out everyone. Throttle
 counts use one atomic `INSERT ... ON CONFLICT` per request.
 Each throttle and lockout query waits at most two seconds for the database.
@@ -244,7 +244,7 @@ PostgreSQL: your models, the `identity` package's users, sessions
 ## Audit history
 
 The admin's change history is durable: every add, change and delete is a row in
-`forge_admin_log`, kept until you delete it (the history view shows the newest
+`gosaz_admin_log`, kept until you delete it (the history view shows the newest
 1000 entries). It is not a compliance audit log: anyone with write access to
 the database can change it. Models whose `admin.Config` sets its own
 `HistoryManager` keep it; the compatibility `admin.HistoryManager` writes to
@@ -260,11 +260,11 @@ requests across all instances. A test starts two instances on one PostgreSQL
 database and checks each of these (`tests/integration/stores`).
 
 Every instance must use the same database and the same
-`FORGE_SECURITY_*` secrets. The per-process state listed under
+`GOSAZ_SECURITY_*` secrets. The per-process state listed under
 [shared state](#shared-state) (such as the `RateLimitByIP` middleware and
 in-memory response cache) stays per instance.
 
-Run migrations from one place only. `forge migrate up` holds a PostgreSQL
+Run migrations from one place only. `saz migrate up` holds a PostgreSQL
 advisory lock while it applies migrations, so an accidental second run waits
 instead of applying twice, but do not run migrations from every instance at
 start-up.
@@ -277,21 +277,21 @@ verifies its health, and provides the exact rollback procedures.
 ### 1. Configuration
 
 Configure the release using non-secret values in `config/config.yaml` or
-environment variables prefixed with `FORGE_`. Environment variables override
+environment variables prefixed with `GOSAZ_`. Environment variables override
 configuration file keys:
 
-- `app.env` (`FORGE_APP_ENV`): set to `production` (case-insensitive).
-- `app.debug` (`FORGE_APP_DEBUG`): set to `false`. Production refuses startup if `app.debug` is true.
-- `server.host` (`FORGE_SERVER_HOST`): bind address (`0.0.0.0` or container address; default `localhost`).
-- `server.port` (`FORGE_SERVER_PORT`): listening port (default `8000`).
-- `server.health_check_path` (`FORGE_SERVER_HEALTH_CHECK_PATH`): base path for health endpoints (default `/health`).
-- `server.trusted_proxies` (`FORGE_SERVER_TRUSTED_PROXIES`): proxy IPs/CIDRs for client IP resolution.
-- `server.graceful_timeout` (`FORGE_SERVER_GRACEFUL_TIMEOUT`): seconds to drain requests on SIGTERM (default `30`).
-- `database.driver` (`FORGE_DATABASE_DRIVER`): database engine (`postgres` or `sqlite3`).
+- `app.env` (`GOSAZ_APP_ENV`): set to `production` (case-insensitive).
+- `app.debug` (`GOSAZ_APP_DEBUG`): set to `false`. Production refuses startup if `app.debug` is true.
+- `server.host` (`GOSAZ_SERVER_HOST`): bind address (`0.0.0.0` or container address; default `localhost`).
+- `server.port` (`GOSAZ_SERVER_PORT`): listening port (default `8000`).
+- `server.health_check_path` (`GOSAZ_SERVER_HEALTH_CHECK_PATH`): base path for health endpoints (default `/health`).
+- `server.trusted_proxies` (`GOSAZ_SERVER_TRUSTED_PROXIES`): proxy IPs/CIDRs for client IP resolution.
+- `server.graceful_timeout` (`GOSAZ_SERVER_GRACEFUL_TIMEOUT`): seconds to drain requests on SIGTERM (default `30`).
+- `database.driver` (`GOSAZ_DATABASE_DRIVER`): database engine (`postgres` or `sqlite3`).
 - `database.host`, `database.port`, `database.name`, `database.user`, `database.password`: database connection settings.
-- `database.sslmode` (`FORGE_DATABASE_SSLMODE`): set to `require` or `verify-full` for networked databases.
+- `database.sslmode` (`GOSAZ_DATABASE_SSLMODE`): set to `require` or `verify-full` for networked databases.
 - `database.max_open_conns`, `database.max_idle_conns`, `database.conn_max_lifetime`, `database.conn_max_idle_time`: connection pool limits.
-- `logging.level` (`FORGE_LOGGING_LEVEL`), `logging.format` (`FORGE_LOGGING_FORMAT`): logging level (`info`) and format (`json`).
+- `logging.level` (`GOSAZ_LOGGING_LEVEL`), `logging.format` (`GOSAZ_LOGGING_FORMAT`): logging level (`info`) and format (`json`).
 
 Compile the application server binary with the pinned Forge library version:
 
@@ -307,8 +307,8 @@ secrets manager mapped to environment variables). Never commit secrets into
 
 Required production secrets:
 
-- `FORGE_SECURITY_SECRET_KEY`: signing key for JWTs and tokens.
-- `FORGE_SECURITY_SESSION_SECRET`: signing key for session cookies.
+- `GOSAZ_SECURITY_SECRET_KEY`: signing key for JWTs and tokens.
+- `GOSAZ_SECURITY_SESSION_SECRET`: signing key for session cookies.
 
 **Production validation (`validateProductionSecrets` in `server/server.go`):**
 When `app.env` is set to `production`, `Server.Start` and `Server.NewServer`
@@ -326,21 +326,21 @@ If any secret check fails, the process exits with status 1.
 ### 3. Schema changes
 
 Run migration commands from the project directory using the matching `forge` CLI version.
-Framework store tables need `forge migrate up` before the application server starts:
+Framework store tables need `saz migrate up` before the application server starts:
 `server.NewServer` checks for framework tables (`forge_sessions`, `forge_rate_limits`,
-`forge_admin_tokens`, `forge_admin_saved_views`, `forge_admin_log`) and fails with exit
+`forge_admin_tokens`, `forge_admin_saved_views`, `gosaz_admin_log`) and fails with exit
 status 1 if they have not been created.
 
 1. **Take a database backup**:
    ```bash
-   pg_dump -Fc -h "$FORGE_DATABASE_HOST" -U "$FORGE_DATABASE_USER" -f pre-deploy.dump "$FORGE_DATABASE_NAME"
+   pg_dump -Fc -h "$GOSAZ_DATABASE_HOST" -U "$GOSAZ_DATABASE_USER" -f pre-deploy.dump "$GOSAZ_DATABASE_NAME"
    ```
 2. **Verify migration integrity**:
    ```bash
    forge migrate recover --verify
    ```
    Compares applied migration files against recorded SHA-256 baselines in
-   `forge_migration_checksums` and checks for dirty state (`cli/commands/migrations/recover.go`).
+   `gosaz_migration_checksums` and checks for dirty state (`cli/commands/migrations/recover.go`).
 3. **Inspect current migration status**:
    ```bash
    forge migrate status
@@ -360,7 +360,7 @@ status 1 if they have not been created.
    Applies framework store tables first, then pending application migrations in order
    (`cli/commands/migrations/up.go`).
    If any pending migration contains destructive SQL (`DROP TABLE`, `DROP COLUMN`,
-   `TRUNCATE`, `DELETE FROM`, `DROP SCHEMA`, `DROP DATABASE`), `forge migrate up`
+   `TRUNCATE`, `DELETE FROM`, `DROP SCHEMA`, `DROP DATABASE`), `saz migrate up`
    refuses to run and lists the destructive operations. To proceed after reviewing the
    SQL and backup, run:
    ```bash
@@ -402,22 +402,22 @@ You can also run the automated `./smoke-check.sh` script to verify endpoints:
 When a deployment fails, choose the appropriate rollback procedure:
 
 1. **Schema rollback**:
-   **Forge does not have a `forge migrate down` command.** The real command to roll back
-   schema migrations is `forge migrate rollback`:
+   **Forge does not have a `saz migrate down` command.** The real command to roll back
+   schema migrations is `saz migrate rollback`:
    ```bash
    forge migrate rollback
    ```
-   This executes the `-- forge:down` section of the last applied migration
+   This executes the `-- gosaz:down` section of the last applied migration
    (`cli/commands/migrations/rollback.go`). To step back multiple migrations, pass
    `--steps N` or `--to <version>`.
 2. **Recovering from dirty migration state**:
-   If a migration fails midway, `forge migrate status` reports `DIRTY`.
+   If a migration fails midway, `saz migrate status` reports `DIRTY`.
    - If the migration aborted without committing partial changes (PostgreSQL rolls back
      failed DDL transactions), fix the migration SQL and clear the failed ledger entry:
      ```bash
      forge migrate recover --version <version> --delete-failed
      ```
-     (`cli/commands/migrations/recover.go`), then re-run `forge migrate up`.
+     (`cli/commands/migrations/recover.go`), then re-run `saz migrate up`.
    - If the schema changes were completed manually, mark the version applied:
      ```bash
      forge migrate recover --version <version> --mark-applied
@@ -430,7 +430,7 @@ When a deployment fails, choose the appropriate rollback procedure:
    If data was corrupted or destructive changes cannot be undone with down migrations,
    restore from the pre-deploy backup:
    ```bash
-   pg_restore --clean --if-exists -h "$FORGE_DATABASE_HOST" -U "$FORGE_DATABASE_USER" -d "$FORGE_DATABASE_NAME" pre-deploy.dump
+   pg_restore --clean --if-exists -h "$GOSAZ_DATABASE_HOST" -U "$GOSAZ_DATABASE_USER" -d "$GOSAZ_DATABASE_NAME" pre-deploy.dump
    forge migrate status
    ```
 
@@ -473,7 +473,7 @@ fi
 case "$base" in
   https://*)
     if curl -sS -D - -o /dev/null --max-time 5 "$base/health/live" | grep -i '^set-cookie:' | grep -viq 'secure'; then
-      fail "a cookie is missing the Secure attribute; is FORGE_APP_ENV=production?"
+      fail "a cookie is missing the Secure attribute; is GOSAZ_APP_ENV=production?"
     fi
     echo "ok   cookies are Secure"
     ;;

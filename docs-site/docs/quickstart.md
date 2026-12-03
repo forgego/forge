@@ -22,7 +22,7 @@ admin screen.
 Install Forge and check that the command is available:
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/forge@latest
 forge version
 ```
 
@@ -32,7 +32,7 @@ new terminal.
 ## 1. Create a project
 
 ```bash
-forge new shop --template simple --database postgres --docker=false
+`saz new shop --template simple --database postgres --docker=false
 cd shop
 ```
 
@@ -51,7 +51,7 @@ the embedded generated types will be added by the next command.
 ```go title="app/work/models.go"
 package work
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct{ CustomerGenerated }
 
@@ -121,10 +121,10 @@ model managers to the database and register its routes. Create
 package work
 
 import (
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/server"
 )
 
 func Register(router *server.Router, database *db.DB) {
@@ -155,17 +155,17 @@ forge runserver
 
 Open [http://localhost:8000/admin/](http://localhost:8000/admin/) to sign in
 and manage customers and orders. The command also accepts `--port` to override
-the configured port; for example, `forge runserver --port 8080`.
+the configured port; for example, `saz runserver --port 8080`.
 
 ## Use your own model
 
-`forge add app blog --example` creates `app/blog/models.go` with an `Example` model. Replace the example with your own model, for instance:
+`saz add app blog --example` creates `app/blog/models.go` with an `Example` model. Replace the example with your own model, for instance:
 
 
 ```go title="app/blog/models.go"
 package blog
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Article struct {
 	ArticleGenerated
@@ -189,8 +189,8 @@ func (Article) Relations() []schema.Relation { return nil }
 func (Article) Hooks() *schema.ModelHooks { return nil }
 ```
 
-Then run `forge generate --models ./app/blog --output ./app/blog`,
-`forge makemigrations initial --auto --models ./app/blog` and `forge migrate up`.
+Then run `saz generate --models ./app/blog --output ./app/blog`,
+`saz makemigrations initial --auto --models ./app/blog` and `saz migrate up`.
 
 With the generated code, queries are typed:
 

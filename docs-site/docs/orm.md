@@ -41,7 +41,7 @@ premiumItems, err := activeProducts.
 
 ## Typed expressions and lookups
 
-Forge generates expression helpers for each model during `forge generate`. For example, `ProductFieldsInstance` provides typed `orm.Field[T]` fields with lookup methods:
+Forge generates expression helpers for each model during `saz generate`. For example, `ProductFieldsInstance` provides typed `orm.Field[T]` fields with lookup methods:
 
 | Lookup method | PostgreSQL and SQLite SQL | Description |
 | :--- | :--- | :--- |

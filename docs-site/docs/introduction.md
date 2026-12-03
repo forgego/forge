@@ -12,7 +12,7 @@ Forge is a Go framework for database-backed web applications. It includes a sche
 
 ## What Forge includes
 
-Models use functional schema builders such as `schema.StringField`. `forge generate` then writes model managers and typed field expressions. The generated expressions let the Go compiler check value types, but Forge also has run-time string APIs such as `orm.Where`, `orm.F`, and `SelectRelated`.
+Models use functional schema builders such as `schema.StringField`. `saz generate` then writes model managers and typed field expressions. The generated expressions let the Go compiler check value types, but Forge also has run-time string APIs such as `orm.Where`, `orm.F`, and `SelectRelated`.
 
 The ORM supports PostgreSQL and a partially tested SQLite path. The generated REST API and the admin UI are partially tested. See the [support contract](./status.md) for the exact database, primary-key, and verification limits.
 
@@ -36,10 +36,10 @@ func (Article) Fields() []schema.Field {
 }
 ```
 
-Run `forge generate` to create `ArticleObjects` and `ArticleFieldsInstance`. A generated field expression checks the value type at compile time:
+Run `saz generate` to create `ArticleObjects` and `ArticleFieldsInstance`. A generated field expression checks the value type at compile time:
 
 ```go
-// ArticleObjects and ArticleFieldsInstance are written by `forge generate`
+// ArticleObjects and ArticleFieldsInstance are written by `saz generate`
 a := models.ArticleFieldsInstance
 
 qs, err := models.ArticleObjects.Filter(a.Title.Contains("Go"))
@@ -70,11 +70,11 @@ func (User) Fields() []schema.Field {
 
 ## Generated code
 
-`forge generate` writes a manager with CRUD methods and typed field expressions. With `--api`, it also writes serializers, viewsets, and route registration. Generated REST APIs are [partially tested](./status.md).
+`saz generate` writes a manager with CRUD methods and typed field expressions. With `--api`, it also writes serializers, viewsets, and route registration. Generated REST APIs are [partially tested](./status.md).
 
 ## Schema migrations
 
-`forge makemigrations` requires a migration name. Pass `--auto` to generate SQL from the current models and `--models` when the models are outside the default `./models` directory:
+`saz makemigrations` requires a migration name. Pass `--auto` to generate SQL from the current models and `--models` when the models are outside the default `./models` directory:
 
 ```bash
 forge makemigrations add_users --auto --models ./models
@@ -85,7 +85,7 @@ The first command compares the models with the migration SQL history and writes 
 
 ## Generated APIs
 
-`forge generate --api` writes a serializer, a viewset and route registration
+`saz generate --api` writes a serializer, a viewset and route registration
 for each model. Mount them on the server's router:
 
 ```go

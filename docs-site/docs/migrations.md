@@ -8,7 +8,7 @@ image: /social-card.png
 
 # Migrations & Disaster Recovery
 
-Forge generates SQL migrations from Go model ASTs and reconstructs schema state from the migration files. A migration is one file named `000001_name.sql`; it can contain both the up and down SQL. `forge migrate up` executes four independent streams in this order: embedded framework migrations (`forge_framework_migrations`), built-in identity migrations when identity is enabled (`forge_identity_migrations`), audit migrations (`forge_audit_migrations`), and application migrations from `./migrations` (or `--path`). Each stream tracks its own ledger.
+Forge generates SQL migrations from Go model ASTs and reconstructs schema state from the migration files. A migration is one file named `000001_name.sql`; it can contain both the up and down SQL. `saz migrate up` executes four independent streams in this order: embedded framework migrations (`gosaz_framework_migrations`), built-in identity migrations when identity is enabled (`gosaz_identity_migrations`), audit migrations (`forge_audit_migrations`), and application migrations from `./migrations` (or `--path`). Each stream tracks its own ledger.
 
 ## Generate and apply
 
@@ -20,19 +20,19 @@ forge migrate status
 forge migrate rollback
 ```
 
-`makemigrations` requires a name and writes the next numbered file. `--auto` diffs models against migrations; `--empty` creates a blank SQL migration; `--go` creates a Go data-migration skeleton (and `migrations/registry.go` if absent); `--with-down` adds a rollback section or Go down callback. Without down SQL/callback, a migration is forward-only. Go migrations are **data-only** (keep DDL in `.sql` files so schema diffs stay accurate). When `./migrations` contains `.go` migrations, `forge migrate ...` delegates to `go run ./cmd/server migrate ...` (configurable via `--app-cmd`), while `./myapp migrate ...` runs embedded SQL and Go migrations directly in production with no Go toolchain required. A hand-written SQL file can use this form:
+`makemigrations` requires a name and writes the next numbered file. `--auto` diffs models against migrations; `--empty` creates a blank SQL migration; `--go` creates a Go data-migration skeleton (and `migrations/registry.go` if absent); `--with-down` adds a rollback section or Go down callback. Without down SQL/callback, a migration is forward-only. Go migrations are **data-only** (keep DDL in `.sql` files so schema diffs stay accurate). When `./migrations` contains `.go` migrations, `saz migrate ...` delegates to `go run ./cmd/server migrate ...` (configurable via `--app-cmd`), while `./myapp migrate ...` runs embedded SQL and Go migrations directly in production with no Go toolchain required. A hand-written SQL file can use this form:
 
 ```sql
 -- SQL before the down directive is applied by migrate up.
 CREATE TABLE widgets (id BIGINT PRIMARY KEY);
 
--- forge:down
+-- gosaz:down
 DROP TABLE widgets;
 ```
 
-`-- forge:down` separates the rollback statements. The `-- forge:txmode none` header opts out of the default per-file transaction; use it for PostgreSQL statements that cannot run inside a transaction, such as `CREATE INDEX CONCURRENTLY`. This mode is unsupported for SQLite. A failure in a non-transactional migration can leave partial changes, which must be inspected and repaired before recovery.
+`-- gosaz:down` separates the rollback statements. The `-- gosaz:txmode none` header opts out of the default per-file transaction; use it for PostgreSQL statements that cannot run inside a transaction, such as `CREATE INDEX CONCURRENTLY`. This mode is unsupported for SQLite. A failure in a non-transactional migration can leave partial changes, which must be inspected and repaired before recovery.
 
-Generated and handwritten SQL is committed alongside the models. Review it before applying, especially operations that can delete data. `forge migrate up` blocks detected destructive operations unless `--allow-destructive` is supplied. When branch merges leave pending versions below the applied version, the default is to refuse; after reviewing the order, `--allow-out-of-order` permits application.
+Generated and handwritten SQL is committed alongside the models. Review it before applying, especially operations that can delete data. `saz migrate up` blocks detected destructive operations unless `--allow-destructive` is supplied. When branch merges leave pending versions below the applied version, the default is to refuse; after reviewing the order, `--allow-out-of-order` permits application.
 
 ## Safe schema changes
 
@@ -42,17 +42,17 @@ For multi-package applications, point `--models` at the parent directory contain
 
 ## Database target and safeguards
 
-`forge migrate up --direct-dsn "$MIGRATION_DSN"` uses the supplied PostgreSQL connection for all four migration streams. This is intended for deployments where the application's normal DSN targets a read replica or a connection pooler that should not run schema changes. The flag is PostgreSQL-only. Before PostgreSQL writes, the runner checks that the target is not in recovery and is not transaction-read-only; PostgreSQL application migrations are serialized with an advisory lock. These checks do not replace selecting the intended primary database and verifying the target. `forge migrate up` and `forge migrate to` also accept `--lock-wait`, `--ddl-lock-timeout`, and `--statement-timeout`.
+`saz migrate up --direct-dsn "$MIGRATION_DSN"` uses the supplied PostgreSQL connection for all four migration streams. This is intended for deployments where the application's normal DSN targets a read replica or a connection pooler that should not run schema changes. The flag is PostgreSQL-only. Before PostgreSQL writes, the runner checks that the target is not in recovery and is not transaction-read-only; PostgreSQL application migrations are serialized with an advisory lock. These checks do not replace selecting the intended primary database and verifying the target. `saz migrate up` and `saz migrate to` also accept `--lock-wait`, `--ddl-lock-timeout`, and `--statement-timeout`.
 
-The application ledger is `forge_migrations` (with format metadata in `forge_migrations_meta`, pinned to `--schema` on PostgreSQL, defaulting to `current_schema()` or `public` when unset). It records the version, application sequence, name, direction, status, up checksum, statement progress, errors, and timing. Applied up checksums are checked before further application or rollback. Do not edit an applied migration; add a new one instead. `forge migrate status` reports files, ledger state and pending work. `forge migrate recover --verify` verifies recorded up checksums.
+The application ledger is `gosaz_migrations` (with format metadata in `gosaz_migrations_meta`, pinned to `--schema` on PostgreSQL, defaulting to `current_schema()` or `public` when unset). It records the version, application sequence, name, direction, status, up checksum, statement progress, errors, and timing. Applied up checksums are checked before further application or rollback. Do not edit an applied migration; add a new one instead. `saz migrate status` reports files, ledger state and pending work. `saz migrate recover --verify` verifies recorded up checksums.
 
 ### Pre-v1 ledger reset
 
-The native engine is incompatible with the previous `schema_migrations` and `forge_migration_checksums` ledgers, and with a `forge_framework_migrations` table written by v0.2.0. **Before using this migration engine on a database migrated by the old engine, back up required data and recreate the database/schema, then reapply the single-file migrations.** The new engine stops when it finds any of these tables; it does not convert or adopt old ledger rows. Restore only your application tables' data (for example `pg_restore --data-only -t <table>`), then move each identity column's sequence past the restored rows with `SELECT setval(pg_get_serial_sequence('<table>', 'id'), (SELECT max(id) FROM <table>));`. The framework and identity streams also use their own migration state, so include their data and migrations in your recovery plan.
+The native engine is incompatible with the previous `schema_migrations` and `gosaz_migration_checksums` ledgers, and with a `gosaz_framework_migrations` table written by v0.2.0. **Before using this migration engine on a database migrated by the old engine, back up required data and recreate the database/schema, then reapply the single-file migrations.** The new engine stops when it finds any of these tables; it does not convert or adopt old ledger rows. Restore only your application tables' data (for example `pg_restore --data-only -t <table>`), then move each identity column's sequence past the restored rows with `SELECT setval(pg_get_serial_sequence('<table>', 'id'), (SELECT max(id) FROM <table>));`. The framework and identity streams also use their own migration state, so include their data and migrations in your recovery plan.
 
 ## Recovery
 
-When a migration fails, the ledger records an incomplete entry and blocks subsequent writes until resolved. Inspect both the database and `forge migrate recover` output. If the up changes are fully present, verify the original up checksum and use `forge migrate recover --path ./migrations --version <version> --mark-applied`. If the changes are absent, use `--delete-failed` instead. Do not mark an absent migration applied or delete an entry while its changes remain. Non-transactional migrations may have partially executed, so determine their actual state before choosing either action.
+When a migration fails, the ledger records an incomplete entry and blocks subsequent writes until resolved. Inspect both the database and `saz migrate recover` output. If the up changes are fully present, verify the original up checksum and use `saz migrate recover --path ./migrations --version <version> --mark-applied`. If the changes are absent, use `--delete-failed` instead. Do not mark an absent migration applied or delete an entry while its changes remain. Non-transactional migrations may have partially executed, so determine their actual state before choosing either action.
 
 ```bash
 forge migrate recover
@@ -62,7 +62,7 @@ forge migrate recover --path ./migrations --version 3 --delete-failed
 forge migrate recover --verify
 ```
 
-`forge migrate rollback --steps 1` rolls back in reverse application order. `--to <version>` rolls back applied application migrations above the target. Rollback requires down SQL for every selected migration; framework and identity streams are not rolled back by this command.
+`saz migrate rollback --steps 1` rolls back in reverse application order. `--to <version>` rolls back applied application migrations above the target. Rollback requires down SQL for every selected migration; framework and identity streams are not rolled back by this command.
 
 ## SQLite status
 

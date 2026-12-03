@@ -7,22 +7,22 @@ image: /social-card.png
 
 # Code Generation
 
-`forge generate` parses your model `.go` files using Go's AST (`codegen/ast_parser.go`) and writes deterministic, type-safe Go code without runtime reflection.
+`saz generate` parses your model `.go` files using Go's AST (`codegen/ast_parser.go`) and writes deterministic, type-safe Go code without runtime reflection.
 
-## Running `forge generate`
+## Running `saz generate`
 
 ```bash
 # Default: scans ./app (if present) or ./models, writes to ./models
 forge generate
 
-# Recommended for `forge new` apps: pass both --models and --output
-forge generate --models ./app/blog --output ./app/blog
+# Recommended for `saz new` apps: pass both --models and --output
+`saz generate --models ./app/blog --output ./app/blog
 
 # Generate REST ViewSets, serializers, and routes (api_gen.go) too
-forge generate --models ./app/blog --output ./app/blog --api
+`saz generate --models ./app/blog --output ./app/blog --api
 
 # Fail immediately on unsupported schema expressions
-forge generate --models ./app/blog --output ./app/blog --strict
+`saz generate --models ./app/blog --output ./app/blog --strict
 ```
 
 ## What Gets Generated
@@ -39,6 +39,6 @@ forge generate --models ./app/blog --output ./app/blog --strict
 ## Rules & Caveats
 
 - **Same-file requirement**: The AST parser inspects each `.go` file independently. `Fields()`, `Meta()`, `Relations()`, and `Hooks()` must live in the same file as the model struct.
-- **`--api` primary key requirement**: `forge generate --api` refuses any model whose primary key is not a single auto-increment `int64` named `id`, plus a writable `int64` ID (declared `ID`/`Id`, embedded `<Model>Generated`, or `GetID`/`SetID` on the model itself).
-- **Never hand-edit generated files**: Changes to `gen.go` or `api_gen.go` are overwritten on the next `forge generate` run. Always regenerate after model edits or Forge upgrades.
-- **`forge auth` + `--api`**: Running `forge generate --api` on an `app/auth` package that already defines user serializers can duplicate symbols; inspect `api_gen.go` if customizing `app/auth`.
+- **`--api` primary key requirement**: `saz generate --api` refuses any model whose primary key is not a single auto-increment `int64` named `id`, plus a writable `int64` ID (declared `ID`/`Id`, embedded `<Model>Generated`, or `GetID`/`SetID` on the model itself).
+- **Never hand-edit generated files**: Changes to `gen.go` or `api_gen.go` are overwritten on the next `saz generate` run. Always regenerate after model edits or Forge upgrades.
+- **`saz auth` + `--api`**: Running `saz generate --api` on an `app/auth` package that already defines user serializers can duplicate symbols; inspect `api_gen.go` if customizing `app/auth`.

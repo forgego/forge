@@ -21,7 +21,7 @@ package catalog
 
 import (
     "errors"
-    "github.com/forgego/forge/api"
+    "github.com/gosaz-dev/gosaz/api"
 )
 
 type ProductSerializer struct {

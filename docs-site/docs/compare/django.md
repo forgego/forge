@@ -7,26 +7,26 @@ image: /social-card.png
 
 # Coming from Django
 
-This page is for developers familiar with Django and Django REST Framework (DRF) who are picking up Forge in Go. Forge covers schema-defined models, generated type-safe QuerySets, SQL migrations, a built-in admin panel, and a REST API layer, but it relies on a `forge generate` code generation step instead of runtime model discovery and leaves out several Django ecosystem features. The [support contract](../status.md) lists what is supported, partially tested, experimental, or not implemented.
+This page is for developers familiar with Django and Django REST Framework (DRF) who are picking up Forge in Go. Forge covers schema-defined models, generated type-safe QuerySets, SQL migrations, a built-in admin panel, and a REST API layer, but it relies on a `saz generate` code generation step instead of runtime model discovery and leaves out several Django ecosystem features. The [support contract](../status.md) lists what is supported, partially tested, experimental, or not implemented.
 
 ## Concept mapping
 
 | Django concept | Forge equivalent | Documentation |
 | --- | --- | --- |
 | Models (`models.Model`) | Go structs embedding `<Model>Generated` and implementing `schema.Schema` (`Fields()`, `Relations()`, `Meta()`, `Hooks()`) using functional field constructors (`schema.StringField`, `schema.Int64Field`, etc.) | [Models & Schema DSL](../models.md) |
-| `makemigrations` / `migrate` | `forge makemigrations` (AST-based model diffs to single-file SQL migrations) and `forge migrate up`, `status`, `rollback`, and `recover`. Supported on PostgreSQL; SQLite migration apply is [experimental](../status.md). | [Migrations & Disaster Recovery](../migrations.md) |
+| `makemigrations` / `migrate` | `saz makemigrations` (AST-based model diffs to single-file SQL migrations) and `saz migrate up`, `status`, `rollback`, and `recover`. Supported on PostgreSQL; SQLite migration apply is [experimental](../status.md). | [Migrations & Disaster Recovery](../migrations.md) |
 | `QuerySet` and `objects` managers | Generated `<Model>Objects` managers (`orm.Manager`) and lazy, immutable `orm.QuerySet` with generated typed field expressions (`Filter`, `Exclude`, `OrderBy`, `SelectRelated`, `PrefetchRelated`, `Count`, `Exists`, scalar `AggregateValues`) | [Type-Safe ORM & QuerySets](../orm.md) |
 | Django admin (`admin.site.register`, `ModelAdmin`) | `admin.Site` with `admin.Register` / `admin.RegisterWithSite` and `admin.Config[T]`, serving a bundled React admin UI and admin REST API ([partially tested](../status.md)) | [Admin Console Overview](../admin/overview.md) |
-| Django REST Framework serializers and viewsets | `api.ModelSerializer` / `api.BaseSerializer`, `api.BaseViewSet`, and `api.Router`, with optional code generation via `forge generate --api` ([partially tested](../status.md)) | [REST API Framework Overview](../api/overview.md), [ModelSerializers & Validation](../api/serializers.md), [ViewSets & Endpoint Handlers](../api/viewsets.md) |
+| Django REST Framework serializers and viewsets | `api.ModelSerializer` / `api.BaseSerializer`, `api.BaseViewSet`, and `api.Router`, with optional code generation via `saz generate --api` ([partially tested](../status.md)) | [REST API Framework Overview](../api/overview.md), [ModelSerializers & Validation](../api/serializers.md), [ViewSets & Endpoint Handlers](../api/viewsets.md) |
 | Authentication (`django.contrib.auth` and DRF auth classes) | Built-in `identity` package (users, password hashing, sessions, tokens, groups, and permissions; supported on PostgreSQL) and `api/authentication` classes (`TokenAuthentication`, `SessionAuthentication`, `JWTAuthentication`, `BasicAuthentication`, `APIKeyAuthentication`) | [Identity](../identity.md), [Authentication](../api/authentication.md) |
 | Model signals (`pre_save`, `post_save`, `pre_delete`, `post_delete`) and `clean()` | Model lifecycle hooks returned from `Hooks() *schema.ModelHooks`: `BeforeCreate`, `AfterCreate`, `BeforeUpdate`, `AfterUpdate`, `BeforeSave`, `AfterSave`, `BeforeDelete`, `AfterDelete`, and `Clean` | [Lifecycle Hooks API Reference](../api-reference/hooks.md) |
 | `django-filter` `FilterSet` | `filter.FilterSet[T]` (`filter.NewFilterSet[T]()`) parsing allowed HTTP query parameters into ORM expressions with explicit field and lookup allowlists (`WithSecurity`) | [Filters & FilterSets](../filters.md) |
 
 ## What is different
 
-### Code generation (`forge generate`)
+### Code generation (`saz generate`)
 
-Django discovers model fields and builds managers at runtime. Forge parses Go model source files through the Go AST with `forge generate` to write typed structs, managers, field expressions, and (with `--api`) REST serializers, viewsets, and routes. Because `forge generate` inspects source without executing it, it supports a documented subset of Go expressions (see [Models & Schema DSL](../models.md) and [Code Generation](../codegen.md); [partially tested](../status.md)). Re-run `forge generate` after model changes or framework upgrades.
+Django discovers model fields and builds managers at runtime. Forge parses Go model source files through the Go AST with `saz generate` to write typed structs, managers, field expressions, and (with `--api`) REST serializers, viewsets, and routes. Because `saz generate` inspects source without executing it, it supports a documented subset of Go expressions (see [Models & Schema DSL](../models.md) and [Code Generation](../codegen.md); [partially tested](../status.md)). Re-run `saz generate` after model changes or framework upgrades.
 
 ### Auto-increment `int64` `id` primary keys only
 
