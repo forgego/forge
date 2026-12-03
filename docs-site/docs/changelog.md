@@ -98,8 +98,9 @@ and does not read databases or migration files from v0.2.0 without the steps in
   `config.NewConfig()` and return when it reports the command as handled, as
   new projects do. SQL-only projects do not need this.
 - `forge migrate up` and `forge migrate to` accept `--direct-dsn`,
-  `--lock-wait`, `--ddl-lock-timeout`, `--statement-timeout` and
-  `--allow-out-of-order`. `forge makemigrations --with-down` writes a down
+  `--lock-wait`, `--ddl-lock-timeout` and `--statement-timeout`, and
+  `forge migrate up` also accepts `--allow-out-of-order`.
+  `forge makemigrations --with-down` writes a down
   section ([#516](https://github.com/forgego/forge/pull/516),
   [#535](https://github.com/forgego/forge/pull/535)).
 - Identity tables ship as embedded migrations, applied by
