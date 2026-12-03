@@ -10,9 +10,12 @@ import (
 )
 
 // MigrationsTable records which built-in identity migrations are applied. It is
-// separate from the application's forge_migrations table and from
-// forge_framework_migrations.
+// separate from the application's gosaz_migrations table and from
+// gosaz_framework_migrations.
 const MigrationsTable = migrations.Table
+
+// LegacyMigrationsTable is the pre-Gosaz identity migration ledger name.
+const LegacyMigrationsTable = migrations.LegacyTable
 
 // ErrNotMigrated is returned by CheckMigrated when the identity tables are
 // missing or older than this version of Gosaz expects.
@@ -22,6 +25,7 @@ var migrationSet = embeddedmigrate.Set{
 	Name:           "identity",
 	FS:             migrations.FS,
 	Table:          MigrationsTable,
+	LegacyTable:    LegacyMigrationsTable,
 	Description:    "identity",
 	ErrNotMigrated: ErrNotMigrated,
 	MigrateCommand: "saz migrate identity",

@@ -66,6 +66,58 @@ func TestPostgresCompetingWriters(t *testing.T) {
 	testCompetingWriters(t, db, postgresDB(t, dsn), Config{Driver: "postgresql", Schema: schema})
 }
 
+func TestPostgresAdoptsDefaultLegacyLedger(t *testing.T) {
+	db, _, schema := testPostgres(t)
+	ctx := t.Context()
+	first := Migration{Version: 1, Name: "first", UpSQL: "CREATE TABLE first(id INTEGER);"}
+	second := Migration{Version: 2, Name: "second", UpSQL: "CREATE TABLE second(id INTEGER);"}
+
+	legacy := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, Table: "forge_migrations"}, SliceSource([]Migration{first}))
+	must(t, legacy.Apply(ctx))
+
+	current := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{first, second}))
+	status, err := current.Status(ctx)
+	must(t, err)
+	if len(status.Applied) != 1 || status.Applied[0].Version != 1 || len(status.Pending) != 1 || status.Pending[0].Version != 2 {
+		t.Fatalf("status before adoption = %+v", status)
+	}
+	if count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename='forge_migrations'") != 1 ||
+		count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename='gosaz_migrations'") != 0 {
+		t.Fatal("read-only status renamed the legacy ledger")
+	}
+
+	must(t, current.Apply(ctx))
+	if count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename IN ('gosaz_migrations', 'gosaz_migrations_meta')") != 2 ||
+		count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename IN ('forge_migrations', 'forge_migrations_meta')") != 0 {
+		t.Fatal("apply did not rename the legacy ledger and metadata")
+	}
+	if count(t, db, "SELECT count(*) FROM gosaz_migrations") != 2 {
+		t.Fatal("apply did not preserve the ledger rows and apply only the pending migration")
+	}
+}
+
+func TestPostgresRejectsBothDefaultLedgers(t *testing.T) {
+	db, _, schema := testPostgres(t)
+	ctx := t.Context()
+	migration := Migration{Version: 1, UpSQL: "SELECT 1;"}
+	must(t, newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, Table: LegacyDefaultTable}, SliceSource([]Migration{migration})).Apply(ctx))
+	must(t, newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, Table: DefaultTable}, SliceSource([]Migration{migration})).Apply(ctx))
+
+	err := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{migration})).Apply(ctx)
+	if err == nil || !strings.Contains(err.Error(), "both gosaz_migrations and forge_migrations exist; keep the one in use and drop the other") {
+		t.Fatalf("got %v, want both-ledgers error", err)
+	}
+}
+
+func TestPostgresFreshDefaultLedger(t *testing.T) {
+	db, _, schema := testPostgres(t)
+	must(t, newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{{Version: 1, UpSQL: "SELECT 1;"}})).Apply(t.Context()))
+	if count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename='gosaz_migrations'") != 1 ||
+		count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename='forge_migrations'") != 0 {
+		t.Fatal("fresh apply did not create only gosaz_migrations")
+	}
+}
+
 func TestPostgresTransactionalFailure(t *testing.T) {
 	db, _, schema := testPostgres(t)
 	failure := errors.New("stop after creating the table")
@@ -88,7 +140,7 @@ func TestPostgresTransactionalFailure(t *testing.T) {
 		return failure
 	})}))
 	wantError(t, r.Apply(t.Context()), failure)
-	if count(t, db, "SELECT count(*) FROM forge_migrations") != 0 ||
+	if count(t, db, "SELECT count(*) FROM gosaz_migrations") != 0 ||
 		count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename = 'widgets'") != 0 {
 		t.Fatal("transactional failure left database changes")
 	}
@@ -104,7 +156,7 @@ CREATE INDEX CONCURRENTLY widgets_idx ON widgets(id);
 DO $$
 BEGIN
 	IF NOT EXISTS (
-		SELECT 1 FROM forge_migrations WHERE version=1 AND status='running'
+		SELECT 1 FROM gosaz_migrations WHERE version=1 AND status='running'
 		AND direction='up' AND applied_statements=2 AND total_statements=4
 	) THEN
 		RAISE EXCEPTION 'running progress was not visible';
@@ -146,7 +198,7 @@ INSERT INTO late VALUES (1);`,
 	assertIncomplete("down", 1, 3)
 	execSQL(t, db, "DROP TABLE widgets")
 	must(t, r.Resolve(ctx, 1, ResolveDeleteFailed))
-	if count(t, db, "SELECT count(*) FROM forge_migrations") != 0 {
+	if count(t, db, "SELECT count(*) FROM gosaz_migrations") != 0 {
 		t.Fatal("recovered row remains in the ledger")
 	}
 }

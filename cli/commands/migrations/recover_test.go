@@ -29,7 +29,7 @@ func openTestLedger(t *testing.T, dir, dbPath string) *sql.DB {
 // SQLite applies transactionally. Seed incomplete rows to exercise CLI reporting and resolution.
 func simulateFailedVersion(t *testing.T, raw *sql.DB, version int) {
 	t.Helper()
-	res, err := raw.Exec(`UPDATE forge_migrations SET status='failed', applied_statements=0, error_message='interrupted' WHERE version=?`, version)
+	res, err := raw.Exec(`UPDATE gosaz_migrations SET status='failed', applied_statements=0, error_message='interrupted' WHERE version=?`, version)
 	require.NoError(t, err)
 	n, err := res.RowsAffected()
 	require.NoError(t, err)

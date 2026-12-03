@@ -66,7 +66,7 @@ func TestSQLiteTransactionalFailure(t *testing.T) {
 	if err := r.Apply(t.Context()); err == nil {
 		t.Fatal("expected SQL execution error")
 	}
-	if got := count(t, db, "SELECT count(*) FROM forge_migrations"); got != 0 {
+	if got := count(t, db, "SELECT count(*) FROM gosaz_migrations"); got != 0 {
 		t.Fatalf("ledger rows = %d, want 0", got)
 	}
 	if got := count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='widgets'"); got != 0 {
@@ -77,6 +77,58 @@ func TestSQLiteTransactionalFailure(t *testing.T) {
 func TestSQLiteCompetingWriters(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "migrations.db")
 	testCompetingWriters(t, sqliteDB(t, path), sqliteDB(t, path), Config{Driver: "sqlite3"})
+}
+
+func TestSQLiteAdoptsDefaultLegacyLedger(t *testing.T) {
+	db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
+	ctx := t.Context()
+	first := Migration{Version: 1, Name: "first", UpSQL: "CREATE TABLE first(id INTEGER);"}
+	second := Migration{Version: 2, Name: "second", UpSQL: "CREATE TABLE second(id INTEGER);"}
+
+	legacy := newRunner(t, db, Config{Driver: DriverSQLite, Table: "forge_migrations"}, SliceSource([]Migration{first}))
+	must(t, legacy.Apply(ctx))
+
+	current := newRunner(t, db, Config{Driver: DriverSQLite}, SliceSource([]Migration{first, second}))
+	status, err := current.Status(ctx)
+	must(t, err)
+	if len(status.Applied) != 1 || status.Applied[0].Version != 1 || len(status.Pending) != 1 || status.Pending[0].Version != 2 {
+		t.Fatalf("status before adoption = %+v", status)
+	}
+	if count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='forge_migrations'") != 1 ||
+		count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='gosaz_migrations'") != 0 {
+		t.Fatal("read-only status renamed the legacy ledger")
+	}
+
+	must(t, current.Apply(ctx))
+	if count(t, db, "SELECT count(*) FROM sqlite_master WHERE name IN ('gosaz_migrations', 'gosaz_migrations_meta')") != 2 ||
+		count(t, db, "SELECT count(*) FROM sqlite_master WHERE name IN ('forge_migrations', 'forge_migrations_meta')") != 0 {
+		t.Fatal("apply did not rename the legacy ledger and metadata")
+	}
+	if count(t, db, "SELECT count(*) FROM gosaz_migrations") != 2 || count(t, db, "SELECT count(*) FROM first") != 0 || count(t, db, "SELECT count(*) FROM second") != 0 {
+		t.Fatal("apply did not preserve the ledger rows and apply only the pending migration")
+	}
+}
+
+func TestSQLiteRejectsBothDefaultLedgers(t *testing.T) {
+	db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
+	ctx := t.Context()
+	migration := Migration{Version: 1, UpSQL: "SELECT 1;"}
+	must(t, newRunner(t, db, Config{Driver: DriverSQLite, Table: LegacyDefaultTable}, SliceSource([]Migration{migration})).Apply(ctx))
+	must(t, newRunner(t, db, Config{Driver: DriverSQLite, Table: DefaultTable}, SliceSource([]Migration{migration})).Apply(ctx))
+
+	err := newRunner(t, db, Config{Driver: DriverSQLite}, SliceSource([]Migration{migration})).Apply(ctx)
+	if err == nil || !strings.Contains(err.Error(), "both gosaz_migrations and forge_migrations exist; keep the one in use and drop the other") {
+		t.Fatalf("got %v, want both-ledgers error", err)
+	}
+}
+
+func TestSQLiteFreshDefaultLedger(t *testing.T) {
+	db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
+	must(t, newRunner(t, db, Config{Driver: DriverSQLite}, SliceSource([]Migration{{Version: 1, UpSQL: "SELECT 1;"}})).Apply(t.Context()))
+	if count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='gosaz_migrations'") != 1 ||
+		count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='forge_migrations'") != 0 {
+		t.Fatal("fresh apply did not create only gosaz_migrations")
+	}
 }
 
 func testCompetingWriters(t *testing.T, first, second *sql.DB, cfg Config) {
@@ -160,14 +212,14 @@ func TestLateDownAndForwardOnlyPreflight(t *testing.T) {
 	r := newRunner(t, db, cfg, FSSource(files, "."))
 	must(t, r.Apply(t.Context()))
 	wantError(t, r.RollbackTo(t.Context(), 0), ErrForwardOnly)
-	if count(t, db, "SELECT count(*) FROM next") != 0 || count(t, db, "SELECT count(*) FROM forge_migrations") != 2 {
+	if count(t, db, "SELECT count(*) FROM next") != 0 || count(t, db, "SELECT count(*) FROM gosaz_migrations") != 2 {
 		t.Fatal("forward-only preflight changed the database")
 	}
 	files["1_base.sql"].Data = []byte("CREATE TABLE base(id);\n-- forge:down\nDROP TABLE base;")
 	_, err := r.Plan(t.Context())
 	must(t, err)
 	must(t, r.RollbackTo(t.Context(), 0))
-	if got := count(t, db, "SELECT count(*) FROM forge_migrations"); got != 0 {
+	if got := count(t, db, "SELECT count(*) FROM gosaz_migrations"); got != 0 {
 		t.Fatalf("ledger rows = %d, want 0", got)
 	}
 }
@@ -221,13 +273,13 @@ func TestReadOnlyReadiness(t *testing.T) {
 	m2 := Migration{Version: 2, UpSQL: "SELECT 2"}
 	r := newRunner(t, ro, cfg, SliceSource([]Migration{m1}))
 	wantError(t, r.CheckMigrated(t.Context()), ErrNotMigrated)
-	if got := count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='forge_migrations'"); got != 0 {
+	if got := count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='gosaz_migrations'"); got != 0 {
 		t.Fatal("readiness created the ledger")
 	}
 	must(t, newRunner(t, db, cfg, SliceSource([]Migration{m1, m2})).Apply(t.Context()))
 	must(t, r.CheckMigrated(t.Context()))
 	wantError(t, newRunner(t, ro, cfg, SliceSource([]Migration{{Version: 4}})).CheckMigrated(t.Context()), ErrNotMigrated)
-	execSQL(t, db, "UPDATE forge_migrations SET status='failed' WHERE version=2")
+	execSQL(t, db, "UPDATE gosaz_migrations SET status='failed' WHERE version=2")
 	wantError(t, r.CheckMigrated(t.Context()), ErrNotMigrated)
 }
 
@@ -288,7 +340,7 @@ func TestApplyPropagatesSourceAndCheckerErrors(t *testing.T) {
 	cfg.DestructiveChecker = func(string) ([]string, error) { return nil, checkErr }
 	r := newRunner(t, db, cfg, SliceSource([]Migration{{Version: 1, UpSQL: "SELECT 1"}}))
 	wantError(t, r.Apply(ctx), checkErr)
-	if count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='forge_migrations'") != 0 {
+	if count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='gosaz_migrations'") != 0 {
 		t.Fatal("source or checker failure created the ledger")
 	}
 }
@@ -312,6 +364,12 @@ func TestSQLiteDownFailurePreservesAppliedMigration(t *testing.T) {
 	if _, err := New(db, Config{Driver: "sqlite", Table: "invalid table"}, SliceSource(nil)); err == nil {
 		t.Fatal("expected unsafe ledger name to be rejected")
 	}
+	if _, err := New(db, Config{Driver: "sqlite", LegacyTable: "invalid table"}, SliceSource(nil)); err == nil {
+		t.Fatal("expected unsafe legacy ledger name to be rejected")
+	}
+	if _, err := New(db, Config{Driver: "sqlite", Table: "same", LegacyTable: "same"}, SliceSource(nil)); err == nil {
+		t.Fatal("expected identical current and legacy ledger names to be rejected")
+	}
 }
 
 func TestLedgerFormatVersionAndSharedSchemaMigrations(t *testing.T) {
@@ -322,12 +380,12 @@ func TestLedgerFormatVersionAndSharedSchemaMigrations(t *testing.T) {
 	must(t, r.Apply(t.Context()))
 
 	var ver string
-	must(t, db.QueryRowContext(t.Context(), "SELECT value FROM forge_migrations_meta WHERE key = 'format_version'").Scan(&ver))
+	must(t, db.QueryRowContext(t.Context(), "SELECT value FROM gosaz_migrations_meta WHERE key = 'format_version'").Scan(&ver))
 	if ver != "1" {
 		t.Fatalf("format_version = %q, want 1", ver)
 	}
 
-	execSQL(t, db, "UPDATE forge_migrations_meta SET value = '99' WHERE key = 'format_version'")
+	execSQL(t, db, "UPDATE gosaz_migrations_meta SET value = '99' WHERE key = 'format_version'")
 	if err := r.Apply(t.Context()); err == nil || !strings.Contains(err.Error(), "newer than this binary supports") {
 		t.Fatalf("expected newer format_version error, got %v", err)
 	}

@@ -23,5 +23,5 @@ func (c *ForceCommand) Definition() *cobra.Command {
 }
 
 func (c *ForceCommand) Execute(ctx *core.Context, args []string) error {
-	return fmt.Errorf("force is unavailable with forge_migrations. Inspect 'saz migrate recover' and choose --mark-applied or --delete-failed with --version")
+	return fmt.Errorf("force is unavailable with gosaz_migrations. Inspect 'saz migrate recover' and choose --mark-applied or --delete-failed with --version")
 }

@@ -11,9 +11,12 @@ import (
 )
 
 // MigrationsTable records which framework store migrations are applied. It
-// is separate from the application's forge_migrations table, so framework
+// is separate from the application's gosaz_migrations table, so framework
 // and application migration versions never collide.
-const MigrationsTable = "forge_framework_migrations"
+const MigrationsTable = "gosaz_framework_migrations"
+
+// LegacyMigrationsTable is the pre-Gosaz framework migration ledger name.
+const LegacyMigrationsTable = "forge_framework_migrations"
 
 //go:embed migrations
 var migrationFiles embed.FS
@@ -26,6 +29,7 @@ var migrationSet = embeddedmigrate.Set{
 	Name:           "stores",
 	FS:             mustSub(migrationFiles, "migrations"),
 	Table:          MigrationsTable,
+	LegacyTable:    LegacyMigrationsTable,
 	Description:    "framework store",
 	ErrNotMigrated: ErrNotMigrated,
 	MigrateCommand: "saz migrate up",

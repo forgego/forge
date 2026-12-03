@@ -53,8 +53,8 @@ func (c *IdentityCommand) Execute(ctx *core.Context, args []string) error {
 }
 
 // applyIdentityMigrations applies the embedded identity migrations.
-// They are tracked in forge_identity_migrations, separately from both the
-// application's forge_migrations and forge_framework_migrations.
+// They are tracked in gosaz_identity_migrations, separately from both the
+// application's gosaz_migrations and gosaz_framework_migrations.
 func applyIdentityMigrations(ctx context.Context, database *db.DB, out io.Writer, opts ...embeddedmigrate.Options) error {
 	before, _, err := identity.Version(ctx, database)
 	if err != nil {
@@ -80,7 +80,8 @@ func applyIdentityMigrations(ctx context.Context, database *db.DB, out io.Writer
 }
 
 // renderIdentityStatus prints the built-in identity migration state when
-// forge_identity_migrations exists. It never creates the tracking table.
+// either gosaz_identity_migrations or its legacy name exists. It never creates
+// the tracking table.
 func renderIdentityStatus(ctx context.Context, database *db.DB, out io.Writer) {
 	exists, err := embeddedmigrate.TableExists(ctx, database, identity.MigrationsTable)
 	if err != nil {
@@ -88,7 +89,14 @@ func renderIdentityStatus(ctx context.Context, database *db.DB, out io.Writer) {
 		return
 	}
 	if !exists {
-		return
+		exists, err = embeddedmigrate.TableExists(ctx, database, identity.LegacyMigrationsTable)
+		if err != nil {
+			fmt.Fprintf(out, "\n[WARN] Identity tables: %v\n", err)
+			return
+		}
+		if !exists {
+			return
+		}
 	}
 	latest, err := identity.LatestVersion(database.Driver)
 	if err != nil {

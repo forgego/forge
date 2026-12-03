@@ -53,6 +53,7 @@ func (Item) Meta() schema.Meta {
 	require.NoError(t, err)
 	assert.NotContains(t, string(data), "schema_migrations")
 	assert.NotContains(t, string(data), "forge_migrations")
+	assert.NotContains(t, string(data), "gosaz_migrations")
 	assert.Contains(t, string(data), "-- forge:down")
 }
 
