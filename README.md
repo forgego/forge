@@ -2,49 +2,51 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
-  <img src=".github/assets/logo.svg" alt="Forge" width="96">
+  <img src=".github/assets/logo.svg" alt="Gosaz" width="96">
 </picture>
 
-# Forge
+# Gosaz
 
 **The batteries-included web framework for Go.**
 
-Define a model once. Forge generates typed queries, SQL migrations,<br>
+*Gosaz* (pronounced go-SAZ, rhymes with jazz) comes from Persian *saz*, "maker".
+
+Define a model once. Gosaz generates typed queries, SQL migrations,<br>
 a REST API and an admin panel for it.
 
-[![Tests](https://github.com/forgego/forge/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/forgego/forge/actions/workflows/test.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/forgego/forge.svg)](https://pkg.go.dev/github.com/forgego/forge)
+[![Tests](https://github.com/gosaz-dev/gosaz/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/gosaz-dev/gosaz/actions/workflows/test.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/gosaz-dev/gosaz.svg)](https://pkg.go.dev/github.com/gosaz-dev/gosaz)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Documentation](https://forgego.github.io/forge/) ·
-[Quickstart](https://forgego.github.io/forge/docs/quickstart/) ·
+[Documentation](https://gosaz-dev.github.io/gosaz/) ·
+[Quickstart](https://gosaz-dev.github.io/gosaz/docs/quickstart/) ·
 [Example app](examples/ecommerce/) ·
 [Support contract](docs-site/docs/status.md)
 
 </div>
 
 > [!WARNING]
-> **Early development / beta (`v0.3.x`):** Forge is under active development. APIs can still change between releases and bugs or rough edges are expected — review the [support contract](docs-site/docs/status.md) before relying on it in production.
+> **Early development / beta (`v0.3.x`):** Gosaz is under active development. APIs can still change between releases and bugs or rough edges are expected — review the [support contract](docs-site/docs/status.md) before relying on it in production.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/admin-products-dark.png">
-  <img src=".github/assets/admin-products.png" alt="The Forge admin listing products from the ecommerce example">
+  <img src=".github/assets/admin-products.png" alt="The Gosaz admin listing products from the ecommerce example">
 </picture>
 
-## Why Forge
+## Why Gosaz
 
 Go gives you excellent building blocks, and then you wire the same pieces
 together for every project: models, queries, migrations, an admin, an API.
-Forge takes the approach Django made popular and brings it to Go. You write
+Gosaz takes the approach Django made popular and brings it to Go. You write
 the schema, and the rest is generated or configured from it, as ordinary Go
 code you can read and change. The support matrix in [status](docs-site/docs/status.md)
 is the canonical source of truth for capability tiers and verification evidence.
 
 - **Schema-first models.** Fields, indexes, relations and hooks live in one Go
   definition per model.
-- **Typed queries.** `forge generate` writes a manager and typed field accessors
+- **Typed queries.** `saz generate` writes a manager and typed field accessors
   for each model, so a misspelled column is a compile error.
-- **Migrations from your models.** `forge makemigrations --auto` compares your
+- **Migrations from your models.** `saz makemigrations --auto` compares your
   models with the migration history and writes the SQL. Each file applies in
   one transaction, and data changes can be written as Go migrations.
 - **Built-in admin.** ([partially tested](docs-site/docs/status.md)) A React admin with search, filters, saved views, bulk
@@ -58,7 +60,7 @@ is the canonical source of truth for capability tiers and verification evidence.
   rate-limiting middleware are available to add.
 
 > [!NOTE]
-> Forge is pre-1.0 (v0.3.x) and its API may still change between minor
+> Gosaz is pre-1.0 (v0.3.x) and its API may still change between minor
 > releases. PostgreSQL 15 is supported; SQLite is [partially tested](docs-site/docs/status.md)
 > (migration apply is [experimental](docs-site/docs/status.md)). The
 > [support contract](docs-site/docs/status.md) lists what
@@ -72,7 +74,7 @@ A model:
 ```go
 package catalog
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Product struct {
 	schema.BaseSchema
@@ -92,7 +94,7 @@ func (Product) Meta() schema.Meta {
 }
 ```
 
-A typed query, using the code `forge generate` writes for it:
+A typed query, using the code `saz generate` writes for it:
 
 ```go
 p := catalog.ProductFieldsInstance
@@ -119,8 +121,8 @@ The [ecommerce example](examples/ecommerce/) has 57 models across 10 apps,
 with the admin and REST API wired up. Docker runs it with PostgreSQL:
 
 ```bash
-git clone https://github.com/forgego/forge.git
-cd forge/examples/ecommerce
+git clone https://github.com/gosaz-dev/gosaz.git
+cd gosaz/examples/ecommerce
 docker compose up --build
 ```
 
@@ -129,46 +131,46 @@ Those demo credentials are set in the example's `main.go`; do not reuse them.
 
 ## Install
 
-Install the `forge` command:
+Install the `saz` command:
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/saz@latest
 ```
 
 Add the framework to an existing module:
 
 ```bash
-go get github.com/forgego/forge@latest
+go get github.com/gosaz-dev/gosaz@latest
 ```
 
-Forge needs Go 1.26.11 or later.
+Gosaz needs Go 1.26.11 or later.
 
 ## Start a project
 
 Applying migrations to SQLite is [experimental](docs-site/docs/status.md). Use `--database postgres` for
-anything you deploy; see the [deployment guide](https://forgego.github.io/forge/docs/deployment/)
+anything you deploy; see the [deployment guide](https://gosaz-dev.github.io/gosaz/docs/deployment/)
 before going to production.
 
 ```bash
-forge new myapp --database sqlite --template simple --docker=false
+saz new myapp --database sqlite --template simple --docker=false
 cd myapp
-forge add app blog --example
-forge generate --models ./app/blog --output ./app/blog
-forge makemigrations initial --auto --models ./app/blog
-forge migrate up
+saz add app blog --example
+saz generate --models ./app/blog --output ./app/blog
+saz makemigrations initial --auto --models ./app/blog
+saz migrate up
 ```
 
 SQLite keeps this example self-contained. The
-[quickstart](https://forgego.github.io/forge/docs/quickstart/) covers the next
-steps, and `forge --help` lists every command.
+[quickstart](https://gosaz-dev.github.io/gosaz/docs/quickstart/) covers the next
+steps, and `saz --help` lists every command.
 
 ## Documentation
 
-- [User documentation](https://forgego.github.io/forge/): models, ORM,
+- [User documentation](https://gosaz-dev.github.io/gosaz/): models, ORM,
   migrations, admin, REST API, configuration.
-- [AI Agent Skills](skills/) and [llms.txt](https://forgego.github.io/forge/llms.txt) for coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI).
+- [AI Agent Skills](skills/) and [llms.txt](https://gosaz-dev.github.io/gosaz/llms.txt) for coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI).
 - [Design](docs/DESIGN.md), [product requirements](docs/PRD.md) and
-  [roadmap](docs/ROADMAP.md) for how Forge is built and where it is going.
+  [roadmap](docs/ROADMAP.md) for how Gosaz is built and where it is going.
 - [Contributor docs index](docs/README.md).
 
 ## Contributing
@@ -182,4 +184,4 @@ an issue.
 
 ## License
 
-Forge is released under the [MIT License](LICENSE).
+Gosaz is released under the [MIT License](LICENSE).

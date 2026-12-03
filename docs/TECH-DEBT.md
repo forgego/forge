@@ -1,4 +1,4 @@
-# Forge Tech Debt Register
+# Gosaz Tech Debt Register
 
 > Known framework debts.
 > Each entry names the payoff for fixing it. This file is the backlog;
@@ -23,7 +23,7 @@
 
 ## Migrations
 
-- [x] Migration recovery and checksum verification: implemented `forge migrate recover`
+- [x] Migration recovery and checksum verification: implemented `saz migrate recover`
       CLI command with `--verify`, `--mark-applied`, and `--delete-failed` flags, backed by `db/migrate/runner`.
 
 ## Tooling / repo hygiene
@@ -32,7 +32,7 @@
       (rerun with a temp `GOCACHE`); `git dubious ownership` needs the
       safe-directory policy. Document in CI/runner notes.
 - [x] Auto-generated `foreit` skill/instincts updated to accurately
-      reflect Go/Forge architecture, conventions, and test commands.
+      reflect Go/Gosaz architecture, conventions, and test commands.
 
 ## Test contracts (must keep green)
 

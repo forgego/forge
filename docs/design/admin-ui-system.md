@@ -1,4 +1,4 @@
-# Forge Admin — Design System Spec v3 ("Instrument")
+# Gosaz Admin — Design System Spec v3 ("Instrument")
 
 > **Status note:** The Instrument redesign is implemented in `admin/ui/web/` (dark tokens, `stat-tile.tsx`, `cmdk` `GlobalSearch`, `index.css` token updates, `SidebarItem`, and component packages). Remaining cleanup: `ModelListPage` (~805 lines vs the 800-line target) and `searchable-select.tsx` border/height tokens. Keep the rules below as the durable visual standard for all Admin UI changes.
 
@@ -9,7 +9,7 @@ file before changing any UI code, and MUST NOT invent values that are not in it.
 
 ## 1. Direction
 
-**Forge Instrument** — a Swiss-industrial operator console.
+**Gosaz Instrument** — a Swiss-industrial operator console.
 
 Reference frame: the discipline of a trading terminal, the typographic restraint of
 Linear, the data density of the Stripe dashboard. It is a tool for people who use it
@@ -172,7 +172,7 @@ Three densities. Every surface is explicitly assigned one.
 ```
 
 The grid density is user-togglable (compact ↔ comfortable), persisted per user in
-`localStorage` under `forge.admin.density`.
+`localStorage` under `gosaz.admin.density`.
 
 Radii tighten — this is an instrument, not a pill: `--radius: 0.375rem` (6px),
 `--radius-sm: 0.25rem`, `--radius-lg: 0.5rem`. Nothing is `rounded-xl` or fully round

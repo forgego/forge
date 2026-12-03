@@ -1,8 +1,8 @@
-# Forge Admin Extension Example
+# Gosaz Admin Extension Example
 
-This example demonstrates how to build and register a custom admin UI extension for Forge Admin.
+This example demonstrates how to build and register a custom admin UI extension for Gosaz Admin.
 
-Extensions allow applications to register custom dashboard widgets, full-screen pages, field editors, and action forms without forking or rebuilding the core Forge Admin SPA bundle.
+Extensions allow applications to register custom dashboard widgets, full-screen pages, field editors, and action forms without forking or rebuilding the core Gosaz Admin SPA bundle.
 
 ## Project Structure
 
@@ -35,10 +35,10 @@ examples/admin-extension/
 
 2. **Frontend Build Helper (`web/vite.config.ts`):**
    The extension is built in Vite library mode as an ES module (`es` format) with entry point `index.js`.
-   Crucially, `react` and `react-dom` are externalized and mapped to the host admin's `ForgeAdmin.react` instance to prevent duplicate React runtime errors.
+   Crucially, `react` and `react-dom` are externalized and mapped to the host admin's `GosazAdmin.react` instance to prevent duplicate React runtime errors.
 
 3. **Extension Entry Point (`web/src/index.tsx`):**
-   The extension exports a default function that receives the `ForgeAdminAPI` object (`api`):
+   The extension exports a default function that receives the `GosazAdminAPI` object (`api`):
    ```tsx
    export default function (api: any) {
      const React = api.react;
@@ -72,4 +72,4 @@ Open `http://localhost:8080/admin/` in your browser. The admin console will boot
 
 - **Same-Origin Trust:** Extensions execute in the same origin as the admin user's active session and are equivalent to code shipped by the application owner.
 - **Embedded Assets:** Assets must be served from Go `fs.FS` filesystems only. External script URLs and CDNs are not permitted, keeping Content Security Policy (`script-src 'self'`) intact.
-- **REST Permissions:** Extensions only provide frontend UI. Backend data fetching and actions continue through standard Forge REST APIs subject to all existing permission and authentication checks.
+- **REST Permissions:** Extensions only provide frontend UI. Backend data fetching and actions continue through standard Gosaz REST APIs subject to all existing permission and authentication checks.

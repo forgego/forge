@@ -1,4 +1,4 @@
-# forge Design (comprehensive, code-aligned)
+# Gosaz Design (comprehensive, code-aligned)
 
 ## Table of contents
 
@@ -26,7 +26,7 @@
 
 ## 1. Design goals
 
-Forge aims to give Go developers Django-like leverage without sacrificing compile-time safety.
+Gosaz aims to give Go developers Django-like leverage without sacrificing compile-time safety.
 
 Concrete goals:
 
@@ -96,7 +96,7 @@ Invariants are the rules we preserve even during large refactors.
 ### 4.3 CLI invariants
 
 - CLI commands are the canonical way to run generation/migrations.
-- Tests must be able to run CLI without external setup; helper builds `forge` when not found (`tests/testhelpers/cli_helper.go`).
+- Tests must be able to run CLI without external setup; helper builds `saz` when not found (`tests/testhelpers/cli_helper.go`).
 
 ### 4.4 Separation of concerns
 
@@ -434,16 +434,16 @@ SQL generation is separated by driver to avoid "lowest common denominator" outpu
 
 Dirty-state recovery is built into the system.
 
-- `db/migrate/runner` provides transactional apply/rollback, `txmode none` statement progress tracking, and explicit `Resolve` recovery (`forge migrate recover`).
+- `db/migrate/runner` provides transactional apply/rollback, `txmode none` statement progress tracking, and explicit `Resolve` recovery (`saz migrate recover`).
 - `db/migrate/verify/*` provides lint/safety checks.
 
 The design is to fail loudly on dirty state by default, but provide force/recovery mechanisms that are test-covered.
 
 ### 11.6 Native migration execution
 
-The current engine parses one `<positive-version>_<name>.sql` file per migration. `-- forge:down` starts the optional rollback section; `-- forge:txmode none` opts out of the default file transaction (PostgreSQL only). The runner stores progress and the normalized up checksum in `forge_migrations`; rollback follows reverse application order. PostgreSQL write operations reject servers in recovery or with `transaction_read_only` enabled and serialize application migrations with an advisory lock. `forge migrate up` runs the framework, enabled identity, and application streams in that order, each with its own migration state.
+The current engine parses one `<positive-version>_<name>.sql` file per migration. `-- gosaz:down` starts the optional rollback section; `-- gosaz:txmode none` opts out of the default file transaction (PostgreSQL only). The runner stores progress and the normalized up checksum in `gosaz_migrations`; rollback follows reverse application order. PostgreSQL write operations reject servers in recovery or with `transaction_read_only` enabled and serialize application migrations with an advisory lock. `saz migrate up` runs the framework, enabled identity, and application streams in that order, each with its own migration state.
 
-The CLI's `--allow-destructive` and `--allow-out-of-order` flags explicitly opt into those policies. `--schema`, `--direct-dsn`, `--lock-wait`, `--ddl-lock-timeout`, and `--statement-timeout` are shared across all ledger commands (`up`, `to`, `rollback`, `status`, `recover`, `baseline`). Go data migrations (`forge makemigrations <name> --go`) use `runner.NewGoMigration` / `runner.NewGoBatchMigration` (`BatchHandle.InTx`) with identity checksums and a data-only contract, and run via `db/migrate/appcli` (`./myapp migrate ...` in production; `forge migrate` delegating via `go run` in local dev). The legacy `schema_migrations` and `forge_migration_checksums` ledgers are not converted: before-v1 users must back up required data, recreate the database/schema, and reapply the single-file migrations. This breaking transition is documented in the [migration guide](../docs-site/docs/migrations.md).
+The CLI's `--allow-destructive` and `--allow-out-of-order` flags explicitly opt into those policies. `--schema`, `--direct-dsn`, `--lock-wait`, `--ddl-lock-timeout`, and `--statement-timeout` are shared across all ledger commands (`up`, `to`, `rollback`, `status`, `recover`, `baseline`). Go data migrations (`saz makemigrations <name> --go`) use `runner.NewGoMigration` / `runner.NewGoBatchMigration` (`BatchHandle.InTx`) with identity checksums and a data-only contract, and run via `db/migrate/appcli` (`./myapp migrate ...` in production; `saz migrate` delegating via `go run` in local dev). The legacy `schema_migrations` and `gosaz_migration_checksums` ledgers are not converted: before-v1 users must back up required data, recreate the database/schema, and reapply the single-file migrations. This breaking transition is documented in the [migration guide](../docs-site/docs/migrations.md).
 
 ## 12. Admin design
 
@@ -493,7 +493,7 @@ storage-agnostic, but history is not opt-in. An admin registered without a
 `HistoryManager` gets an in-memory one (`admin/core/admin.go`) that keeps the
 last 1000 entries per admin and loses them on restart, unless the site uses
 database stores (`Site.UseDatabaseStores`, selected by `server.stores:
-database`): then it writes to `forge_admin_log` through
+database`): then it writes to `gosaz_admin_log` through
 `stores/adminstore.History`.
 
 ## 13. API framework design
@@ -630,9 +630,9 @@ those sources were deleted. They document behavior the code implements.
 - `ExecuteAction` enforces per-object `HasChangePermission` with skip
   reporting in `BulkActionResponse.Errors`.
 - Auth is bearer-token via an expiring token store (`rest.TokenStore`): in
-  memory by default, `forge_admin_tokens` with database stores;
-  `/api/login` is public; credentials come from `FORGE_ADMIN_USERNAME` /
-  `FORGE_ADMIN_PASSWORD` with constant-time compare and `401
+  memory by default, `gosaz_admin_tokens` with database stores;
+  `/api/login` is public; credentials come from `GOSAZ_ADMIN_USERNAME` /
+  `GOSAZ_ADMIN_PASSWORD` with constant-time compare and `401
   invalid_credentials` on failure.
 
 ### 20.2 Migrations

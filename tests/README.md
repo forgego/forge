@@ -1,6 +1,6 @@
-# Forge Testing Suite
+# Gosaz Testing Suite
 
-Comprehensive testing suite for the Forge framework's schema and migration system.
+Comprehensive testing suite for the Gosaz framework's schema and migration system.
 
 ## Quick Start
 
@@ -126,12 +126,12 @@ go tool cover -html=coverage.out
 
 ## Release test gate
 
-The release test gate validates that all database integration tests run and pass without being skipped. This gate is executed in CI by the `release-gate` job in `.github/workflows/test.yml`. Package binaries must run serially (`-p 1`) because all packages share `FORGE_TEST_DATABASE_URL` and `CleanupDB` truncates tables.
+The release test gate validates that all database integration tests run and pass without being skipped. This gate is executed in CI by the `release-gate` job in `.github/workflows/test.yml`. Package binaries must run serially (`-p 1`) because all packages share `GOSAZ_TEST_DATABASE_URL` and `CleanupDB` truncates tables.
 
 ### Environment Variables
 
-- `FORGE_REQUIRE_DB=1`: Ensures that an unavailable database causes tests to fail (`t.Fatalf`) instead of skipping (`t.Skipf`).
-- `FORGE_TEST_DATABASE_URL`: Overrides the target PostgreSQL connection URL (e.g. `postgres://user:password@localhost:5432/dbname?sslmode=disable`). Any query parameters (such as `sslmode` or connection timeouts) are preserved across test databases derived by test helpers.
+- `GOSAZ_REQUIRE_DB=1`: Ensures that an unavailable database causes tests to fail (`t.Fatalf`) instead of skipping (`t.Skipf`).
+- `GOSAZ_TEST_DATABASE_URL`: Overrides the target PostgreSQL connection URL (e.g. `postgres://user:password@localhost:5432/dbname?sslmode=disable`). Any query parameters (such as `sslmode` or connection timeouts) are preserved across test databases derived by test helpers.
 
 ### Running with the Reporter
 
@@ -146,7 +146,7 @@ go test -count=1 -p 1 -json ./... | /tmp/testreport --require-no-skip '^github.c
 
 # From the tests module:
 cd tests
-go test -count=1 -p 1 -json ./... | /tmp/testreport --require-no-skip '^github.com/forgego/forge/tests/(integration|pkg_migrations|e2e)'
+go test -count=1 -p 1 -json ./... | /tmp/testreport --require-no-skip '^github.com/gosaz-dev/gosaz/tests/(integration|pkg_migrations|e2e)'
 ```
 
 The `--require-no-skip` flag takes a regular expression matching package paths whose tests must not be skipped. If any matching test is skipped, the reporter prints an error summary and exits with code 1. The repeatable `--allow-skip '<package-regexp> <test-regexp>'` flag exempts documented skips.
@@ -299,7 +299,7 @@ go mod download
 
 ## References
 
-- [Forge Schema Package](../schema/)
-- [Forge Migration Package](../db/migrate/)
-- [Forge DB Package](../db/)
+- [Gosaz Schema Package](../schema/)
+- [Gosaz Migration Package](../db/migrate/)
+- [Gosaz DB Package](../db/)
 

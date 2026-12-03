@@ -1,6 +1,6 @@
-# Contributing to Forge
+# Contributing to Gosaz
 
-Thank you for your interest in contributing to Forge! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to Gosaz! This document provides guidelines and instructions for contributing.
 
 ## Table of Contents
 
@@ -46,11 +46,11 @@ We are committed to providing a welcoming and inspiring community for all. Pleas
 ```bash
 # Fork the repository on GitHub
 # Clone your fork
-git clone https://github.com/YOUR_USERNAME/forge.git
-cd forge
+git clone https://github.com/YOUR_USERNAME/gosaz.git
+cd gosaz
 
 # Add upstream remote
-git remote add upstream https://github.com/forgego/forge.git
+git remote add upstream https://github.com/gosaz-dev/gosaz.git
 ```
 
 ## Development Setup
@@ -393,7 +393,7 @@ func CreateUser(ctx context.Context, email string) (*User, error) {
 admin/              # Admin interface and React UI
 api/                # REST API framework
 cli/                # CLI implementation
-cmd/forge/          # CLI entry point (go install target)
+cmd/saz/          # CLI entry point (go install target)
 codegen/            # AST-based code generator
 config/             # Viper configuration and settings
 db/                 # Database layer and migrations
@@ -430,7 +430,7 @@ These are load-bearing conventions. Do not break them without updating
   mutate a QuerySet in place; each chaining call returns a new one.
 - **Registry-centric extensibility.** Prefer registries over hard-coded
   lists and `main.go` wiring.
-- **Deterministic codegen.** `forge generate` output (`*.gen.go`) must
+- **Deterministic codegen.** `saz generate` output (`*.gen.go`) must
   never clobber user files, and generated files must round-trip
   (a CI check enforces freshness).
 - **Test helper contract.** DB-backed tests use timestamped database
@@ -463,7 +463,7 @@ What you expected to happen.
 **Environment:**
 - OS: [e.g., Ubuntu 22.04]
 - Go version: [e.g., 1.26.11]
-- Forge version: [e.g., v0.3.0]
+- Gosaz version: [e.g., v0.3.0]
 
 **Additional context**
 Any other relevant information.
@@ -486,9 +486,9 @@ See [SECURITY.md](SECURITY.md) for security reporting.
 
 ## Getting Help
 
-- **Documentation**: https://forgego.github.io/forge/
-- **Discussions**: [GitHub Discussions](https://github.com/forgego/forge/discussions)
-- **Issues**: [GitHub Issues](https://github.com/forgego/forge/issues)
+- **Documentation**: https://gosaz-dev.github.io/gosaz/
+- **Discussions**: [GitHub Discussions](https://github.com/gosaz-dev/gosaz/discussions)
+- **Issues**: [GitHub Issues](https://github.com/gosaz-dev/gosaz/issues)
 
 ## Recognition
 
@@ -536,8 +536,8 @@ cd docs-site && npm start
 
 <div align="center">
 
-**Thank you for contributing to Forge.**
+**Thank you for contributing to Gosaz.**
 
-[Documentation](https://forgego.github.io/forge/) · [Issues](https://github.com/forgego/forge/issues)
+[Documentation](https://gosaz-dev.github.io/gosaz/) · [Issues](https://github.com/gosaz-dev/gosaz/issues)
 
 </div>

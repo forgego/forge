@@ -1,4 +1,4 @@
-# Forge Known Issues
+# Gosaz Known Issues
 
 > Environment and process issues that are **not** code bugs to fix in
 > a PR, but that contributors will hit. Salvaged from ops run notes.

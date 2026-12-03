@@ -1,13 +1,13 @@
-# Forge ecommerce example
+# Gosaz ecommerce example
 
-This is a reference store for Forge's generated models, REST resources, admin UI, and a few custom catalog and order endpoints. It is a development example. The `/api/v1/` model resources allow writes without authentication; the admin API requires an admin login. Add API permissions before exposing this app to untrusted clients.
+This is a reference store for Gosaz's generated models, REST resources, admin UI, and a few custom catalog and order endpoints. It is a development example. The `/api/v1/` model resources allow writes without authentication; the admin API requires an admin login. Add API permissions before exposing this app to untrusted clients.
 
 ## Run locally
 
 From the repository root, build the local CLI and put it on `PATH`:
 
 ```bash
-GOTOOLCHAIN=go1.26.11 go build -o /tmp/forge ./cmd/forge
+GOTOOLCHAIN=go1.26.11 go build -o /tmp/saz ./cmd/saz
 export PATH=/tmp:$PATH
 cd examples/ecommerce
 export GOTOOLCHAIN=go1.26.11
@@ -16,12 +16,12 @@ export GOTOOLCHAIN=go1.26.11
 The default `config/config.yaml` uses SQLite and creates `./ecommerce.sqlite` on first use. To use PostgreSQL, create an empty database first and set the connection through environment variables. For example, with a PostgreSQL database named `ecom` listening on local port `55433`:
 
 ```bash
-export FORGE_DATABASE_DRIVER=postgres
-export FORGE_DATABASE_HOST=127.0.0.1
-export FORGE_DATABASE_PORT=55433
-export FORGE_DATABASE_USER=ecom
-export FORGE_DATABASE_PASSWORD='<your database password>'
-export FORGE_DATABASE_NAME=ecom
+export GOSAZ_DATABASE_DRIVER=postgres
+export GOSAZ_DATABASE_HOST=127.0.0.1
+export GOSAZ_DATABASE_PORT=55433
+export GOSAZ_DATABASE_USER=ecom
+export GOSAZ_DATABASE_PASSWORD='<your database password>'
+export GOSAZ_DATABASE_NAME=ecom
 ```
 
 Then install dependencies, generate model code and a migration for the selected driver, apply it, and build the admin UI:
@@ -34,16 +34,16 @@ make migrate
 make admin-ui
 ```
 
-`make makemigrations` creates a single SQL file per version under `migrations/` using the current database driver. It includes a `-- forge:down` section for `make migrate-down`. Review the SQL before applying it. The server also runs `SetupSchema` at startup for the example's models. Do not reuse a PostgreSQL migration against SQLite, or vice versa.
+`make makemigrations` creates a single SQL file per version under `migrations/` using the current database driver. It includes a `-- gosaz:down` section for `make migrate-down`. Review the SQL before applying it. The server also runs `SetupSchema` at startup for the example's models. Do not reuse a PostgreSQL migration against SQLite, or vice versa.
 
 Pick an unused local port (`ss -ltn` shows listeners), then run the server:
 
 ```bash
-export FORGE_SERVER_PORT=8020
+export GOSAZ_SERVER_PORT=8020
 make run-go
 ```
 
-The homepage is at `/`, the admin UI at `/admin/`, and the OpenAPI document at `/api/openapi.json`. `/api/v1/` is a route prefix, not an index or documentation page. The admin login uses the credentials configured under `admin` in `config/config.yaml`, or `FORGE_ADMIN_USERNAME` and `FORGE_ADMIN_PASSWORD`. `forge createsuperuser` manages Forge identity users in a separate `users` table; it does not create this example's admin login.
+The homepage is at `/`, the admin UI at `/admin/`, and the OpenAPI document at `/api/openapi.json`. `/api/v1/` is a route prefix, not an index or documentation page. The admin login uses the credentials configured under `admin` in `config/config.yaml`, or `GOSAZ_ADMIN_USERNAME` and `GOSAZ_ADMIN_PASSWORD`. `saz createsuperuser` manages Gosaz identity users in a separate `users` table; it does not create this example's admin login.
 
 For a standalone binary with the built UI embedded, run `make build-embed` and then `./ecommerce` with the same database and port settings.
 
@@ -116,4 +116,4 @@ make test
 make ui-test
 ```
 
-The browser suite starts the server if the configured port is free. It can reuse a server already running on that port. Build the admin UI first with `make admin-ui`. Set `FORGE_SERVER_PORT` and `FORGE_SERVER_BASE_URL` together when using a port other than `8020`.
+The browser suite starts the server if the configured port is free. It can reuse a server already running on that port. Build the admin UI first with `make admin-ui`. Set `GOSAZ_SERVER_PORT` and `GOSAZ_SERVER_BASE_URL` together when using a port other than `8020`.

@@ -1,4 +1,4 @@
-# Forge Roadmap
+# Gosaz Roadmap
 
 > Vision: **be the Django of Go**: a type-safe, full-stack Go framework
 > with batteries included (ORM, migrations, admin, API, auth).
@@ -53,11 +53,11 @@ commit, and pass/fail/skip counts):
 ### Next
 
 - [x] REST auto-generation: ViewSets + Serializers + routes
-      generated from models via `forge generate --api`.
+      generated from models via `saz generate --api`.
 - [x] OpenAPI path/schema auto-generation from registered routes (`Router.Routes()` -> `api.DocsRoutes()` -> `OpenAPIGenerator.WithRoutes().Generate()`).
-- [x] CLI commands aligned with PRD Appendix A (`forge shell`, `forge test`,
-      `forge check`, `forge createsuperuser`, and `forge add app/model/api`).
-- [x] Migration recovery/checksum verification (`forge migrate recover`
+- [x] CLI commands aligned with PRD Appendix A (`saz shell`, `saz test`,
+      `saz check`, `saz createsuperuser`, and `saz add app/model/api`).
+- [x] Migration recovery/checksum verification (`saz migrate recover`
       fail-loud + force/recover/verify implemented).
 - [ ] Shared/query caching: query/instance cache with Redis and in-memory backends. The existing API response cache is in-memory and per process.
 - [ ] Query power: window functions, full-text search, raw SQL escape hatch.
