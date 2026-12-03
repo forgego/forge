@@ -15,7 +15,7 @@ import (
 const MigrationsTable = migrations.Table
 
 // ErrNotMigrated is returned by CheckMigrated when the identity tables are
-// missing or older than this version of Forge expects.
+// missing or older than this version of Gosaz expects.
 var ErrNotMigrated = errors.New("identity tables are not migrated")
 
 var migrationSet = embeddedmigrate.Set{
@@ -24,7 +24,7 @@ var migrationSet = embeddedmigrate.Set{
 	Table:          MigrationsTable,
 	Description:    "identity",
 	ErrNotMigrated: ErrNotMigrated,
-	MigrateCommand: "forge migrate identity",
+	MigrateCommand: "saz migrate identity",
 }
 
 // LatestVersion is the newest built-in identity migration version for driver.

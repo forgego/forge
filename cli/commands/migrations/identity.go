@@ -105,7 +105,7 @@ func renderIdentityStatus(ctx context.Context, database *db.DB, out io.Writer) {
 	case dirty:
 		state = "DIRTY"
 	case version < latest:
-		state = "pending, run 'forge migrate identity'"
+		state = "pending, run 'saz migrate identity'"
 	}
 	fmt.Fprintf(out, "\nIdentity tables: version %d of %d, %s\n", version, latest, state)
 }

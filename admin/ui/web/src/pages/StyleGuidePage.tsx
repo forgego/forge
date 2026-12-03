@@ -10,7 +10,7 @@ export default function StyleGuidePage() {
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Style Guide</h1>
         <p className="text-muted-foreground">
-          A showcase of the UI components and design system used in Forge Admin.
+          A showcase of the UI components and design system used in Gosaz Admin.
         </p>
       </div>
 

@@ -12,7 +12,7 @@ import (
 )
 
 // applyFrameworkMigrations applies the framework store migrations.
-// They are embedded in Forge and tracked in their own table
+// They are embedded in Gosaz and tracked in their own table
 // (forge_framework_migrations), so they never mix with the
 // application's migrations directory or versions.
 func applyFrameworkMigrations(ctx context.Context, _ *config.Config, database *db.DB, out io.Writer, opts ...embeddedmigrate.Options) error {
@@ -54,7 +54,7 @@ func renderFrameworkStatus(ctx context.Context, _ *config.Config, database *db.D
 	case dirty:
 		state = "DIRTY"
 	case version < latest:
-		state = "pending, run 'forge migrate up'"
+		state = "pending, run 'saz migrate up'"
 	}
 	fmt.Fprintf(out, "\nFramework store tables: version %d of %d, %s\n", version, latest, state)
 }

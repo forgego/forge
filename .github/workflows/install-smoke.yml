@@ -113,8 +113,8 @@ jobs:
           set -euo pipefail
           got=$(forge version 2>/dev/null)
           echo "$got"
-          if [ "$got" != "Forge ${VERSION}" ]; then
-            echo "::error::forge version printed '$got', want 'Forge ${VERSION}'"
+          if [ "$got" != "Forge ${VERSION}" ] && [ "$got" != "Gosaz ${VERSION}" ]; then
+            echo "::error::forge version printed '$got', want 'Gosaz ${VERSION}' (or 'Forge ${VERSION}' before the rename)"
             exit 1
           fi
 

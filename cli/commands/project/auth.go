@@ -57,9 +57,9 @@ func (c *AuthCommand) Execute(ctx *core.Context, args []string) error {
 		return fmt.Errorf("failed to create auth app directory: %w", err)
 	}
 	// Create User model.
-	// UserObjects is intentionally NOT declared here: forge generate emits
+	// UserObjects is intentionally NOT declared here: saz generate emits
 	// `var UserObjects = orm.MustNewManager[User]("users")` into gen.go and
-	// a handwritten duplicate would break compilation. Run `forge generate`
+	// a handwritten duplicate would break compilation. Run `saz generate`
 	// after scaffolding; api.go and main.go wiring use the generated manager.
 	userModel := `package auth
 
@@ -498,9 +498,9 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	fmt.Printf("  Location: %s\n", appPath)
 	fmt.Printf("  Created: User model, admin config, API endpoints\n")
 	fmt.Printf("\nNext steps:\n")
-	fmt.Printf("  1. Run: forge generate --models app --output app (required: generates UserObjects)\n")
-	fmt.Printf("  2. Run: forge makemigrations\n")
-	fmt.Printf("  3. Run: forge migrate\n")
+	fmt.Printf("  1. Run: saz generate --models app --output app (required: generates UserObjects)\n")
+	fmt.Printf("  2. Run: saz makemigrations\n")
+	fmt.Printf("  3. Run: saz migrate\n")
 
 	return nil
 }

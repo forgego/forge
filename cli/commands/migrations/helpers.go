@@ -226,6 +226,6 @@ func createMigrationFile(dir, name, upSQL, downSQL string) (string, error) {
 }
 
 func printRecoveryCommands(out io.Writer, dir string, version uint64) {
-	fmt.Fprintf(out, "    If changes are present: forge migrate recover --path %s --version %d --mark-applied\n", dir, version)
-	fmt.Fprintf(out, "    If changes are absent:  forge migrate recover --path %s --version %d --delete-failed\n", dir, version)
+	fmt.Fprintf(out, "    If changes are present: saz migrate recover --path %s --version %d --mark-applied\n", dir, version)
+	fmt.Fprintf(out, "    If changes are absent:  saz migrate recover --path %s --version %d --delete-failed\n", dir, version)
 }

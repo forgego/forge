@@ -91,7 +91,7 @@ func renderMigrationStatus(out io.Writer, plan runner.PlanResult) {
 	fmt.Fprintf(out, "  Current Version: %d\n", plan.MaxAppliedVersion)
 	switch {
 	case plan.Dirty:
-		fmt.Fprintln(out, "  Status: DIRTY. Run 'forge migrate recover' for details.")
+		fmt.Fprintln(out, "  Status: DIRTY. Run 'saz migrate recover' for details.")
 	case !plan.LedgerExists || len(plan.Applied) == 0:
 		fmt.Fprintln(out, "  Status: No migrations applied")
 	default:

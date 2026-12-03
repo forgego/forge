@@ -13,7 +13,7 @@
 // server.NewServer (with server.WithDatabase) and admin.Site.UseDatabaseStores
 // wire them in.
 //
-// The tables are framework-owned migrations embedded in this package. `forge migrate up`
+// The tables are framework-owned migrations embedded in this package. `saz migrate up`
 // applies them before the application's migrations and records them in
 // forge_framework_migrations, separately from the application's forge_migrations.
 // Call Migrate to apply them from Go instead. Nothing creates tables at runtime.

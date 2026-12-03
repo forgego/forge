@@ -13,7 +13,7 @@ function resolveSiteTitle(): string {
       ?.trim();
     if (metaTitle) return metaTitle;
   }
-  return "Forge Admin";
+  return "Gosaz Admin";
 }
 
 export default function LoginPage() {

@@ -275,7 +275,7 @@ func (s *Site) Handler() http.Handler {
 				s.logStoresError(s.storesErr)
 			})
 			respondJSON(w, http.StatusServiceUnavailable, map[string]string{
-				"error": "admin stores unavailable: run forge migrate up",
+				"error": "admin stores unavailable: run saz migrate up",
 			})
 		})
 	}

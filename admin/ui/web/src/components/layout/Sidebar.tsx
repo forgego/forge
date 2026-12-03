@@ -43,7 +43,7 @@ export interface SidebarProps {
 }
 
 export function Sidebar({
-  siteTitle = "Forge Admin",
+  siteTitle = "Gosaz Admin",
   siteSubtitle,
   models,
   groupByModel,

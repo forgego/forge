@@ -31,11 +31,11 @@ type Set struct {
 	// (defaults to embeddedmigrate.ErrNotMigrated).
 	ErrNotMigrated error
 	// MigrateCommand is an optional CLI command hint included in CheckMigrated
-	// errors (e.g. "forge migrate up").
+	// errors (e.g. "saz migrate up").
 	MigrateCommand string
 }
 
-// DriverDir maps a Forge database driver name to its migration subdirectory
+// DriverDir maps a Gosaz database driver name to its migration subdirectory
 // ("postgres" or "sqlite3").
 func DriverDir(name, driver string) (string, error) {
 	switch driver {

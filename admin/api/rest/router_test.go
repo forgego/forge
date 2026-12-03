@@ -376,7 +376,7 @@ func TestHandleConfig_SiteInfoAndFallback(t *testing.T) {
 		{
 			name:            "default fallback without SetSiteInfo",
 			setSiteInfo:     false,
-			expectedTitle:   "Forge Admin",
+			expectedTitle:   "Gosaz Admin",
 			expectedVersion: defaultAdminVersion(),
 		},
 		{
@@ -392,7 +392,7 @@ func TestHandleConfig_SiteInfoAndFallback(t *testing.T) {
 			setSiteInfo:     true,
 			title:           "   ",
 			version:         "",
-			expectedTitle:   "Forge Admin",
+			expectedTitle:   "Gosaz Admin",
 			expectedVersion: defaultAdminVersion(),
 		},
 	}

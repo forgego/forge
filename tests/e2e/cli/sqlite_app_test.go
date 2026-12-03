@@ -85,11 +85,11 @@ func startSQLiteRunserver(t *testing.T, app *journeyApp, port string) func() {
 	t.Helper()
 	root, err := repoRoot()
 	require.NoError(t, err)
-	cliPath := filepath.Join(app.dir, "bin", "forge")
-	build := exec.CommandContext(app.ctx, "go", "build", "-o", cliPath, "./cmd/forge")
+	cliPath := filepath.Join(app.dir, "bin", "saz")
+	build := exec.CommandContext(app.ctx, "go", "build", "-o", cliPath, "./cmd/saz")
 	build.Dir = root
 	out, err := build.CombinedOutput()
-	require.NoError(t, err, "build forge CLI: %s", out)
+	require.NoError(t, err, "build saz CLI: %s", out)
 
 	cmd := exec.Command(cliPath, "runserver")
 	cmd.Dir = app.dir

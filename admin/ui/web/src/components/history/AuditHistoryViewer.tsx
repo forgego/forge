@@ -262,7 +262,7 @@ export function AuditHistoryViewer({
           </h4>
           <p className="mt-1 text-xs text-muted-foreground max-w-sm mx-auto">
             {entries.length === 0
-              ? `All state transitions for ${modelName || "this record"} #${objectId || ""} will be captured automatically by the Forge Audit System.`
+              ? `All state transitions for ${modelName || "this record"} #${objectId || ""} will be captured automatically by the Gosaz Audit System.`
               : "Try adjusting your search query or action filter."}
           </p>
           {searchQuery && (

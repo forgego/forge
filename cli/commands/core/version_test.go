@@ -9,7 +9,7 @@ import (
 )
 
 // version prints the module version.
-func TestVersionPrintsForgeVersion(t *testing.T) {
+func TestVersionPrintsGosazVersion(t *testing.T) {
 	r, w, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +28,7 @@ func TestVersionPrintsForgeVersion(t *testing.T) {
 	if runErr != nil {
 		t.Fatal(runErr)
 	}
-	want := "Forge " + clicore.Version() + "\n"
+	want := "Gosaz " + clicore.Version() + "\n"
 	if out.String() != want {
 		t.Fatalf("version output = %q, want %q", out.String(), want)
 	}

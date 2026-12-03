@@ -29,12 +29,12 @@ func WithDatabase(database *db.DB) Option {
 // no database configured or before the framework store tables are migrated.
 func sharedStores(opts serverOptions) (*stores.Stores, error) {
 	if opts.database == nil || opts.database.DB == nil {
-		return nil, errors.New("no database configured: pass server.WithDatabase(database) and run `forge migrate up`")
+		return nil, errors.New("no database configured: pass server.WithDatabase(database) and run `saz migrate up`")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := stores.CheckMigrated(ctx, opts.database); err != nil {
-		return nil, fmt.Errorf("framework store tables not migrated (run `forge migrate up`): %w", err)
+		return nil, fmt.Errorf("framework store tables not migrated (run `saz migrate up`): %w", err)
 	}
 	return stores.New(opts.database)
 }

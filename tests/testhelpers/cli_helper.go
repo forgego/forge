@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// RunCLI runs the forge CLI with given arguments and returns stdout, stderr, and exit error
+// RunCLI runs the saz CLI with given arguments and returns stdout, stderr, and exit error
 func RunCLI(ctx context.Context, workdir string, env map[string]string, args []string, timeout time.Duration) (string, string, error) {
 	if timeout == 0 {
 		timeout = 30 * time.Second
@@ -20,7 +20,7 @@ func RunCLI(ctx context.Context, workdir string, env map[string]string, args []s
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	cmdPath, cmdArgs, err := resolveForgeCommand(args)
+	cmdPath, cmdArgs, err := resolveSazCommand(args)
 	if err != nil {
 		return "", "", err
 	}
@@ -39,42 +39,42 @@ func RunCLI(ctx context.Context, workdir string, env map[string]string, args []s
 }
 
 var (
-	forgeCmdOnce sync.Once
-	forgeCmdPath string
-	forgeCmdErr  error
+	sazCmdOnce sync.Once
+	sazCmdPath string
+	sazCmdErr  error
 )
 
-func resolveForgeCommand(args []string) (string, []string, error) {
-	if path, err := exec.LookPath("forge"); err == nil {
+func resolveSazCommand(args []string) (string, []string, error) {
+	if path, err := exec.LookPath("saz"); err == nil {
 		return path, args, nil
 	}
 
-	forgeCmdOnce.Do(func() {
-		forgeDir := repoRoot()
-		binName := "forge"
+	sazCmdOnce.Do(func() {
+		repoDir := repoRoot()
+		binName := "saz"
 		if runtime.GOOS == "windows" {
 			binName += ".exe"
 		}
-		tmpDir, err := os.MkdirTemp("", "forge-cli-")
+		tmpDir, err := os.MkdirTemp("", "saz-cli-")
 		if err != nil {
-			forgeCmdErr = err
+			sazCmdErr = err
 			return
 		}
-		forgeCmdPath = filepath.Join(tmpDir, binName)
+		sazCmdPath = filepath.Join(tmpDir, binName)
 
-		buildCmd := exec.Command("go", "build", "-o", forgeCmdPath, "./cmd/forge")
-		buildCmd.Dir = forgeDir
+		buildCmd := exec.Command("go", "build", "-o", sazCmdPath, "./cmd/saz")
+		buildCmd.Dir = repoDir
 		buildCmd.Env = os.Environ()
 		output, err := buildCmd.CombinedOutput()
 		if err != nil {
-			forgeCmdErr = fmt.Errorf("failed to build forge CLI: %w: %s", err, string(output))
+			sazCmdErr = fmt.Errorf("failed to build saz CLI: %w: %s", err, string(output))
 		}
 	})
-	if forgeCmdErr != nil {
-		return "", nil, forgeCmdErr
+	if sazCmdErr != nil {
+		return "", nil, sazCmdErr
 	}
 
-	return forgeCmdPath, args, nil
+	return sazCmdPath, args, nil
 }
 
 func repoRoot() string {

@@ -12,7 +12,7 @@ const modulePath = "github.com/forgego/forge"
 // local `go build` from a checkout. Update it when tagging a release.
 const fallbackVersion = "v0.2.0"
 
-// Version reports the version of the Forge module this binary was built from.
+// Version reports the version of the Gosaz module this binary was built from.
 // `go install github.com/forgego/forge/cmd/forge@vX.Y.Z` records vX.Y.Z (or a
 // pseudo-version for a commit) in the binary's build information.
 func Version() string {

@@ -255,6 +255,7 @@ jobs:
       - name: Build forge CLI
         run: |
           mkdir -p "$GITHUB_WORKSPACE/bin"
+          go build -o "$GITHUB_WORKSPACE/bin/saz" ./cmd/saz
           go build -o "$GITHUB_WORKSPACE/bin/forge" ./cmd/forge
           echo "$GITHUB_WORKSPACE/bin" >> "$GITHUB_PATH"
 
