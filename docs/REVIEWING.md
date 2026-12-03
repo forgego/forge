@@ -1,4 +1,4 @@
-# Reviewing Forge as a system
+# Reviewing Gosaz as a system
 
 Review changed behavior in the surrounding system, not only changed lines.
 Read the PR requirements, non-goals, [design](DESIGN.md), relevant subsystem

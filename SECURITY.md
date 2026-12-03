@@ -14,7 +14,7 @@ Once a stable 1.x is released, the latest minor of the current major is supporte
 
 ## Reporting a Vulnerability
 
-The Forge team takes security bugs seriously. We appreciate your efforts to responsibly disclose your findings.
+The Gosaz team takes security bugs seriously. We appreciate your efforts to responsibly disclose your findings.
 
 ### Where to Report
 

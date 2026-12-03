@@ -1,6 +1,6 @@
-# Forge Admin UI
+# Gosaz Admin UI
 
-React + TypeScript + Vite admin interface for Forge models. The build
+React + TypeScript + Vite admin interface for Gosaz models. The build
 writes to `admin/ui/dist`, which the Go package `admin/ui` embeds when
 the binary is built with `-tags embed`. Without that tag, Go serves a
 placeholder page from `admin/ui/stub`.

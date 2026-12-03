@@ -1,6 +1,6 @@
-# Releasing Forge
+# Releasing Gosaz
 
-How a Forge release is cut, what evidence it needs, and how a bad release is
+How a Gosaz release is cut, what evidence it needs, and how a bad release is
 withdrawn. The user-facing promises a release must keep (support tiers,
 compatibility, breaking-change policy) are in the
 [support contract](../docs-site/docs/status.md); this file is the maintainer
@@ -53,13 +53,13 @@ Do these in a release pull request, so the tag lands on a reviewed commit.
 
    ```bash
    git fetch origin
-   git tag -a vX.Y.Z -m "Forge vX.Y.Z" <merge-commit>
+   git tag -a vX.Y.Z -m "Gosaz vX.Y.Z" <merge-commit>
    git push origin vX.Y.Z
    ```
 
 8. **Verify the published module.** The tag push starts
    `.github/workflows/install-smoke.yml`, which installs the CLI from the
-   public proxy, checks `forge version`, creates a project, builds and vets it,
+   public proxy, checks `saz version`, creates a project, builds and vets it,
    runs it against PostgreSQL and probes `/health`. The release is not done
    until that run is green. You can also fetch it by hand:
 
@@ -73,12 +73,12 @@ Do these in a release pull request, so the tag lands on a reviewed commit.
 ## Release evidence
 
 The `release-gate` job in `.github/workflows/test.yml` is the release
-evidence. It starts a `postgres:15` service, sets `FORGE_REQUIRE_DB=1` so a
+evidence. It starts a `postgres:15` service, sets `GOSAZ_REQUIRE_DB=1` so a
 missing database fails tests instead of skipping them, and runs every package
 of the root module and of the `tests` module serially:
 
 ```bash
-go test -count=1 -p 1 -json ./... | testreport --out forge-report.txt \
+go test -count=1 -p 1 -json ./... | testreport --out gosaz-report.txt \
   --require-no-skip '^github.com/.*/(identity|internal/testutils)'
 (cd tests && go test -count=1 -p 1 -json ./... | testreport --out tests-report.txt \
   --require-no-skip '^github.com/gosaz-dev/gosaz/tests/(integration|pkg_migrations|e2e)')
@@ -99,7 +99,7 @@ Record in the release pull request:
 | Evidence | Where it comes from |
 | --- | --- |
 | Commit SHA and workflow run URLs | The Tests run for the release commit |
-| Totals and every skip from `forge-report.txt` and `tests-report.txt` | `release-test-reports` artifact |
+| Totals and every skip from `gosaz-report.txt` and `tests-report.txt` | `release-test-reports` artifact |
 | Unit tests on Go 1.26.11 and 1.27.4, lint, build, frontend, CLI E2E, govulncheck | Tests workflow jobs |
 | Ecommerce example build and tests | Ecommerce Sample workflow (example evidence, not framework evidence) |
 | CodeQL | CodeQL workflow |
@@ -114,9 +114,9 @@ and point the tests at a scratch database:
 
 ```bash
 go build -o /tmp/testreport ./internal/tools/testreport
-FORGE_REQUIRE_DB=1 \
-FORGE_TEST_DATABASE_URL='postgres://USER:PASS@127.0.0.1:5432/SCRATCH_DB?sslmode=disable' \
-go test -count=1 -p 1 -json ./... | /tmp/testreport --out forge-report.txt \
+GOSAZ_REQUIRE_DB=1 \
+GOSAZ_TEST_DATABASE_URL='postgres://USER:PASS@127.0.0.1:5432/SCRATCH_DB?sslmode=disable' \
+go test -count=1 -p 1 -json ./... | /tmp/testreport --out gosaz-report.txt \
   --require-no-skip '^github.com/.*/(identity|internal/testutils)'
 ```
 
@@ -143,14 +143,14 @@ release candidate commit.
 **1. Consumer on the previous release.**
 
 ```bash
-go install github.com/gosaz-dev/gosaz/cmd/forge@vPREVIOUS
-forge new rehearsal --template simple --database postgres --docker=false
+go install github.com/gosaz-dev/gosaz/cmd/saz@vPREVIOUS
+saz new rehearsal --template simple --database postgres --docker=false
 cd rehearsal
-forge add app blog --example
-forge generate --models ./app/blog --output ./app/blog
+saz add app blog --example
+saz generate --models ./app/blog --output ./app/blog
 go mod tidy && go build ./...
-forge makemigrations initial --auto --models ./app/blog
-forge migrate up                 # against a fresh database
+saz makemigrations initial --auto --models ./app/blog
+saz migrate up                 # against a fresh database
 ```
 
 Insert a few rows into each model table and note the counts.
@@ -158,28 +158,28 @@ Insert a few rows into each model table and note the counts.
 **2. Snapshot.**
 
 ```bash
-pg_dump -Fc -f before.dump "$FORGE_DATABASE_NAME"
-forge migrate status
+pg_dump -Fc -f before.dump "$GOSAZ_DATABASE_NAME"
+saz migrate status
 cp -r app/blog /tmp/generated-before
 ```
 
 **3. Upgrade to the candidate.**
 
 ```bash
-go install github.com/gosaz-dev/gosaz/cmd/forge@<candidate commit or tag>
+go install github.com/gosaz-dev/gosaz/cmd/saz@<candidate commit or tag>
 go get github.com/gosaz-dev/gosaz@<candidate commit or tag> && go mod tidy
-forge generate --models ./app/blog --output ./app/blog
+saz generate --models ./app/blog --output ./app/blog
 diff -r /tmp/generated-before app/blog     # every difference must be in the changelog
 go build ./... && go vet ./...
-forge migrate recover --verify              # applied files still match their checksums
-forge makemigrations upgrade --auto --models ./app/blog
-forge migrate up
-forge migrate status
+saz migrate recover --verify              # applied files still match their checksums
+saz makemigrations upgrade --auto --models ./app/blog
+saz migrate up
+saz migrate status
 ```
 
 For a candidate that is not pushed yet, use
 `go mod edit -replace github.com/gosaz-dev/gosaz=/path/to/checkout` instead of
-`go get`, and a `forge` binary built from that checkout.
+`go get`, and a `saz` binary built from that checkout.
 
 **4. Verify.** Start the application with the production settings from the
 [deployment guide](../docs-site/docs/deployment.md), run its smoke-check
@@ -198,7 +198,7 @@ the v0.2.0 upgrade guide covers:
   (`pattern static: no matching files found`) until the `//go:embed` line,
   the `staticFiles` variable and the `embed` import are deleted from
   `cmd/server/main.go`.
-- The `forge add app --example` model did not embed `ExampleGenerated`, so
+- The `saz add app --example` model did not embed `ExampleGenerated`, so
   the admin listed empty objects. Fixed in v0.2.0; existing apps edit the
   struct by hand.
 - Regenerating the example model changed only whitespace in `gen.go`; the
@@ -207,7 +207,7 @@ the v0.2.0 upgrade guide covers:
   create, update and delete worked, and a restored pre-upgrade dump ran
   under the candidate.
 - Switching to `server.stores: database` failed at startup until
-  `forge migrate up` created the framework tables, then served and stored
+  `saz migrate up` created the framework tables, then served and stored
   admin tokens in the database.
 - Development builds report a pseudo-version derived from the retracted
   v1.0.1 tag (`v1.0.2-0.<date>-<commit>`); tagged installs report the tag.
@@ -222,16 +222,16 @@ Copy this into the changelog entry of any release with breaking changes.
 **Who is affected:** <which projects, APIs, commands or configurations>.
 
 1. Update the CLI and the library:
-   `go install github.com/gosaz-dev/gosaz/cmd/forge@vX.Y.Z` and
+   `go install github.com/gosaz-dev/gosaz/cmd/saz@vX.Y.Z` and
    `go get github.com/gosaz-dev/gosaz@vX.Y.Z && go mod tidy`.
-2. Regenerate: `forge generate` (plus `--api` if you use it). Expected changes
+2. Regenerate: `saz generate` (plus `--api` if you use it). Expected changes
    in generated code: <list or "none">.
 3. Code changes: <each renamed or removed API, with before and after>.
 4. Configuration changes: <keys or environment variables added, renamed or
    removed; new required values>.
-5. Migrations: <new migrations Forge needs, bookkeeping changes, or "none">.
-   Back up first, then `forge migrate up`.
-6. Verify: `forge migrate status`, then your smoke check.
+5. Migrations: <new migrations Gosaz needs, bookkeeping changes, or "none">.
+   Back up first, then `saz migrate up`.
+6. Verify: `saz migrate status`, then your smoke check.
 
 **Rolling back:** <how to return to vA.B.C, including whether the migration
 in step 5 has a down migration>.
@@ -247,7 +247,7 @@ When a published version is broken or unsafe:
 
    ```go
    retract (
-       vX.Y.Z // Projects created by forge new do not compile.
+       vX.Y.Z // Projects created by saz new do not compile.
    )
    ```
 

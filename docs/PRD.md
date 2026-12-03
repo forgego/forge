@@ -1,4 +1,4 @@
-﻿# forge PRD (comprehensive, implementation-backed)
+﻿# Gosaz PRD (comprehensive, implementation-backed)
 
 ## Table of contents
 
@@ -17,7 +17,7 @@
 
 ## 1. Product summary
 
-forge is a Django-inspired Go framework intended to reduce boilerplate in CRUD web apps while increasing safety.
+Gosaz is a Django-inspired Go framework intended to reduce boilerplate in CRUD web apps while increasing safety.
 
 The value proposition, consistent with archived docs, is:
 
@@ -85,9 +85,9 @@ This section is intentionally concrete. Every journey should be supported by cod
 
 ### 5.1 Bootstrap a project
 
-1. Developer runs `forge new myapp`.
+1. Developer runs `saz new myapp`.
 2. CLI scaffolds directory structure and config.
-3. Developer runs `forge runserver`.
+3. Developer runs `saz runserver`.
 
 Success:
 
@@ -102,7 +102,7 @@ Evidence:
 ### 5.2 Define a model and generate code
 
 1. Developer writes `app/blog/models.go` defining schema types.
-2. Developer runs `forge generate`.
+2. Developer runs `saz generate`.
 3. Generated files compile and expose typed managers and fields.
 
 Success:
@@ -116,9 +116,9 @@ Evidence:
 
 ### 5.3 Create migrations and apply them
 
-1. Developer runs `forge makemigrations initial --auto`.
+1. Developer runs `saz makemigrations initial --auto`.
 2. Up/down SQL is generated, including bookkeeping.
-3. Developer runs `forge migrate up`.
+3. Developer runs `saz migrate up`.
 
 Success:
 
@@ -415,8 +415,8 @@ Requirements on the process:
 
 ### 9.4 Operational workflows
 
-- `forge migrate status` to inspect status.
-- `forge migrate force` or recovery commands for dirty state.
+- `saz migrate status` to inspect status.
+- `saz migrate force` or recovery commands for dirty state.
 
 ## 10. Risks and mitigations
 
@@ -475,8 +475,8 @@ Acceptance criteria are primarily test-based.
 
 ### 11.3 CLI acceptance
 
-- CLI e2e tests can execute `forge makemigrations` and see output.
-- CLI helper can build `forge` binary when missing.
+- CLI e2e tests can execute `saz makemigrations` and see output.
+- CLI helper can build `saz` binary when missing.
 
 ### 11.4 Security acceptance
 
@@ -499,40 +499,40 @@ This appendix is a practical snapshot of the command surface. It intentionally m
 
 ### A.1 Project scaffolding
 
-- `forge version`
-- `forge new <project>`
-- `forge add app <name>`
-- `forge add model <name>`
-- `forge add api <name>`
-- `forge add handler <name>`
-- `forge add service <name>`
-- `forge auth` (scaffold identity integration)
+- `saz version`
+- `saz new <project>`
+- `saz add app <name>`
+- `saz add model <name>`
+- `saz add api <name>`
+- `saz add handler <name>`
+- `saz add service <name>`
+- `saz auth` (scaffold identity integration)
 
 ### A.2 Generation
 
-- `forge generate`
+- `saz generate`
 
 ### A.3 Migrations
 
-- `forge makemigrations <name> [--auto] [--models <dir>] [--path <dir>]`
-- `forge migrate up [--dry-run]` (applies every pending migration)
-- `forge migrate rollback` (rolls back the last applied migration; there is no `migrate down`)
-- `forge migrate status`
-- `forge migrate show`, `forge migrate lint`
-- `forge migrate recover [--verify | --version <n> --mark-applied | --version <n> --delete-failed]`,
-  `forge migrate baseline`
-- `forge migrate squash` (registered, returns NotImplemented)
+- `saz makemigrations <name> [--auto] [--models <dir>] [--path <dir>]`
+- `saz migrate up [--dry-run]` (applies every pending migration)
+- `saz migrate rollback` (rolls back the last applied migration; there is no `migrate down`)
+- `saz migrate status`
+- `saz migrate show`, `saz migrate lint`
+- `saz migrate recover [--verify | --version <n> --mark-applied | --version <n> --delete-failed]`,
+  `saz migrate baseline`
+- `saz migrate squash` (registered, returns NotImplemented)
 
 ### A.4 Development
 
-- `forge runserver`
-- `forge shell`
-- `forge test`
-- `forge check`
+- `saz runserver`
+- `saz shell`
+- `saz test`
+- `saz check`
 
 ### A.5 Admin utilities
 
-- `forge createsuperuser`
+- `saz createsuperuser`
 
 ## Appendix B: Test matrix
 
@@ -553,5 +553,5 @@ This appendix ties acceptance gates to packages.
 - **QuerySet**: chainable query builder API (`orm/queryset.go`).
 - **Filter AST**: serialized boolean expression tree for filters (`filter/ast.go`).
 - **Migration state**: in-memory schema reconstructed from migration SQL (`db/migrate/state`).
-- **Bookkeeping table**: `forge_migrations` used to track versions.
+- **Bookkeeping table**: `gosaz_migrations` used to track versions.
 

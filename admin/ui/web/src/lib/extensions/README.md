@@ -2,12 +2,12 @@
 
 Admin UI extensions allow mounting custom widgets, full pages, field editors, and action parameter forms at runtime without rebuilding the core admin interface.
 
-## Registration API (`window.ForgeAdmin`)
+## Registration API (`window.GosazAdmin`)
 
-Extensions are loaded dynamically via ES module import and passed the frozen `window.ForgeAdmin` API object as the argument to their `default(api)` export:
+Extensions are loaded dynamically via ES module import and passed the frozen `window.GosazAdmin` API object as the argument to their `default(api)` export:
 
 ```ts
-export default function init(api: typeof window.ForgeAdmin) {
+export default function init(api: typeof window.GosazAdmin) {
   // 1. Register a custom dashboard widget
   api.registerWidget("my-stats", MyStatsWidget);
 
@@ -54,12 +54,12 @@ export default defineConfig({
     rollupOptions: {
       external: ["react", "react-dom"],
       output: {
-        // Map external react imports directly to window.ForgeAdmin.react
+        // Map external react imports directly to window.GosazAdmin.react
         globals: {
-          react: "ForgeAdmin.react",
+          react: "GosazAdmin.react",
         },
         paths: {
-          react: "window.ForgeAdmin.react",
+          react: "window.GosazAdmin.react",
         },
       },
     },
@@ -69,5 +69,5 @@ export default defineConfig({
 
 ## Isolation & Error Handling
 
-- Every component registered through `ForgeAdmin` is automatically wrapped in an `ExtensionBoundary`.
+- Every component registered through `GosazAdmin` is automatically wrapped in an `ExtensionBoundary`.
 - Failures in dynamic import, version checks, or module initialization are caught, logged, and surfaced in a non-blocking `ExtensionErrorBanner` while allowing the rest of the admin interface to load safely.
