@@ -283,11 +283,11 @@ func TestSite_SetDBUnmigratedDatabaseReturns503(t *testing.T) {
 	// Every request gets 503
 	status, body := adminCall(t, server.URL, http.MethodGet, "/api/config", "", nil)
 	assert.Equal(t, http.StatusServiceUnavailable, status)
-	assert.Equal(t, "admin stores unavailable: run forge migrate up", body["error"])
+	assert.Equal(t, "admin stores unavailable: run saz migrate up", body["error"])
 
 	status, body = adminCall(t, server.URL, http.MethodPost, "/api/login", "", map[string]string{"username": "admin", "password": "x"})
 	assert.Equal(t, http.StatusServiceUnavailable, status)
-	assert.Equal(t, "admin stores unavailable: run forge migrate up", body["error"])
+	assert.Equal(t, "admin stores unavailable: run saz migrate up", body["error"])
 
 	// Clear storesErr when a later UseDatabaseStores succeeds
 	storestest.Migrate(t, database)
@@ -299,7 +299,7 @@ func TestSite_SetDBUnmigratedDatabaseReturns503(t *testing.T) {
 	defer recoveredServer.Close()
 	status, body = adminCall(t, recoveredServer.URL, http.MethodGet, "/api/config", "", nil)
 	assert.Equal(t, http.StatusUnauthorized, status)
-	assert.NotEqual(t, "admin stores unavailable: run forge migrate up", body["error"])
+	assert.NotEqual(t, "admin stores unavailable: run saz migrate up", body["error"])
 }
 
 func TestSite_HandlerLogsStoresErrorOnce(t *testing.T) {

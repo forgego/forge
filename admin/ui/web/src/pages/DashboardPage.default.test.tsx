@@ -18,7 +18,7 @@ vi.mock("../api/hooks/adminHooks", () => ({
           children: [{
             type: "card",
             props: { title: "Welcome", colSpan: 12 },
-            children: [{ type: "text", props: { text: "Welcome to Forge Admin" } }],
+            children: [{ type: "text", props: { text: "Welcome to Gosaz Admin" } }],
           }],
         },
       },

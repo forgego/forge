@@ -26,7 +26,7 @@ describe("LoginPage", () => {
 
     render(<LoginPage />);
 
-    expect(screen.getByText("Forge Admin")).toBeInTheDocument();
+    expect(screen.getByText("Gosaz Admin")).toBeInTheDocument();
     expect(
       screen.queryByText(/forgot password/i)
     ).not.toBeInTheDocument();

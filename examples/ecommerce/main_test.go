@@ -2250,7 +2250,7 @@ func TestBuildEcommerceRouter_FullFrameworkWithSeedData(t *testing.T) {
 	if uiRec.Code != http.StatusOK {
 		t.Fatalf("expected admin UI 200, got %d: %s", uiRec.Code, uiRec.Body.String())
 	}
-	if !strings.Contains(uiRec.Body.String(), "<div id=\"root\"></div>") && !strings.Contains(uiRec.Body.String(), "Forge Admin") {
+	if !strings.Contains(uiRec.Body.String(), "<div id=\"root\"></div>") && !strings.Contains(uiRec.Body.String(), "Gosaz Admin") {
 		t.Fatalf("expected admin UI html body, got %s", uiRec.Body.String())
 	}
 }

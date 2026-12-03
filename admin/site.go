@@ -128,7 +128,7 @@ func (s *Site) SetDB(database *db.DB) *Site {
 // saved views and change history in the database set with SetDB, instead of
 // in process memory, so they survive a restart and are shared by every
 // instance using that database. The framework store tables must exist
-// (forge migrate up, or stores.Migrate); otherwise it returns an error
+// (saz migrate up, or stores.Migrate); otherwise it returns an error
 // wrapping stores.ErrNotMigrated.
 //
 // Registered models whose config leaves HistoryManager unset, or uses
@@ -286,7 +286,7 @@ func (s *Site) Handler() http.Handler {
 	apiRouter := rest.NewRouter(s.registry)
 	siteTitle := strings.TrimSpace(s.Title)
 	if siteTitle == "" || siteTitle == "Admin" {
-		siteTitle = "Forge Admin"
+		siteTitle = "Gosaz Admin"
 	}
 	apiRouter.SetSiteInfo(siteTitle, "")
 	users := s.userStore

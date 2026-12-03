@@ -47,7 +47,7 @@ func DefaultDashboard() DashboardConfig {
 			components.Card("Welcome").
 				WithColSpan(12).
 				WithChildren(
-					components.Text("Welcome to Forge Admin"),
+					components.Text("Welcome to Gosaz Admin"),
 				),
 		),
 	}

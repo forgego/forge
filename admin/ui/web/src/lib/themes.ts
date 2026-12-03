@@ -1,7 +1,7 @@
 export type Theme = "light" | "dark" | "system"
 
 export const info = {
-  name: "Forge Admin",
+  name: "Gosaz Admin",
   version: "1.0.0",
 }
 

@@ -42,7 +42,7 @@ func (r *Router) handleConfig(w http.ResponseWriter, req *http.Request) {
 
 	title := strings.TrimSpace(r.siteTitle)
 	if title == "" {
-		title = "Forge Admin"
+		title = "Gosaz Admin"
 	}
 	version := strings.TrimSpace(r.siteVersion)
 	if version == "" {
