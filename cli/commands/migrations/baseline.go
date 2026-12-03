@@ -5,13 +5,20 @@ import (
 
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/db"
+	"github.com/forgego/forge/db/migrate/runner"
 	"github.com/spf13/cobra"
 )
 
 // BaselineCommand verifies the checksums in the application migration ledger.
-type BaselineCommand struct{}
+type BaselineCommand struct {
+	sourceOpts SourceOptions
+}
 
 func NewBaselineCommand() *BaselineCommand { return &BaselineCommand{} }
+
+func NewBaselineCommandWithSource(opts SourceOptions) *BaselineCommand {
+	return &BaselineCommand{sourceOpts: opts}
+}
 
 func (c *BaselineCommand) Definition() *cobra.Command {
 	cmd := &cobra.Command{
@@ -24,26 +31,37 @@ func (c *BaselineCommand) Definition() *cobra.Command {
 			return c.Execute(ctx, args)
 		},
 	}
-	cmd.Flags().String("path", "./migrations", "Path to migrations directory")
+	addLedgerFlags(cmd, c.sourceOpts.Embedded)
 	cmd.Flags().Bool("adopt", false, "Unsupported with the native migration ledger")
 	return cmd
 }
 
 func (c *BaselineCommand) Execute(ctx *core.Context, args []string) error {
-	adopt, _ := ctx.Cmd.Flags().GetBool("adopt")
+	cmd := ctx.Cmd
+	adopt, _ := cmd.Flags().GetBool("adopt")
 	if adopt {
 		return fmt.Errorf("--adopt is unavailable with forge_migrations. Up checksums are recorded when migrations are applied")
 	}
-	database, err := db.NewDBFromConfig(ctx.Config)
+	if err := validateLedgerFlags(ctx, cmd, c.sourceOpts.Embedded); err != nil {
+		return err
+	}
+	if delegated, err := maybeDelegateToApp(ctx, cmd, c.sourceOpts, args); err != nil || delegated {
+		return err
+	}
+	src, err := resolveSource(cmd, c.sourceOpts)
+	if err != nil {
+		return err
+	}
+	database, err := openLedgerDB(ctx, cmd, false)
 	if err != nil {
 		return fmt.Errorf("failed to connect to database: %w", err)
 	}
 	defer database.Close()
-	return verifyLedger(ctx, database, migrationPath(ctx.Cmd))
+	return verifyLedger(ctx, database, cmd, src)
 }
 
-func verifyLedger(ctx *core.Context, database *db.DB, dir string) error {
-	app, err := newAppRunner(database, dir)
+func verifyLedger(ctx *core.Context, database *db.DB, cmd *cobra.Command, src runner.Source) error {
+	app, err := newAppRunner(database, cmd, src)
 	if err != nil {
 		return err
 	}

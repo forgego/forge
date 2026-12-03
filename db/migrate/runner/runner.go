@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	"github.com/forgego/forge/db/migrate/sqlfile"
@@ -103,12 +104,18 @@ func (r *Runner) planStatusForTarget(status StatusResult, catalog []Migration, t
 		return plan, fmt.Errorf("%w: pending versions %v are below applied version %d",
 			ErrOutOfOrder, plan.OutOfOrder, status.MaxAppliedVersion)
 	}
-	if r.cfg.DestructiveChecker == nil {
-		return plan, nil
-	}
 	for _, m := range status.Pending {
 		if m.Version > target {
 			break
+		}
+		if m.Destructive {
+			if plan.Destructive == nil {
+				plan.Destructive = make(map[uint64][]string)
+			}
+			plan.Destructive[m.Version] = append(plan.Destructive[m.Version], "go data migration marked destructive")
+		}
+		if r.cfg.DestructiveChecker == nil {
+			continue
 		}
 		operations, err := r.cfg.DestructiveChecker(m.UpSQL)
 		if err != nil {
@@ -118,11 +125,11 @@ func (r *Runner) planStatusForTarget(status StatusResult, catalog []Migration, t
 			if plan.Destructive == nil {
 				plan.Destructive = make(map[uint64][]string)
 			}
-			plan.Destructive[m.Version] = slices.Clone(operations)
+			plan.Destructive[m.Version] = append(plan.Destructive[m.Version], operations...)
 		}
 	}
 	if len(plan.Destructive) > 0 && !r.cfg.AllowDestructive {
-		return plan, fmt.Errorf("%w: pending migrations contain destructive SQL %v", ErrDestructiveBlocked, plan.Destructive)
+		return plan, fmt.Errorf("%w: pending migrations contain destructive operations %v", ErrDestructiveBlocked, plan.Destructive)
 	}
 	return plan, nil
 }
@@ -197,8 +204,8 @@ func (r *Runner) ApplyTo(ctx context.Context, target uint64) error {
 	if err != nil {
 		return err
 	}
-	return r.withWriter(ctx, func(conn *sql.Conn, l ledger) error {
-		status, steps, err := r.prepareApply(ctx, conn, l, catalog, target)
+	return r.withWriter(ctx, func(s *writerSession) error {
+		status, steps, err := r.prepareApply(ctx, s.conn, s.ledger, catalog, target)
 		if err != nil {
 			return err
 		}
@@ -209,7 +216,7 @@ func (r *Runner) ApplyTo(ctx context.Context, target uint64) error {
 		}
 		for _, step := range steps {
 			if r.cfg.Driver == DriverSQLite {
-				if err := r.applySQLite(ctx, conn, l, catalog, required, step); err != nil {
+				if err := r.applySQLite(ctx, s.conn, s.ledger, catalog, required, step); err != nil {
 					return err
 				}
 				required[step.migration.Version] = true
@@ -219,7 +226,7 @@ func (r *Runner) ApplyTo(ctx context.Context, target uint64) error {
 			if err != nil {
 				return err
 			}
-			if err := r.execute(ctx, conn, l, step, seq); err != nil {
+			if err := r.execute(ctx, s, step, seq); err != nil {
 				return err
 			}
 		}
@@ -289,7 +296,7 @@ func (r *Runner) applySQLite(ctx context.Context, conn *sql.Conn, l ledger, cata
 		if err != nil {
 			return err
 		}
-		return step.runInTransaction(ctx, q, l, seq)
+		return step.runInTransaction(ctx, r, q, l, seq)
 	})
 }
 
@@ -344,8 +351,8 @@ func (r *Runner) rollback(ctx context.Context, selectRecords func([]AppliedRecor
 	if err != nil {
 		return err
 	}
-	return r.withWriter(ctx, func(conn *sql.Conn, l ledger) error {
-		status, err := readStatus(ctx, conn, l, catalog)
+	return r.withWriter(ctx, func(s *writerSession) error {
+		status, err := readStatus(ctx, s.conn, s.ledger, catalog)
 		if err != nil {
 			return err
 		}
@@ -368,13 +375,13 @@ func (r *Runner) rollback(ctx context.Context, selectRecords func([]AppliedRecor
 		expected := status.Applied
 		for _, step := range steps {
 			if r.cfg.Driver == DriverSQLite {
-				if err := r.rollbackSQLite(ctx, conn, l, expected, step); err != nil {
+				if err := r.rollbackSQLite(ctx, s.conn, s.ledger, expected, step); err != nil {
 					return err
 				}
 				expected = slices.DeleteFunc(expected, func(record AppliedRecord) bool {
 					return record.Version == step.migration.Version
 				})
-			} else if err := r.execute(ctx, conn, l, step, 0); err != nil {
+			} else if err := r.execute(ctx, s, step, 0); err != nil {
 				return err
 			}
 		}
@@ -391,7 +398,7 @@ func (r *Runner) rollbackSQLite(ctx context.Context, conn *sql.Conn, l ledger, e
 		if !slices.Equal(expected, records) {
 			return errors.New("migration ledger changed concurrently. Retry rollback")
 		}
-		return step.runInTransaction(ctx, q, l, 0)
+		return step.runInTransaction(ctx, r, q, l, 0)
 	})
 }
 
@@ -403,16 +410,16 @@ func (r *Runner) Resolve(ctx context.Context, version uint64, action ResolveActi
 	if version == 0 || version > math.MaxInt64 {
 		return fmt.Errorf("invalid migration recovery version %d", version)
 	}
-	return r.withWriter(ctx, func(conn *sql.Conn, l ledger) error {
-		return r.transaction(ctx, conn, func(q DBTX) error {
-			exists, err := l.inspect(ctx, q)
+	return r.withWriter(ctx, func(s *writerSession) error {
+		return r.transaction(ctx, s.conn, func(q DBTX) error {
+			exists, err := s.ledger.inspect(ctx, q)
 			if err != nil {
 				return err
 			}
 			if !exists {
 				return fmt.Errorf("%w: no ledger for recovery", ErrNotMigrated)
 			}
-			if err := l.resolve(ctx, q, version, action); err != nil {
+			if err := s.ledger.resolve(ctx, q, version, action); err != nil {
 				return fmt.Errorf("resolve migration %d: %w", version, err)
 			}
 			return nil
@@ -420,11 +427,82 @@ func (r *Runner) Resolve(ctx context.Context, version uint64, action ResolveActi
 	})
 }
 
+type restrictedDBTX struct{ q DBTX }
+
+func (r restrictedDBTX) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	return r.q.ExecContext(ctx, query, args...)
+}
+
+func (r restrictedDBTX) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	return r.q.QueryContext(ctx, query, args...)
+}
+
+func (r restrictedDBTX) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	return r.q.QueryRowContext(ctx, query, args...)
+}
+
+type postgresBatchHandle struct {
+	runner *Runner
+	conn   *sql.Conn
+}
+
+func (h postgresBatchHandle) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	return h.conn.ExecContext(ctx, query, args...)
+}
+
+func (h postgresBatchHandle) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	return h.conn.QueryContext(ctx, query, args...)
+}
+
+func (h postgresBatchHandle) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	return h.conn.QueryRowContext(ctx, query, args...)
+}
+
+func (h postgresBatchHandle) InTx(ctx context.Context, fn func(DBTX) error) error {
+	return h.runner.transaction(ctx, h.conn, func(q DBTX) error {
+		return fn(restrictedDBTX{q: q})
+	})
+}
+
+type sqliteSavepointBatchHandle struct {
+	q   DBTX
+	seq atomic.Int64
+}
+
+func (h *sqliteSavepointBatchHandle) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	return h.q.ExecContext(ctx, query, args...)
+}
+
+func (h *sqliteSavepointBatchHandle) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	return h.q.QueryContext(ctx, query, args...)
+}
+
+func (h *sqliteSavepointBatchHandle) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	return h.q.QueryRowContext(ctx, query, args...)
+}
+
+func (h *sqliteSavepointBatchHandle) InTx(ctx context.Context, fn func(DBTX) error) error {
+	sp := fmt.Sprintf("forge_batch_%d", h.seq.Add(1))
+	if _, err := h.q.ExecContext(ctx, "SAVEPOINT "+sp); err != nil {
+		return err
+	}
+	if err := fn(restrictedDBTX{q: h.q}); err != nil {
+		cleanup, cancel := cleanupContext(ctx)
+		defer cancel()
+		_, _ = h.q.ExecContext(cleanup, "ROLLBACK TO SAVEPOINT "+sp)
+		_, _ = h.q.ExecContext(cleanup, "RELEASE SAVEPOINT "+sp)
+		return err
+	}
+	_, err := h.q.ExecContext(ctx, "RELEASE SAVEPOINT "+sp)
+	return err
+}
+
 type migrationStep struct {
-	migration Migration
-	direction string
-	sql       []string
-	callback  func(context.Context, DBTX) error
+	migration     Migration
+	direction     string
+	sql           []string
+	callback      func(context.Context, DBTX) error
+	batchCallback func(context.Context, BatchHandle) error
 }
 
 func (r *Runner) prepareStep(m Migration, direction string) (migrationStep, error) {
@@ -436,16 +514,23 @@ func (r *Runner) prepareStep(m Migration, direction string) (migrationStep, erro
 }
 
 func (r *Runner) buildStep(m Migration, direction string) (migrationStep, error) {
-	step := migrationStep{migration: m, direction: direction, callback: m.UpFunc}
+	step := migrationStep{
+		migration:     m,
+		direction:     direction,
+		callback:      m.UpFunc,
+		batchCallback: m.UpBatchFunc,
+	}
 	sqlText := m.UpSQL
 	if direction == directionDown {
 		step.callback = m.DownFunc
+		step.batchCallback = m.DownBatchFunc
 		sqlText = m.DownSQL
 	}
-	if m.TxMode == sqlfile.TxModeNone && r.cfg.Driver == DriverSQLite {
+	isGoBatch := step.batchCallback != nil
+	if m.TxMode == sqlfile.TxModeNone && r.cfg.Driver == DriverSQLite && !isGoBatch {
 		return step, errors.New("SQLite does not support -- forge:txmode none")
 	}
-	if step.callback != nil {
+	if step.callback != nil || step.batchCallback != nil {
 		return step, nil
 	}
 	statements, err := sqlfile.SplitStatements(sqlText)
@@ -471,18 +556,29 @@ func (r *Runner) buildStep(m Migration, direction string) (migrationStep, error)
 }
 
 func (s migrationStep) total() int {
-	if s.callback != nil {
+	if s.callback != nil || s.batchCallback != nil {
 		return 1
 	}
 	return len(s.sql)
 }
 
-func (s migrationStep) run(ctx context.Context, q DBTX, progress func(int) error) error {
+func (s migrationStep) run(ctx context.Context, r *Runner, q DBTX, progress func(int) error) error {
 	for i := 0; i < s.total(); i++ {
 		var err error
-		if s.callback != nil {
-			err = s.callback(ctx, q)
-		} else {
+		switch {
+		case s.callback != nil:
+			err = s.callback(ctx, restrictedDBTX{q: q})
+		case s.batchCallback != nil:
+			if r.cfg.Driver == DriverSQLite {
+				err = s.batchCallback(ctx, &sqliteSavepointBatchHandle{q: q})
+			} else {
+				conn, ok := q.(*sql.Conn)
+				if !ok {
+					return errors.New("batch migration requires a pinned PostgreSQL connection")
+				}
+				err = s.batchCallback(ctx, postgresBatchHandle{runner: r, conn: conn})
+			}
+		default:
 			_, err = q.ExecContext(ctx, s.sql[i])
 		}
 		if err != nil {
@@ -498,9 +594,9 @@ func (s migrationStep) run(ctx context.Context, q DBTX, progress func(int) error
 	return nil
 }
 
-func (s migrationStep) runInTransaction(ctx context.Context, q DBTX, l ledger, seq int64) error {
+func (s migrationStep) runInTransaction(ctx context.Context, r *Runner, q DBTX, l ledger, seq int64) error {
 	start := time.Now()
-	if err := s.run(ctx, q, nil); err != nil {
+	if err := s.run(ctx, r, q, nil); err != nil {
 		return err
 	}
 	if s.direction == directionDown {
@@ -509,18 +605,21 @@ func (s migrationStep) runInTransaction(ctx context.Context, q DBTX, l ledger, s
 	return l.insert(ctx, q, s.migration, seq, statusApplied, s.total(), s.total(), time.Since(start).Milliseconds())
 }
 
-func (r *Runner) execute(ctx context.Context, conn *sql.Conn, l ledger, step migrationStep, seq int64) error {
+func (r *Runner) execute(ctx context.Context, s *writerSession, step migrationStep, seq int64) error {
 	if step.migration.TxMode == sqlfile.TxModeFile {
-		return r.transaction(ctx, conn, func(q DBTX) error {
-			return step.runInTransaction(ctx, q, l, seq)
+		return r.transaction(ctx, s.conn, func(q DBTX) error {
+			return step.runInTransaction(ctx, r, q, s.ledger, seq)
 		})
 	}
-	return r.withPostgresTimeouts(ctx, conn, func() error {
-		return step.runWithoutTransaction(ctx, conn, l, seq)
+	if step.batchCallback != nil {
+		s.discardOnClose = true
+	}
+	return r.withPostgresTimeouts(ctx, s.conn, func() error {
+		return step.runWithoutTransaction(ctx, r, s.conn, s.ledger, seq)
 	})
 }
 
-func (s migrationStep) runWithoutTransaction(ctx context.Context, conn *sql.Conn, l ledger, seq int64) (err error) {
+func (s migrationStep) runWithoutTransaction(ctx context.Context, r *Runner, conn *sql.Conn, l ledger, seq int64) (err error) {
 	version := s.migration.Version
 	if s.direction == directionUp {
 		err = l.insert(ctx, conn, s.migration, seq, statusRunning, 0, s.total(), 0)
@@ -536,10 +635,14 @@ func (s migrationStep) runWithoutTransaction(ctx context.Context, conn *sql.Conn
 		if err != nil && !executed {
 			cleanup, cancel := cleanupContext(ctx)
 			defer cancel()
+			if s.batchCallback != nil {
+				// Clear any aborted transaction left by a batch callback before writing failure state.
+				_, _ = conn.ExecContext(cleanup, "ROLLBACK")
+			}
 			joinError(&err, l.fail(cleanup, conn, version, err, time.Since(start).Milliseconds()), "record incomplete migration")
 		}
 	}()
-	if err := s.run(ctx, conn, func(applied int) error {
+	if err := s.run(ctx, r, conn, func(applied int) error {
 		return l.progress(ctx, conn, version, applied)
 	}); err != nil {
 		return err

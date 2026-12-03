@@ -178,9 +178,11 @@ func (b *SQLiteBuilder) buildChangeUpSQL(change core.Change) (string, error) {
 		// For RunSQL, return the SQL directly
 		return c.SQL, nil
 	case *core.RunGo:
-		// For RunGo, embed as a comment with special marker for execution
-		// The actual execution will be handled by the runner
-		return fmt.Sprintf("-- RUNGO: %s\n-- This migration requires Go code execution", c.UpFunc), nil
+		return "", core.NewMigrationError(
+			core.ErrInvalidChange,
+			"RunGo SQL comments are deprecated and unsupported; use 'forge makemigrations --go' for Go data migrations",
+			nil,
+		)
 	default:
 		return "", core.NewMigrationError(
 			core.ErrInvalidChange,
@@ -280,16 +282,9 @@ func (b *SQLiteBuilder) buildChangeDownSQL(change core.Change) (string, error) {
 			nil,
 		)
 	case *core.RunGo:
-		// For RunGo, embed as a comment with special marker for execution
-		if c.DownFunc != "" {
-			return fmt.Sprintf("-- RUNGO: %s\n-- This migration requires Go code execution for rollback", c.DownFunc), nil
-		}
-		if !c.CanReverse {
-			return "-- This data migration is not reversible", nil
-		}
 		return "", core.NewMigrationError(
 			core.ErrInvalidChange,
-			"RunGo migration is marked as reversible but no DownFunc provided",
+			"RunGo SQL comments are deprecated and unsupported; use 'forge makemigrations --go' for Go data migrations",
 			nil,
 		)
 	default:

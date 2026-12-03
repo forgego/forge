@@ -287,18 +287,25 @@ func readCatalog(dir string) ([]sqlfile.ParsedFile, error) {
 }
 
 func getNextVersion(migrationsDir string) (string, error) {
-	files, err := readCatalog(migrationsDir)
+	if _, err := readCatalog(migrationsDir); err != nil {
+		return "", err
+	}
+	root, err := os.OpenRoot(migrationsDir)
+	if errors.Is(err, os.ErrNotExist) {
+		return "000001", nil
+	}
 	if err != nil {
 		return "", err
 	}
-	var last uint64
-	if len(files) > 0 {
-		last = files[len(files)-1].Version
+	defer root.Close()
+	next, err := sqlfile.NextVersion(root.FS(), ".")
+	if err != nil {
+		return "", err
 	}
-	if last >= math.MaxInt64 {
+	if next > math.MaxInt64 {
 		return "", fmt.Errorf("migration version overflow")
 	}
-	return fmt.Sprintf("%06d", last+1), nil
+	return fmt.Sprintf("%06d", next), nil
 }
 
 // getTableNameFromDef gets the table name from a model definition (helper)

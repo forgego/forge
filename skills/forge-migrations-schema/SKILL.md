@@ -29,7 +29,8 @@ Review generated SQL before applying. `migrate up` runs framework migrations, id
 | Command | Purpose |
 |---|---|
 | `forge makemigrations <name> --auto` | Generate a numbered single-file migration from model changes |
-| `forge makemigrations <name> --empty` | Create an empty migration; add `--with-down` to scaffold rollback SQL |
+| `forge makemigrations <name> --empty` | Create an empty SQL migration; add `--with-down` to scaffold rollback SQL |
+| `forge makemigrations <name> --go` | Create a data-only Go migration skeleton (`NewGoMigration`) and `registry.go` |
 | `forge migrate up` | Apply framework, enabled identity, and app migrations in order |
 | `forge migrate up --dry-run` | Preview app migration SQL and stream order |
 | `forge migrate status` | Show files and framework, identity, and app migration state |
