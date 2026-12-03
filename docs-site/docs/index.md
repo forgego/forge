@@ -66,4 +66,4 @@ Use this page to find the guide or reference for a Forge task. Capability tiers,
 - [Changelog](/docs/changelog): version history
 - [Security](/docs/security): reporting and security policy
 - [Community](/docs/community): support and contribution links
-- [Examples](https://github.com/forgego/forge/tree/master/examples): reference applications
+- [Examples](https://github.com/gosaz-dev/gosaz/tree/master/examples): reference applications

@@ -137,7 +137,7 @@ Optional writable fields left out of a `PUT` are reset to their Go-side schema `
 
 ## Generated viewsets
 
-`forge generate --api` emits a viewset for each model with this contract:
+`saz generate --api` emits a viewset for each model with this contract:
 
 ```go
 vs.ExcludeResponseFields = api.NonSerializableFields(&Product{})

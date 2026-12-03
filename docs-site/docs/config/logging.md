@@ -54,7 +54,7 @@ not start a `server.Server`.
 
 ## Generated projects
 
-The `main.go` written by `forge new` builds its logger with
+The `main.go` written by `saz new` builds its logger with
 `log.NewLoggerFromSettings(settings.Logging)`, and its `config/config.yaml`
 starts with `level: debug` and `format: console` for local development. Use
 `format: json` in production.

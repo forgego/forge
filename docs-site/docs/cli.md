@@ -10,7 +10,7 @@ image: /social-card.png
 Install the `forge` CLI:
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/forge@latest
 forge version
 ```
 
@@ -18,19 +18,19 @@ forge version
 
 | Command | Description | Key Flags |
 |---|---|---|
-| `forge new <name>` | Scaffold a new Forge project | `--database` (`postgres`/`sqlite`), `--template` (`simple`/`advanced`), `--docker` |
-| `forge add app <name>` | Add `app/<name>/` (`models.go`, `admin.go`, `api.go`) | `--example` |
-| `forge add model <name>` | Add a model to an app | `--app <name>` |
-| `forge add api <name>` | Add an API ViewSet/serializer file | `--app <name>` |
-| `forge add handler <name>` | Add an HTTP handler | `--app <name>` |
-| `forge add service <name>` | Add a service interface and implementation | `--app <name>`, `--inject` |
-| `forge auth` | Scaffold `app/auth` and wire auth routes in `main.go` at project root (silently skipped if root `main.go` does not exist) | None |
+| `saz new <name>` | Scaffold a new Forge project | `--database` (`postgres`/`sqlite`), `--template` (`simple`/`advanced`), `--docker` |
+| `saz add app <name>` | Add `app/<name>/` (`models.go`, `admin.go`, `api.go`) | `--example` |
+| `saz add model <name>` | Add a model to an app | `--app <name>` |
+| `saz add api <name>` | Add an API ViewSet/serializer file | `--app <name>` |
+| `saz add handler <name>` | Add an HTTP handler | `--app <name>` |
+| `saz add service <name>` | Add a service interface and implementation | `--app <name>`, `--inject` |
+| `saz auth` | Scaffold `app/auth` and wire auth routes in `main.go` at project root (silently skipped if root `main.go` does not exist) | None |
 
 ## Code generation
 
 ```bash
-forge generate --models ./app/blog --output ./app/blog
-forge generate --models ./app/blog --output ./app/blog --api --strict
+`saz generate --models ./app/blog --output ./app/blog
+`saz generate --models ./app/blog --output ./app/blog --api --strict
 ```
 
 | Flag | Default | Description |
@@ -46,19 +46,19 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 
 | Command | Description |
 |---|---|
-| `forge makemigrations <name> --auto --models <dir>` | Diff models vs migration SQL history and write a single `000001_name.sql` file (use `--with-down` for `-- forge:down`; use `--go` for a Go data migration) |
-| `forge migrate up` | Apply all pending migrations and framework store tables |
-| `forge migrate to <version>` | Apply application migrations through a target version |
-| `forge migrate identity` | Apply embedded migrations for the built-in identity tables (`forge_identity_migrations`) |
-| `forge migrate rollback` | Roll back the last applied migration |
-| `forge migrate status` | Show applied, pending, and `DIRTY` versions |
-| `forge migrate show [--sql] [--verbose]` | Preview planned migration changes from current models |
-| `forge migrate lint [--verbose]` | Lint migration files and report state-loader warnings |
-| `forge migrate fake [version]` | Legacy command; returns unavailable error with `forge_migrations` |
-| `forge migrate force <version>` | Legacy command; returns unavailable error with `forge_migrations` |
-| `forge migrate recover [--verify \| --version <n> --mark-applied \| --version <n> --delete-failed]` | Inspect/resolve incomplete state and verify SHA-256 up checksums |
-| `forge migrate baseline` | Verify recorded migration up checksums (`--adopt` is unavailable) |
-| `forge migrate squash <start_version> <end_version> <name>` | Registered command; returns `NotImplemented` |
+| `saz makemigrations <name> --auto --models <dir>` | Diff models vs migration SQL history and write a single `000001_name.sql` file (use `--with-down` for `-- gosaz:down`; use `--go` for a Go data migration) |
+| `saz migrate up` | Apply all pending migrations and framework store tables |
+| `saz migrate to <version>` | Apply application migrations through a target version |
+| `saz migrate identity` | Apply embedded migrations for the built-in identity tables (`gosaz_identity_migrations`) |
+| `saz migrate rollback` | Roll back the last applied migration |
+| `saz migrate status` | Show applied, pending, and `DIRTY` versions |
+| `saz migrate show [--sql] [--verbose]` | Preview planned migration changes from current models |
+| `saz migrate lint [--verbose]` | Lint migration files and report state-loader warnings |
+| `saz migrate fake [version]` | Legacy command; returns unavailable error with `gosaz_migrations` |
+| `saz migrate force <version>` | Legacy command; returns unavailable error with `gosaz_migrations` |
+| `saz migrate recover [--verify \| --version <n> --mark-applied \| --version <n> --delete-failed]` | Inspect/resolve incomplete state and verify SHA-256 up checksums |
+| `saz migrate baseline` | Verify recorded migration up checksums (`--adopt` is unavailable) |
+| `saz migrate squash <start_version> <end_version> <name>` | Registered command; returns `NotImplemented` |
 
 > For a multi-package project, pass the package directory containing the models, such as `--models ./app/blog`. Use `--models ./app` only when the models are directly in that package. Passing one subpackage when other apps already have migrations can make `makemigrations` emit `DROP TABLE` statements for sibling tables.
 
@@ -66,9 +66,9 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 
 | Command | Description |
 |---|---|
-| `forge runserver` | Run `cmd/server/main.go` |
-| `forge createsuperuser` | Create an admin/superuser account |
-| `forge check` | Run `go vet` and optional Go linters (`--staticcheck`, `--golangci-lint`) |
-| `forge test` | Run project Go tests |
-| `forge shell` | Interactive shell with `help`, `history`, `clear`, `models` (lists project models from AST), `dbinfo` (shows database config) |
-| `forge version` | Print CLI version |
+| `saz runserver` | Run `cmd/server/main.go` |
+| `saz createsuperuser` | Create an admin/superuser account |
+| `saz check` | Run `go vet` and optional Go linters (`--staticcheck`, `--golangci-lint`) |
+| `saz test` | Run project Go tests |
+| `saz shell` | Interactive shell with `help`, `history`, `clear`, `models` (lists project models from AST), `dbinfo` (shows database config) |
+| `saz version` | Print CLI version |

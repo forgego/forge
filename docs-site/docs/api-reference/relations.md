@@ -5,7 +5,7 @@ description: API Reference for model relationships, through models, and cascade 
 
 # Relations API Reference
 
-The `github.com/forgego/forge/schema` package provides expressive constructors for declaring relational links between models.
+The `github.com/gosaz-dev/gosaz/schema` package provides expressive constructors for declaring relational links between models.
 
 ---
 

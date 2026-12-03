@@ -36,7 +36,7 @@ The parameter types can be wider than shown. `*T` can be `interface{}`, and the 
 
 If the `Queryset` lacks `Offset` or `Limit` but has a `QuerySet()` constructor that takes no arguments, `list` runs against that constructor's result. That is how `orm.Manager[T]` paginates in SQL: `Count`, `All`, `Filter`, `OrderBy`, `Offset` and `Limit` are checked on `orm.QuerySet[T]`.
 
-`orm.Manager[T]`, the `<Model>Objects` managers that `forge generate` emits, and the generated `<Model>ViewSet` all pass the check.
+`orm.Manager[T]`, the `<Model>Objects` managers that `saz generate` emits, and the generated `<Model>ViewSet` all pass the check.
 
 ---
 

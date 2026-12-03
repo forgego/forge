@@ -35,14 +35,14 @@ Note: Applying generated SQL migrations on SQLite is experimental; test schema m
 
 ## PostgreSQL Integration Tests
 
-When testing migrations, constraints, and production query behavior, run against PostgreSQL 15. In the Forge framework suite, setting `FORGE_REQUIRE_DB=1` causes missing database infrastructure to fail rather than skip:
+When testing migrations, constraints, and production query behavior, run against PostgreSQL 15. In the Forge framework suite, setting `GOSAZ_REQUIRE_DB=1` causes missing database infrastructure to fail rather than skip:
 
 ```bash
-FORGE_REQUIRE_DB=1 go test -race ./...
+GOSAZ_REQUIRE_DB=1 go test -race ./...
 ```
 
 ## API & Store Test Helpers
 
 - **`api/testing`**: `api/testing/client.go` provides an HTTP test client for exercising registered `api.Router` / `ViewSet` endpoints with JSON payloads, headers, and status assertions.
 - **`stores/storestest`**: Provides test helpers for verifying database-backed sessions, rate limiters, admin tokens, and change history.
-- **`forge check`**: Runs Go static analysis (`go vet`, plus optional `--staticcheck` and `--golangci-lint`).
+- **`saz check`**: Runs Go static analysis (`go vet`, plus optional `--staticcheck` and `--golangci-lint`).

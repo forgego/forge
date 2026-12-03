@@ -5,7 +5,7 @@ description: API Reference for model fields, options, and constraints.
 
 # Fields API Reference
 
-The `github.com/forgego/forge/schema` package provides constructor functions and options for defining typed model fields.
+The `github.com/gosaz-dev/gosaz/schema` package provides constructor functions and options for defining typed model fields.
 
 ---
 
@@ -59,7 +59,7 @@ Fields use functional constructors. Pass option functions after the name, for ex
   // PostgreSQL STORED generated column
   schema.GeneratedColumn("price * (1 + tax_rate)", true)
   ```
-  `forge makemigrations` emits `GENERATED ALWAYS AS (<expression>) STORED` DDL
+  `saz makemigrations` emits `GENERATED ALWAYS AS (<expression>) STORED` DDL
   automatically on PostgreSQL (and `STORED` or `VIRTUAL` on SQLite depending on
   `isStored`); see the [models guide](/docs/models/#generated-columns).
 

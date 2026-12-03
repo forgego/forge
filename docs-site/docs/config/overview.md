@@ -1,16 +1,16 @@
 ---
 title: Config Overview
-description: Configuration overview, YAML layout, and FORGE_* environment variable overrides.
+description: Configuration overview, YAML layout, and GOSAZ_* environment variable overrides.
 image: /social-card.png
 ---
 
 # Configuration Overview
 
-Forge loads configuration via Viper (`config.NewConfig()`, `config.LoadSettings(cfg)`) from `config/config.yaml` (searching `.`, `./config`, and `../config`) and overrides any key with `FORGE_*` environment variables.
+Forge loads configuration via Viper (`config.NewConfig()`, `config.LoadSettings(cfg)`) from `config/config.yaml` (searching `.`, `./config`, and `../config`) and overrides any key with `GOSAZ_*` environment variables.
 
 ## Precedence
 
-1. **Environment variables** (`FORGE_<SECTION>_<KEY>`, uppercase with dots replaced by underscores)
+1. **Environment variables** (`GOSAZ_<SECTION>_<KEY>`, uppercase with dots replaced by underscores)
 2. **`config/config.yaml`** (or `.env` loaded for local development)
 3. **Built-in defaults** in `config.LoadSettings`
 
@@ -47,4 +47,4 @@ database:
   sslmode: disable
 ```
 
-Never commit secrets to `config.yaml`; supply `FORGE_SECURITY_SECRET_KEY`, `FORGE_SECURITY_SESSION_SECRET`, and `FORGE_DATABASE_PASSWORD` via environment variables.
+Never commit secrets to `config.yaml`; supply `GOSAZ_SECURITY_SECRET_KEY`, `GOSAZ_SECURITY_SESSION_SECRET`, and `GOSAZ_DATABASE_PASSWORD` via environment variables.

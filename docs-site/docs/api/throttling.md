@@ -16,7 +16,7 @@ limit is answered with `429 Too Many Requests`.
 
 ## Built-in throttles
 
-Package `github.com/forgego/forge/api/throttling` provides two throttles:
+Package `github.com/gosaz-dev/gosaz/api/throttling` provides two throttles:
 
 | Constructor | Counts requests per | Bucket key |
 | --- | --- | --- |
@@ -36,8 +36,8 @@ Set them on one viewset, or as the default for every viewset whose
 
 ```go
 import (
-    "github.com/forgego/forge/api"
-    "github.com/forgego/forge/api/throttling"
+    "github.com/gosaz-dev/gosaz/api"
+    "github.com/gosaz-dev/gosaz/api/throttling"
 )
 
 // One viewset: both throttles must allow the request.
@@ -144,7 +144,7 @@ Retry-After: 42
 ```
 
 The `type` base URL defaults to `https://api.example.com/problems`; set yours
-with `errors.SetTypeBaseURL` from `github.com/forgego/forge/api/errors`.
+with `errors.SetTypeBaseURL` from `github.com/gosaz-dev/gosaz/api/errors`.
 
 ---
 

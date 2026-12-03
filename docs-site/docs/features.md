@@ -12,7 +12,7 @@ This page maps Forge packages and commands to their detailed guides. The [suppor
 
 ## Schema and code generation
 
-Models use functional builders such as `schema.StringField`, `schema.ForeignKeyField`, `schema.GeneratedColumn`, and `schema.ChoicesOpts`. Schema metadata covers database columns, indexes, cascade behavior, validation, and lifecycle hooks including `BeforeCreate`, `BeforeSave`, `Clean`, and `AfterSave`. `forge generate` writes `<Model>Objects`, `<Model>FieldsInstance`, and optional REST code; generated managers require an auto-increment `int64` primary key named `id`.
+Models use functional builders such as `schema.StringField`, `schema.ForeignKeyField`, `schema.GeneratedColumn`, and `schema.ChoicesOpts`. Schema metadata covers database columns, indexes, cascade behavior, validation, and lifecycle hooks including `BeforeCreate`, `BeforeSave`, `Clean`, and `AfterSave`. `saz generate` writes `<Model>Objects`, `<Model>FieldsInstance`, and optional REST code; generated managers require an auto-increment `int64` primary key named `id`.
 
 See the [models guide](/docs/models) and [code generation guide](/docs/codegen).
 
@@ -26,7 +26,7 @@ See the [ORM guide](/docs/orm) and [support contract](./status.md#orm-operations
 
 ## Migrations
 
-`forge makemigrations <name> --auto --models <dir>` compares model definitions with migration SQL history and writes a numbered SQL file. `forge migrate up`, `rollback`, `status`, `show`, `lint`, `baseline`, and `recover` operate on the native migration ledger; `squash` returns `NotImplemented`. Migration files use SHA-256 checksums, and an optional `-- forge:down` section defines rollback SQL.
+`saz makemigrations <name> --auto --models <dir>` compares model definitions with migration SQL history and writes a numbered SQL file. `saz migrate up`, `rollback`, `status`, `show`, `lint`, `baseline`, and `recover` operate on the native migration ledger; `squash` returns `NotImplemented`. Migration files use SHA-256 checksums, and an optional `-- gosaz:down` section defines rollback SQL.
 
 See the [migrations guide](/docs/migrations) and [CLI reference](/docs/cli).
 
@@ -70,7 +70,7 @@ See the [logging guide](/docs/config/logging), [error settings](/docs/config/err
 
 ## CLI
 
-The `forge` command creates projects and apps, generates model and API code, manages migrations, starts the development server, creates a superuser, runs tests and static analysis, and provides a small interactive shell. `forge auth` scaffolds `app/auth`; `forge add service --inject` writes a manual wiring placeholder rather than injecting the service automatically.
+The `forge` command creates projects and apps, generates model and API code, manages migrations, starts the development server, creates a superuser, runs tests and static analysis, and provides a small interactive shell. `saz auth` scaffolds `app/auth`; `saz add service --inject` writes a manual wiring placeholder rather than injecting the service automatically.
 
 See the [CLI reference](/docs/cli).
 

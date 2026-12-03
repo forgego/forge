@@ -42,9 +42,9 @@ import (
     "net/http"
     "strconv"
 
-    "github.com/forgego/forge/api"
-    "github.com/forgego/forge/orm"
-    "github.com/forgego/forge/server"
+    "github.com/gosaz-dev/gosaz/api"
+    "github.com/gosaz-dev/gosaz/orm"
+    "github.com/gosaz-dev/gosaz/server"
     "github.com/go-chi/chi/v5"
 )
 
