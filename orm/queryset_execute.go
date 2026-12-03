@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	gosazerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
 )
 
 // All executes the query and returns all results

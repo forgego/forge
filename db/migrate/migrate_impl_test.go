@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
 	"github.com/stretchr/testify/require"
 )
 
@@ -14,7 +14,7 @@ func writeTestModel(t *testing.T, dir string) {
 	t.Helper()
 	modelSrc := `package testmodels
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Item struct {
 	schema.BaseSchema

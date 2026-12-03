@@ -7,8 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/permissions"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/permissions"
 )
 
 type dummyAuth struct {

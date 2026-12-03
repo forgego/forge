@@ -5,8 +5,8 @@ import (
 	"context"
 	"embed"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/internal/embeddedmigrate"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/internal/embeddedmigrate"
 )
 
 //go:embed postgres sqlite3

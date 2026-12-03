@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/models"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/models"
 )
 
 // ErrUserNotFound is returned when a user is not found

@@ -4,7 +4,7 @@ import (
 	"context"
 	"reflect"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Order represents a customer order

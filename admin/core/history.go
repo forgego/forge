@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 // LogEntry represents a single change in the admin system

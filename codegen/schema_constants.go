@@ -3,7 +3,7 @@ package generator
 import (
 	"go/ast"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Keep constructor, option and embedding recognition consistent for ordinary

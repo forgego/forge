@@ -10,8 +10,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // TestMigrationUpDown tests that migrations can be applied and rolled back

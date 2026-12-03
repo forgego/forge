@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
 )
 
 // baseBuilder contains common SQL building logic

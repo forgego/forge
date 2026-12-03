@@ -3,7 +3,7 @@ package parse
 import (
 	"testing"
 
-	"github.com/forgego/forge/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
 )
 
 func parsedForeignKeys(t *testing.T, sql string) ([]*core.CreateTable, []*core.AddForeignKey) {

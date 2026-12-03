@@ -6,7 +6,7 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // PostgresOpts uses the shared URL precedence and DSN construction.

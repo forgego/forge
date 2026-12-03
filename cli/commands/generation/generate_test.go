@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/core"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +17,7 @@ import (
 const testUUIDModelSource = `package testmodels
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type Document struct {
@@ -50,7 +50,7 @@ func (Document) Hooks() *schema.ModelHooks {
 const testStringPKModelSource = `package testmodels
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type Category struct {
@@ -82,7 +82,7 @@ func (Category) Hooks() *schema.ModelHooks {
 
 const testNoPKModelSource = `package testmodels
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Log struct { schema.BaseSchema }
 
@@ -93,7 +93,7 @@ func (Log) Fields() []schema.Field {
 
 const testInt32PKModelSource = `package testmodels
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Counter struct { schema.BaseSchema }
 
@@ -140,7 +140,7 @@ func TestGenerateCommand_APIFlag_RejectsNonIntegerPrimaryKey(t *testing.T) {
 const testModelSource = `package testmodels
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type Product struct {
@@ -319,7 +319,7 @@ func TestGenerateStrictReportsUnsupportedExpressions(t *testing.T) {
 	modelsDir := t.TempDir()
 	filename := filepath.Join(modelsDir, "models.go")
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{defaultFields()}
@@ -346,7 +346,7 @@ func TestGenerateStrictLeavesPreviousOutputIntact(t *testing.T) {
 	modelsDir := t.TempDir()
 	filename := filepath.Join(modelsDir, "models.go")
 	valid := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{schema.StringField("name")}
@@ -364,7 +364,7 @@ func (Product) Fields() []schema.Field {
 		t.Fatal(err)
 	}
 	unsupported := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{defaultFields()}
@@ -395,14 +395,14 @@ func TestGenerateApps_InvalidLaterAPIModelPreservesEarlierGeneratedFiles(t *test
 	require.NoError(t, os.MkdirAll(secondDir, 0o755))
 
 	valid := `package valid
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema; ID int64 }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
 }
 `
 	invalid := `package invalid
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type ManualKey struct { schema.BaseSchema }
 func (ManualKey) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().Build()}

@@ -1,6 +1,6 @@
 package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 // Author represents an author
 type Author struct {

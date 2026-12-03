@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/cli/templates"
-	codegen "github.com/forgego/forge/codegen"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/templates"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
 	"github.com/stretchr/testify/require"
 )
 
@@ -37,7 +37,7 @@ func TestAddAPIScaffoldCompilesAndRegisters(t *testing.T) {
 	projectPath := t.TempDir()
 	require.NoError(t, os.WriteFile(
 		filepath.Join(projectPath, "go.mod"),
-		[]byte("module example.com/addapi\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"),
+		[]byte("module example.com/addapi\n\ngo 1.23\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => "+gosazPath+"\n"),
 		0o644,
 	))
 
@@ -77,7 +77,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/server"
 )
 
 func TestScaffoldedAPIRegisters(t *testing.T) {

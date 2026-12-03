@@ -1,6 +1,6 @@
 package marketing
 
-import "github.com/forgego/forge/db"
+import "github.com/gosaz-dev/gosaz/db"
 
 // Init initializes the marketing package with database connection
 func Init(database *db.DB) {

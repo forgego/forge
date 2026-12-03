@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 // rebind converts '?' placeholders to '$1, $2, ...' for PostgreSQL compatibility.

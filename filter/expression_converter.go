@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // ExpressionConverter converts filter AST nodes to ORM expressions

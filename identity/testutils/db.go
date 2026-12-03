@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/migrations"
-	"github.com/forgego/forge/internal/embeddedmigrate"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/migrations"
+	"github.com/gosaz-dev/gosaz/internal/embeddedmigrate"
 	"github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 )

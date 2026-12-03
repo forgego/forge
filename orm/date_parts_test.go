@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/dialect"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/dialect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

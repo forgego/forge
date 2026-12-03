@@ -3,7 +3,7 @@ package permissions
 import (
 	"net/http"
 
-	"github.com/forgego/forge/identity/principal"
+	"github.com/gosaz-dev/gosaz/identity/principal"
 )
 
 // IsAdminUser requires the user to be an admin

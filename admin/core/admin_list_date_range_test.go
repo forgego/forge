@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/stretchr/testify/require"
 )

@@ -10,8 +10,8 @@ image: /social-card.png
 
 The API layer splits exception types and RFC 7807 Problem Details mapping across two packages:
 
-- `github.com/forgego/forge/api/exceptions` defines the API exception types (`*exceptions.APIException` and its concrete subtypes).
-- `github.com/forgego/forge/api/errors` defines RFC 7807 `Problem`, `BaseError`, `ValidationError`, the error code registry, and `ErrorMapper`, which maps `*exceptions.*` values to `*errors.Problem` responses.
+- `github.com/gosaz-dev/gosaz/api/exceptions` defines the API exception types (`*exceptions.APIException` and its concrete subtypes).
+- `github.com/gosaz-dev/gosaz/api/errors` defines RFC 7807 `Problem`, `BaseError`, `ValidationError`, the error code registry, and `ErrorMapper`, which maps `*exceptions.*` values to `*errors.Problem` responses.
 
 ## Exception types (`api/exceptions`)
 

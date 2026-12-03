@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/forgego/forge/api/exceptions"
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/api/exceptions"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // Configuration checks run when a viewset is registered and again when routes

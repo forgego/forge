@@ -6,8 +6,8 @@ import (
 	"errors"
 	"io"
 
-	"github.com/forgego/forge/identity/principal"
-	"github.com/forgego/forge/operation"
+	"github.com/gosaz-dev/gosaz/identity/principal"
+	"github.com/gosaz-dev/gosaz/operation"
 )
 
 const (

@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/generate"
-	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/generate"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
 	_ "github.com/mattn/go-sqlite3"
 )
 

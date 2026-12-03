@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	admincore "github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/api/serializers"
-	codegen "github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate"
-	migratecore "github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/state"
-	"github.com/forgego/forge/tests/testdata/models/conformance"
+	admincore "github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/api/serializers"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate"
+	migratecore "github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
+	"github.com/gosaz-dev/gosaz/tests/testdata/models/conformance"
 )
 
 func TestSharedFactsConformance(t *testing.T) {

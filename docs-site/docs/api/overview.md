@@ -26,9 +26,9 @@ The `api/docs` package generates an OpenAPI 3.0 document with `paths` and `compo
 package catalog
 
 import (
-    "github.com/forgego/forge/api"
-    "github.com/forgego/forge/api/throttling"
-    "github.com/forgego/forge/server"
+    "github.com/gosaz-dev/gosaz/api"
+    "github.com/gosaz-dev/gosaz/api/throttling"
+    "github.com/gosaz-dev/gosaz/server"
 )
 
 // 1. Define a serializer. Fields limits the keys in every response.

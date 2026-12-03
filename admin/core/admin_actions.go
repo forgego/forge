@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	apicore "github.com/forgego/forge/api/core"
+	apicore "github.com/gosaz-dev/gosaz/api/core"
 )
 
 // ErrActionNotFound is returned when an action is not registered on the admin model.

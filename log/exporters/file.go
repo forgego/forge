@@ -101,7 +101,7 @@ func newRotatingFileWriter(config FileConfig) (*rotatingFileWriter, error) {
 		return nil, fmt.Errorf("file path is required")
 	}
 
-	if err := os.MkdirAll(filepath.Dir(config.Path), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(config.Path), 0750); err != nil {
 		return nil, err
 	}
 
@@ -205,7 +205,7 @@ func (w *rotatingFileWriter) rotate() error {
 }
 
 func (w *rotatingFileWriter) openFile() error {
-	file, err := os.OpenFile(w.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	file, err := os.OpenFile(filepath.Clean(w.path), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
 	if err != nil {
 		return err
 	}

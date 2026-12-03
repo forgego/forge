@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/db"
-	gosazerrors "github.com/forgego/forge/errors"
-	"github.com/forgego/forge/internal/testutils"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/db"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
+	"github.com/gosaz-dev/gosaz/internal/testutils"
+	"github.com/gosaz-dev/gosaz/schema"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

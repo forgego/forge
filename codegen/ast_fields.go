@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // extractFields extracts field definitions from Fields() method

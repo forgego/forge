@@ -20,9 +20,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/stores"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/stores"
 	"github.com/lib/pq"
 	_ "github.com/mattn/go-sqlite3"
 )

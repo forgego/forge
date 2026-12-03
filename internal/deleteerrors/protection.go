@@ -4,7 +4,7 @@ package deleteerrors
 import (
 	"net/http"
 
-	"github.com/forgego/forge/internal/dberrors"
+	"github.com/gosaz-dev/gosaz/internal/dberrors"
 )
 
 // Protection returns the shared response for a database-enforced protected

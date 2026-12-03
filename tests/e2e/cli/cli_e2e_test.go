@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // TestCLIMakemigrations tests the makemigrations CLI command
@@ -30,7 +30,7 @@ func TestCLIMakemigrations(t *testing.T) {
 	// Write sample model file
 	sampleModel := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type User struct {
 	schema.BaseSchema

@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/forgego/forge/api/renderers"
+	"github.com/gosaz-dev/gosaz/api/renderers"
 )
 
 // Page-number parameters select the correct result offset.

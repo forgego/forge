@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/forgego/forge/cli"
+	"github.com/gosaz-dev/gosaz/cli"
 )
 
 func main() {

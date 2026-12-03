@@ -8,7 +8,7 @@ package cli
 // trackerExtraTaskField with a new field to exercise a schema change.
 const trackerModels = `package work
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 // Member is a user of the API; members authenticate with their API token.
 type Member struct {
@@ -94,12 +94,12 @@ const trackerRoutes = `package work
 import (
 	"context"
 
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/permissions"
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/permissions"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/server"
 )
 
 // Register binds the generated managers to the database and serves the
@@ -150,8 +150,8 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
 
 	"tracker/app/work"
 )

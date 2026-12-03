@@ -4,8 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/forgego/forge/audit"
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/audit"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // Field represents any item that can be displayed or filtered

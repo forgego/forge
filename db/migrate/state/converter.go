@@ -3,8 +3,8 @@ package state
 import (
 	"sort"
 
-	generator "github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate/runner"
+	generator "github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
 )
 
 // sortedKeys returns a map's keys in order so converted definitions, and the

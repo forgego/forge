@@ -11,11 +11,11 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/forgego/forge/admin/api/rest"
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/stores"
 	"github.com/google/uuid"
+	"github.com/gosaz-dev/gosaz/admin/api/rest"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/stores"
 )
 
 // History is a core.HistoryManager backed by the gosaz_admin_log table.

@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	internalratelimit "github.com/forgego/forge/internal/ratelimit"
+	internalratelimit "github.com/gosaz-dev/gosaz/internal/ratelimit"
 )
 
 // Store represents a backend store for rate limiting.

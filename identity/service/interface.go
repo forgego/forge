@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	"github.com/forgego/forge/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/models"
 )
 
 // UserService defines the interface for user business logic

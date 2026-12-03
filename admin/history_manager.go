@@ -5,8 +5,8 @@ import (
 	"errors"
 	"sync/atomic"
 
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 // ErrNoHistoryBackend is returned when a HistoryManager has no database backend configured.

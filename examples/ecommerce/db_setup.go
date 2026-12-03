@@ -5,8 +5,8 @@ import (
 	"log"
 
 	"examples/ecommerce/app/dbsetup"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/stores"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/stores"
 )
 
 // SetupSchema creates the database schema for the ecommerce example

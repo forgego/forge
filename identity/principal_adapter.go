@@ -1,8 +1,8 @@
 package identity
 
 import (
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/principal"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/principal"
 )
 
 // PrincipalFromUser adapts an active user model to a principal.

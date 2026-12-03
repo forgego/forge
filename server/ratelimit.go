@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	internalratelimit "github.com/forgego/forge/internal/ratelimit"
-	"github.com/forgego/forge/netutil"
+	internalratelimit "github.com/gosaz-dev/gosaz/internal/ratelimit"
+	"github.com/gosaz-dev/gosaz/netutil"
 )
 
 // RateLimiter is the interface for rate limiters.

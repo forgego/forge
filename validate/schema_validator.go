@@ -3,8 +3,8 @@ package validation
 import (
 	"fmt"
 
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // FromSchema creates a typed validator using the schema's constraints and the

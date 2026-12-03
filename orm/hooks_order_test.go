@@ -3,11 +3,11 @@ package orm
 import (
 	"context"
 	"errors"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 	"reflect"
 	"testing"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type hookOrderTestRecord struct {

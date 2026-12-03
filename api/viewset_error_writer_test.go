@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/forgego/forge/api/permissions"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api/permissions"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

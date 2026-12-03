@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/api/parsers"
-	"github.com/forgego/forge/api/renderers"
+	"github.com/gosaz-dev/gosaz/api/parsers"
+	"github.com/gosaz-dev/gosaz/api/renderers"
 )
 
 // ContentNegotiator handles content negotiation

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/netutil"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/netutil"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 )
 
 // Metrics expose measured server uptime.

@@ -4,9 +4,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/generate"
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/generate"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
 func TestEcommerceModelsGeneratePostgresMigration(t *testing.T) {

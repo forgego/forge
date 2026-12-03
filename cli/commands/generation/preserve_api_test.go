@@ -1,7 +1,7 @@
 package generation
 
 import (
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/core"
 	"os"
 	"path/filepath"
 	"testing"

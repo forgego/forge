@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Write-column rules for Manager.Create, Manager.Update and Manager.Save.

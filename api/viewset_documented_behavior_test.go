@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/api/parsers"
-	"github.com/forgego/forge/api/permissions"
-	"github.com/forgego/forge/api/renderers"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api/parsers"
+	"github.com/gosaz-dev/gosaz/api/permissions"
+	"github.com/gosaz-dev/gosaz/api/renderers"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 func TestRequestHeadersSelectParserAndRenderer(t *testing.T) {

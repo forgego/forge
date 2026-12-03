@@ -11,7 +11,7 @@ import (
 
 func TestQuickstartArticleSampleGeneratesAndQueries(t *testing.T) {
 	const model = `package blog
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Article struct { ArticleGenerated }
 func (Article) Fields() []schema.Field {
 	return []schema.Field{
@@ -29,7 +29,7 @@ func (Article) Hooks() *schema.ModelHooks { return nil }
 import (
 	"context"
 	"testing"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 )
 func TestArticleQuery(t *testing.T) {
 	database, err := db.NewDBWithDriver("sqlite3", ":memory:", db.WithMaxOpenConns(1))
@@ -51,7 +51,7 @@ func TestArticleQuery(t *testing.T) {
 
 func TestIntroductionArticleSampleGeneratesAndQueries(t *testing.T) {
 	const model = `package blog
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Article struct { ArticleGenerated }
 func (Article) Fields() []schema.Field {
 	return []schema.Field{
@@ -66,7 +66,7 @@ func (Article) Fields() []schema.Field {
 import (
 	"context"
 	"testing"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 )
 func TestArticleQuery(t *testing.T) {
 	var titleOptional, contentOptional bool
@@ -112,7 +112,7 @@ func compileAndRunGeneratedSample(t *testing.T, pkg, model, exercise string) {
 	if err := os.WriteFile(filepath.Join(dir, "article_test.go"), []byte(exercise), 0644); err != nil {
 		t.Fatal(err)
 	}
-	goMod := fmt.Sprintf("module example.com/documented\n\ngo 1.26.0\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => %s\n", root)
+	goMod := fmt.Sprintf("module example.com/documented\n\ngo 1.26.0\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => %s\n", root)
 	if err := os.WriteFile(filepath.Join(module, "go.mod"), []byte(goMod), 0644); err != nil {
 		t.Fatal(err)
 	}

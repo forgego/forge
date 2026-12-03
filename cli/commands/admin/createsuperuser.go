@@ -7,10 +7,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity"
-	"github.com/forgego/forge/identity/service"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity"
+	"github.com/gosaz-dev/gosaz/identity/service"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )

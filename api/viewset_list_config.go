@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"sync"
 
-	gosazhttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"go.uber.org/zap"
 )
 

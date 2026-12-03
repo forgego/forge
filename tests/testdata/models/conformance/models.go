@@ -1,6 +1,6 @@
 package conformance
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Owner struct {
 	schema.BaseSchema

@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Product represents a product in the ecommerce system

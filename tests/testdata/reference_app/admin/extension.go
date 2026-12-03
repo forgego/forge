@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 
-	"github.com/forgego/forge/admin"
+	"github.com/gosaz-dev/gosaz/admin"
 )
 
 //go:embed assets

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 
 # Sitemap
-Sitemap: https://forgego.github.io/forge/sitemap.xml
+Sitemap: https://gosaz-dev.github.io/gosaz/sitemap.xml

@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/identity/models"
 	"github.com/go-chi/chi/v5"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/identity/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

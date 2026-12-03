@@ -13,12 +13,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 const scenarioModelsV1 = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct {
 	schema.BaseSchema
@@ -40,7 +40,7 @@ func (Customer) Meta() schema.Meta {
 
 const scenarioModelsRenameField = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct {
 	schema.BaseSchema
@@ -62,7 +62,7 @@ func (Customer) Meta() schema.Meta {
 
 const scenarioDestructiveV1 = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct {
 	schema.BaseSchema
@@ -99,7 +99,7 @@ func (Widget) Meta() schema.Meta {
 
 const scenarioDestructiveRemoveField = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct {
 	schema.BaseSchema
@@ -135,7 +135,7 @@ func (Widget) Meta() schema.Meta {
 
 const scenarioDestructiveRemoveModel = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct {
 	schema.BaseSchema
@@ -156,7 +156,7 @@ func (Customer) Meta() schema.Meta {
 
 const scenarioDataTransformV1 = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct {
 	schema.BaseSchema
@@ -177,7 +177,7 @@ func (Customer) Meta() schema.Meta {
 
 const scenarioDataTransformV2 = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct {
 	schema.BaseSchema

@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/server"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/server"
 	"github.com/lib/pq"
 	_ "github.com/mattn/go-sqlite3"
 

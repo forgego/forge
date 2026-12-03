@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/server"
 )
 
 // MessageLevel represents the level of a message

@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/parse"
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/parse"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
 // LoaderOptions configures state loader behavior

@@ -10,7 +10,7 @@ const docsDir = path.join(siteDir, 'docs');
 const staticDir = path.join(siteDir, 'static');
 const require = createRequire(import.meta.url);
 
-const BASE_URL = 'https://forgego.github.io/forge';
+const BASE_URL = 'https://gosaz-dev.github.io/gosaz';
 
 function parseFrontmatter(raw) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);

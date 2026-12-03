@@ -2,7 +2,7 @@ package core
 
 import (
 	"context"
-	apicore "github.com/forgego/forge/api/core"
+	apicore "github.com/gosaz-dev/gosaz/api/core"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"testing"

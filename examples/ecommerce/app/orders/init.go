@@ -1,6 +1,6 @@
 package orders
 
-import "github.com/forgego/forge/db"
+import "github.com/gosaz-dev/gosaz/db"
 
 // Init initializes the orders package with database connection
 func Init(database *db.DB) {

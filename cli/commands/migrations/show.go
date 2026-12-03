@@ -5,12 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate"
-	"github.com/forgego/forge/db/migrate/runner"
-	dbstate "github.com/forgego/forge/db/migrate/state"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
+	dbstate "github.com/gosaz-dev/gosaz/db/migrate/state"
 	"github.com/spf13/cobra"
 )
 

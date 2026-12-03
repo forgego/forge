@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -165,7 +165,7 @@ func TestRouterRegister_RejectsMisconfiguredViewSets(t *testing.T) {
 		{"typed nil model", NewBaseViewSet(newCheckSerializer, newCheckManager(t), nilModel), []string{"model is a nil *api.checkedModel"}},
 		{"non-pointer model", NewBaseViewSet(newCheckSerializer, newCheckManager(t), checkedModel{}), []string{"model must be a pointer to a struct, got api.checkedModel"}},
 		{"nil queryset", newCheckViewSet(nil), []string{"Queryset is nil"}},
-		{"typed nil manager", newCheckViewSet(nilManager), []string{"Queryset is a nil *orm.Manager[github.com/forgego/forge/api.checkedModel]"}},
+		{"typed nil manager", newCheckViewSet(nilManager), []string{"Queryset is a nil *orm.Manager[github.com/gosaz-dev/gosaz/api.checkedModel]"}},
 		{"read-only queryset on writable viewset", newCheckViewSet(readable), []string{
 			"missing Create(context.Context, *Model) error, needed by create",
 			"missing Update(context.Context, *Model) error, needed by update and partial_update",

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/db/migrate/state"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
 )
 
 func TestDetectDependenciesRejectsUnreadableMigration(t *testing.T) {
@@ -39,7 +39,7 @@ func TestGenerateRejectsDependencyReadFailureAfterStateLoad(t *testing.T) {
 	models := t.TempDir()
 	migrations := t.TempDir()
 	if err := os.WriteFile(filepath.Join(models, "models.go"), []byte(`package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type User struct { schema.BaseSchema; ID int64 }
 func (User) Fields() []schema.Field { return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()} }
 `), 0600); err != nil {

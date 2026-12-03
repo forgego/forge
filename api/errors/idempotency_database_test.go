@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	gosazdb "github.com/forgego/forge/db"
-	"github.com/forgego/forge/stores"
+	gosazdb "github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/stores"
 	_ "github.com/mattn/go-sqlite3"
 )
 

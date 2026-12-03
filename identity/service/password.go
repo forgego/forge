@@ -9,10 +9,10 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/forgego/forge/identity/config"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/repository"
-	"github.com/forgego/forge/identity/utils"
+	"github.com/gosaz-dev/gosaz/identity/config"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/repository"
+	"github.com/gosaz-dev/gosaz/identity/utils"
 )
 
 var ErrResetNotifierNotConfigured = fmt.Errorf("password reset notifier is not configured")

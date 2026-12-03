@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/forgego/forge/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/models"
 )
 
 type backendWithAccountState struct {

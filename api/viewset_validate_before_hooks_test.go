@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	gosazhttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

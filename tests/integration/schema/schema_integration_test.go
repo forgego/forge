@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate"
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // TestSchemaBuilders_MigrationIntegration tests that schema builders work correctly
@@ -49,7 +49,7 @@ func TestSchemaBuilders_MigrationIntegration(t *testing.T) {
 	// Create a model using all the refactored schema builders
 	modelContent := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Product struct {
 	schema.BaseSchema
@@ -203,7 +203,7 @@ func TestSchemaBuilders_ComplexModel(t *testing.T) {
 	// Create a complex model using all field types
 	modelContent := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type ComplexModel struct {
 	schema.BaseSchema
@@ -329,7 +329,7 @@ func TestSchemaBuilders_FieldOptionsIntegration(t *testing.T) {
 	// Create model with various field options
 	modelContent := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type OptionsModel struct {
 	schema.BaseSchema

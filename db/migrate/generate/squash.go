@@ -1,6 +1,6 @@
 package generate
 
-import gosazerrors "github.com/forgego/forge/errors"
+import gosazerrors "github.com/gosaz-dev/gosaz/errors"
 
 // Squasher squashes multiple migrations into a single migration
 type Squasher struct {

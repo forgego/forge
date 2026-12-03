@@ -6,10 +6,10 @@ import (
 	"io"
 	"strings"
 
-	auditmigrations "github.com/forgego/forge/audit/migrations"
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db/migrate/runner"
-	"github.com/forgego/forge/internal/embeddedmigrate"
+	auditmigrations "github.com/gosaz-dev/gosaz/audit/migrations"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/internal/embeddedmigrate"
 	"github.com/spf13/cobra"
 )
 

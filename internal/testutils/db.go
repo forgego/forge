@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/forgego/forge/config"
+	"github.com/gosaz-dev/gosaz/config"
 	"github.com/lib/pq"
 )
 

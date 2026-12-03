@@ -1,7 +1,7 @@
 package project
 
 import (
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/core"
 	"github.com/spf13/cobra"
 )
 

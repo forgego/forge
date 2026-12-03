@@ -5,7 +5,7 @@ import (
 	"log"
 	"strings"
 
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 // adaptDDL rewrites PostgreSQL-specific DDL for SQLite, which requires

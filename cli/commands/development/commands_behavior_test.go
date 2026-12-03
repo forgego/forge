@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/config"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/config"
 	"github.com/spf13/cobra"
 )
 

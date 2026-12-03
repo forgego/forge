@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
-	codegen "github.com/forgego/forge/codegen"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
 	"github.com/stretchr/testify/require"
 )
 
@@ -19,7 +19,7 @@ func TestAuthScaffoldBuildsAsExternalModule(t *testing.T) {
 	gosazPath, err := filepath.Abs("../../..")
 	require.NoError(t, err)
 	projectPath := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "go.mod"), []byte("module example.com/authscaffold\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "go.mod"), []byte("module example.com/authscaffold\n\ngo 1.23\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => "+gosazPath+"\n"), 0644))
 
 	originalWD, err := os.Getwd()
 	require.NoError(t, err)
@@ -45,7 +45,7 @@ func TestWireAuthAPIUsesDatabaseAndConfiguredSigningKey(t *testing.T) {
 
 import (
 	stdlog "log"
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/server"
 )
 
 func configure() {

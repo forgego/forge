@@ -11,7 +11,7 @@ import (
 func TestLiteralChoicePairsAreParsed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "models.go")
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Order struct { schema.BaseSchema }
 func (Order) Fields() []schema.Field {
 	return []schema.Field{
@@ -41,7 +41,7 @@ func (Order) Fields() []schema.Field {
 func TestComputedChoicePairsAreRejected(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "models.go")
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Order struct { schema.BaseSchema }
 func (Order) Fields() []schema.Field {
 	return []schema.Field{
@@ -64,7 +64,7 @@ func (Order) Fields() []schema.Field {
 func TestLiteralChoicesOptsAreParsed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "models.go")
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Order struct { schema.BaseSchema }
 func (Order) Fields() []schema.Field {
 	return []schema.Field{
@@ -115,7 +115,7 @@ func TestComputedChoicesOptsAreRejected(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "models.go")
-			source := "package models\nimport \"github.com/forgego/forge/schema\"\ntype Order struct { schema.BaseSchema }\nfunc (Order) Fields() []schema.Field {\n\treturn []schema.Field{\n\t\tschema.StringField(\"status\", " + tc.expr + "),\n\t}\n}"
+			source := "package models\nimport \"github.com/gosaz-dev/gosaz/schema\"\ntype Order struct { schema.BaseSchema }\nfunc (Order) Fields() []schema.Field {\n\treturn []schema.Field{\n\t\tschema.StringField(\"status\", " + tc.expr + "),\n\t}\n}"
 			if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 				t.Fatal(err)
 			}

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/utils"
+	"github.com/gosaz-dev/gosaz/utils"
 )
 
 // scanRows scans rows into model instances

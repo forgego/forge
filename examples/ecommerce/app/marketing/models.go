@@ -3,8 +3,8 @@ package marketing
 import (
 	"context"
 
-	"github.com/forgego/forge/registry"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/registry"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Coupon represents discount codes and promotions

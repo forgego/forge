@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/state"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
 )
 
 // DependencyDetector detects dependencies from changes and SQL

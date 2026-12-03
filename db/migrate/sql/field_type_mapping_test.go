@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	generator "github.com/forgego/forge/codegen"
+	generator "github.com/gosaz-dev/gosaz/codegen"
 )
 
 func TestFunctionalFieldTypesMapToSameSQLAsBareTypes(t *testing.T) {

@@ -1,7 +1,7 @@
 package engagement
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // RecentlyViewed tracks recently viewed products by customers

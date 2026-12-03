@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/forgego/forge/api/exceptions"
+	"github.com/gosaz-dev/gosaz/api/exceptions"
 )
 
 // ErrorMapper maps various error types to Problem Details

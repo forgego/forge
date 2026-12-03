@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/registry"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/registry"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 var slugRegex = regexp.MustCompile(`[^a-z0-9]+`)

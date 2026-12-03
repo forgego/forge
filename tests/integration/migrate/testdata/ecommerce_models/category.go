@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Category represents a product category with hierarchical structure

@@ -55,14 +55,14 @@ import (
     "net/http/httptest"
     "strconv"
     "testing"
-    "github.com/forgego/forge/api"
-    "github.com/forgego/forge/api/docs"
-    "github.com/forgego/forge/api/throttling"
-    dbpkg "github.com/forgego/forge/db"
-    "github.com/forgego/forge/identity"
-    "github.com/forgego/forge/orm"
-    "github.com/forgego/forge/schema"
-    "github.com/forgego/forge/server"
+    "github.com/gosaz-dev/gosaz/api"
+    "github.com/gosaz-dev/gosaz/api/docs"
+    "github.com/gosaz-dev/gosaz/api/throttling"
+    dbpkg "github.com/gosaz-dev/gosaz/db"
+    "github.com/gosaz-dev/gosaz/identity"
+    "github.com/gosaz-dev/gosaz/orm"
+    "github.com/gosaz-dev/gosaz/schema"
+    "github.com/gosaz-dev/gosaz/server"
     "github.com/go-chi/chi/v5"
 )
 var _ = []any{context.Background, errors.New, http.MethodGet, httptest.NewRecorder, strconv.Itoa, api.NewRouter, docs.NewOpenAPIGenerator, throttling.NewUserRateThrottle, dbpkg.NewDBWithDriver, identity.SetupIdentitySystem, orm.F, schema.Int64Field, server.NewRouter, chi.URLParam}
@@ -255,7 +255,7 @@ func NewProductSerializer() api.Serializer { return &ProductSerializer{api.NewBa
 			if err := os.WriteFile(filepath.Join(dir, "sample_test.go"), []byte(source), 0644); err != nil {
 				t.Fatal(err)
 			}
-			mod := fmt.Sprintf("module example.com/docsample\n\ngo 1.26.11\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => %s\n", root)
+			mod := fmt.Sprintf("module example.com/docsample\n\ngo 1.26.11\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => %s\n", root)
 			if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0644); err != nil {
 				t.Fatal(err)
 			}
