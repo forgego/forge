@@ -91,7 +91,8 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	buildOut, err := buildCmd.CombinedOutput()
 	require.NoError(t, err, "failed to build old saz CLI from tag %s:\n%s", tag, string(buildOut))
 
-	// Step 3: Run old CLI new, point replace at old source, write migrations, migrate up, seed data
+	// Step 3: Run old CLI new, point replace at old source, write native single-file migrations,
+	// migrate up, seed data. v0.4.0 already uses the native single-file migration engine.
 	projectDir := filepath.Join(tmpDir, "example")
 	newCmd := exec.CommandContext(ctx, oldCLIBin, "new", "example", "--path", projectDir, "--template", "simple", "--database", "sqlite", "--docker=false")
 	newCmd.Dir = tmpDir
@@ -102,12 +103,7 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	require.NoError(t, patchProjectReplace(projectDir, oldSrcDir))
 
 	migrationsDir := filepath.Join(projectDir, "migrations")
-	// The old CLI needs its original split-file format.
-	require.NoError(t, os.MkdirAll(migrationsDir, 0755))
-	legacyUp := filepath.Join(migrationsDir, "000001_create_users.up.sql")
-	legacyDown := filepath.Join(migrationsDir, "000001_create_users.down.sql")
-	testhelpers.WriteFileString(t, legacyUp, usersMigrationUp)
-	testhelpers.WriteFileString(t, legacyDown, usersMigrationDown)
+	writeMigrationFiles(t, migrationsDir)
 
 	oldMigrateCmd := exec.CommandContext(ctx, oldCLIBin, "migrate", "up")
 	oldMigrateCmd.Dir = projectDir
@@ -124,23 +120,22 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	require.NoError(t, dbBefore.QueryRow("SELECT COUNT(*) FROM users").Scan(&countBefore))
 	var userBefore, emailBefore string
 	require.NoError(t, dbBefore.QueryRow("SELECT username, email FROM users WHERE id = 1").Scan(&userBefore, &emailBefore))
+	var ledgerBefore int
+	require.NoError(t, dbBefore.QueryRow("SELECT COUNT(*) FROM gosaz_migrations").Scan(&ledgerBefore))
+	require.GreaterOrEqual(t, ledgerBefore, 1, "native migration ledger must contain at least one row after old CLI migrated")
 	require.NoError(t, dbBefore.Close())
-	t.Logf("seeded database before upgrade: %d row(s), sample: username=%s, email=%s", countBefore, userBefore, emailBefore)
+	t.Logf("seeded database before upgrade: %d user(s), sample: username=%s, email=%s; %d migration record(s)", countBefore, userBefore, emailBefore, ledgerBefore)
 
-	// The native CLI rejects the legacy files, then the legacy ledger after conversion.
+	// Step 4: Switch to HEAD CLI and run migrate up (native-to-native upgrade).
 	require.NoError(t, patchProjectReplace(projectDir, root))
 	stdout, stderr, err := testhelpers.RunCLI(ctx, projectDir, nil, []string{"migrate", "up"}, 60*time.Second)
-	require.Error(t, err)
-	require.Contains(t, stdout+stderr, "legacy migration")
+	require.NoError(t, err, "head saz migrate up failed:\nstdout=%s\nstderr=%s", stdout, stderr)
 
-	require.NoError(t, os.Remove(legacyUp))
-	require.NoError(t, os.Remove(legacyDown))
-	writeMigrationFiles(t, migrationsDir)
+	// Second run must be idempotent — no error and no additional rows applied.
 	stdout, stderr, err = testhelpers.RunCLI(ctx, projectDir, nil, []string{"migrate", "up"}, 60*time.Second)
-	require.Error(t, err)
-	require.Contains(t, stdout+stderr, "legacy migration ledger")
+	require.NoError(t, err, "second head saz migrate up (idempotency) failed:\nstdout=%s\nstderr=%s", stdout, stderr)
 
-	// Both refusals preserve the existing user data.
+	// Step 5: Verify state is fully preserved: users untouched, ledger unchanged.
 	dbAfter, err := sql.Open("sqlite3", dbPath)
 	require.NoError(t, err)
 	defer dbAfter.Close()
@@ -154,10 +149,9 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	require.Equal(t, userBefore, userAfter, "username must be unchanged after upgrade")
 	require.Equal(t, emailBefore, emailAfter, "email must be unchanged after upgrade")
 
-	var nativeLedgerExists bool
-	require.NoError(t, dbAfter.QueryRow(`SELECT EXISTS (SELECT 1 FROM sqlite_master
-		WHERE type = 'table' AND name = 'gosaz_migrations')`).Scan(&nativeLedgerExists))
-	require.False(t, nativeLedgerExists)
+	var ledgerAfter int
+	require.NoError(t, dbAfter.QueryRow("SELECT COUNT(*) FROM gosaz_migrations").Scan(&ledgerAfter))
+	require.Equal(t, ledgerBefore, ledgerAfter, "migration ledger count must be unchanged (no re-applied or lost records)")
 
 	// Step 6: OpenAPI diff
 	runOpenAPIDiff(t, ctx, oldCLIBin, projectDir)
