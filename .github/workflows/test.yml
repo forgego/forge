@@ -334,6 +334,12 @@ jobs:
           go-version: '1.27.4'
           cache-dependency-path: '**/go.sum'
 
+      - name: Download dependencies
+        # TestNewProjectCompiles builds a scaffolded project with GOPROXY=off, so every module (including Windows-only ones like mousetrap) must already be in the module cache; a shard that tests only some packages does not fill it.
+        run: |
+          go mod download
+          (cd tests && go mod download)
+
       - name: Check capability evidence
         if: matrix.shard == 0
         run: go run ./internal/tools/capcheck
@@ -394,6 +400,12 @@ jobs:
         with:
           go-version: '1.27.4'
           cache-dependency-path: '**/go.sum'
+
+      - name: Download dependencies
+        # TestNewProjectCompiles builds a scaffolded project with GOPROXY=off, so every module (including Windows-only ones like mousetrap) must already be in the module cache; a shard that tests only some packages does not fill it.
+        run: |
+          go mod download
+          (cd tests && go mod download)
 
       - name: Build test reporter
         id: reporter
