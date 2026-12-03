@@ -11,7 +11,13 @@ the change.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- Projects build with `CGO_ENABLED=0` again. In v0.3.0 the SQLite error
+  handling in `internal/dberrors` and `api/errors` needed cgo, so the
+  generated Dockerfile, which builds the server with `CGO_ENABLED=0`, failed
+  with `undefined: sqlite3.Error`. The SQLite parts now build only with cgo.
+  CI builds the module without cgo to catch this again.
 
 ## v0.3.0 (2026-12-03)
 
