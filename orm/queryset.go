@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	gosazerrors "github.com/forgego/forge/errors"
-	"github.com/forgego/forge/schema"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 var aggregateChainError = gosazerrors.NewNotImplementedError("QuerySet.Aggregate chained into a row query; use AggregateValues")

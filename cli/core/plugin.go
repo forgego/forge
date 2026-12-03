@@ -1,7 +1,7 @@
 package core
 
 import (
-	"github.com/forgego/forge/registry"
+	"github.com/gosaz-dev/gosaz/registry"
 )
 
 // CLIPlugin allows plugins to add CLI commands

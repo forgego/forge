@@ -3,7 +3,7 @@ package core
 import (
 	"time"
 
-	"github.com/forgego/forge/admin/components"
+	"github.com/gosaz-dev/gosaz/admin/components"
 )
 
 // AdminContractVersion defines the current version of the admin API contract.

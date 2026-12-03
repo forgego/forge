@@ -24,11 +24,11 @@ func TestGeneratedAPIRegistersAndRejectsUnknownFields(t *testing.T) {
 	require.NoError(t, os.MkdirAll(pkgDir, 0o755))
 
 	require.NoError(t, os.WriteFile(filepath.Join(moduleDir, "go.mod"), []byte(
-		"module example.com/apiruntime\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"), 0o644))
+		"module example.com/apiruntime\n\ngo 1.23\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => "+gosazPath+"\n"), 0o644))
 
 	require.NoError(t, os.WriteFile(filepath.Join(pkgDir, "models.go"), []byte(`package catalog
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Product struct {
 	schema.BaseSchema
@@ -60,7 +60,7 @@ import (
 	"strings"
 	"testing"
 
-	gosazhttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 func TestGeneratedAPI(t *testing.T) {
@@ -104,11 +104,11 @@ func TestGeneratedReadOnlyViewSet(t *testing.T) {
 	require.NoError(t, os.MkdirAll(pkgDir, 0o755))
 
 	require.NoError(t, os.WriteFile(filepath.Join(moduleDir, "go.mod"), []byte(
-		"module example.com/readonlyapi\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"), 0o644))
+		"module example.com/readonlyapi\n\ngo 1.23\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => "+gosazPath+"\n"), 0o644))
 
 	require.NoError(t, os.WriteFile(filepath.Join(pkgDir, "models.go"), []byte(`package webshops
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Webshop struct {
 	schema.BaseSchema
@@ -136,10 +136,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/permissions"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/permissions"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 func TestGeneratedViewSetReadOnlyFieldAndResponses(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sync"
 
-	gosazerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
 )
 
 // Plugin is the main interface that all plugins must implement

@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/dialect"
-	"github.com/forgego/forge/internal/testutils"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/dialect"
+	"github.com/gosaz-dev/gosaz/internal/testutils"
+	"github.com/gosaz-dev/gosaz/schema"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

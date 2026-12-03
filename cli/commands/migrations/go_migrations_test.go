@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/core"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/stretchr/testify/require"
 )
@@ -86,7 +86,7 @@ func TestDelegationEndToEndWithGoRun(t *testing.T) {
 	require.NoError(t, os.MkdirAll(cmdDir, 0755))
 
 	dbPath := filepath.Join(projectDir, "app.db")
-	goMod := "module example.com/e2ego\n\ngo 1.26.11\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => " + repoRoot + "\n"
+	goMod := "module example.com/e2ego\n\ngo 1.26.11\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => " + repoRoot + "\n"
 	require.NoError(t, os.WriteFile(filepath.Join(projectDir, "go.mod"), []byte(goMod), 0600))
 
 	// Reuse the repo's go.sum for faster offline module resolution if present.
@@ -101,8 +101,8 @@ import (
 	"os"
 
 	"example.com/e2ego/migrations"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/migrate/appcli"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/migrate/appcli"
 )
 
 func main() {
@@ -123,7 +123,7 @@ func main() {
 import (
 	"embed"
 
-	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
 )
 
 //go:embed *
@@ -147,7 +147,7 @@ func Source() runner.Source {
 import (
 	"context"
 
-	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
 )
 
 func init() {

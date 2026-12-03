@@ -1,6 +1,6 @@
 package filters
 
-import "github.com/forgego/forge/orm"
+import "github.com/gosaz-dev/gosaz/orm"
 
 type modelSchemaProvider interface {
 	GetModelSchema() *orm.ModelSchema

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	gosazerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
 )
 
 func TestRegisterPluginUnsupportedPluginTypes(t *testing.T) {

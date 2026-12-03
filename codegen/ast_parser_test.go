@@ -10,7 +10,7 @@ func TestParseFile_ExtractsHooksFromStructLiteral(t *testing.T) {
 	src := `package models
 import (
 	"context"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type User struct { schema.BaseSchema }
@@ -45,7 +45,7 @@ func (hookHelpers) afterSave(ctx context.Context, instance interface{}) error { 
 func TestParseDirectory_DiscoversModelDefinitionsFromSource(t *testing.T) {
 	dir := t.TempDir()
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema }
 func (Product) Fields() []schema.Field { return []schema.Field{schema.StringField("name")} }
 func (Product) Meta() schema.Meta { return schema.Meta{TableName: "products"} }
@@ -66,7 +66,7 @@ func TestParseFile_ExtractsHooksFromBuilderChain(t *testing.T) {
 	src := `package models
 import (
 	"context"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type User struct { schema.BaseSchema }
@@ -100,7 +100,7 @@ func TestParseFile_ExtractsHooksFromAssignedVariable(t *testing.T) {
 	src := `package models
 import (
 	"context"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type User struct { schema.BaseSchema }
@@ -124,7 +124,7 @@ func beforeSave(ctx context.Context, instance interface{}) error { return nil }
 
 func TestParseFile_HandlesNilHooks(t *testing.T) {
 	src := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type User struct { schema.BaseSchema }
 
@@ -142,7 +142,7 @@ func (User) Hooks() *schema.ModelHooks {
 
 func TestParseFile_ExtractsFieldsFromAssignedVariableAndAppend(t *testing.T) {
 	src := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Product struct { schema.BaseSchema }
 
@@ -178,7 +178,7 @@ func (Product) Fields() []schema.Field {
 
 func TestParseFile_ExtractsRelationsFromAssignedVariable(t *testing.T) {
 	src := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Order struct { schema.BaseSchema }
 
@@ -203,7 +203,7 @@ func (Order) Relations() []schema.Relation {
 
 func TestParseFile_ExtractsMetaFromAssignedVariable(t *testing.T) {
 	src := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct { schema.BaseSchema }
 
@@ -230,7 +230,7 @@ func (Customer) Meta() schema.Meta {
 
 func TestParseFile_DecimalLargeFloatValidationTag(t *testing.T) {
 	src := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Account struct { schema.BaseSchema }
 
@@ -274,7 +274,7 @@ func parseSingleModelDefinition(t *testing.T, src string) *ModelDefinition {
 // when left empty, so its generated validation tag must not require a value.
 func TestParseFile_DatabaseFunctionDefaultIsNotRequiredByTag(t *testing.T) {
 	src := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Item struct { schema.BaseSchema }
 

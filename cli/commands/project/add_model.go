@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/AlecAivazis/survey/v2"
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/core"
 	"github.com/spf13/cobra"
 )
 
@@ -338,7 +338,7 @@ func registerModelInAdmin(adminPath, appName, modelName string) error {
 	contentStr := string(content)
 	if !strings.Contains(contentStr, registrationComment) {
 		// Add import if needed
-		if !strings.Contains(contentStr, "github.com/forgego/forge/admin") {
+		if !strings.Contains(contentStr, "github.com/gosaz-dev/gosaz/admin") {
 			// This is a simplified version - in production, use AST parsing
 		}
 

@@ -1,8 +1,8 @@
 package generate_test
 
 import (
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/generate"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/generate"
 	"github.com/stretchr/testify/require"
 	"os"
 	"path/filepath"
@@ -18,7 +18,7 @@ func TestMigrationRefusesUnsupportedModelExpressionsBeforeWriting(t *testing.T) 
 			migrations := filepath.Join(dir, "migrations")
 			require.NoError(t, os.MkdirAll(models, 0700))
 			source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Item struct{schema.BaseSchema}
 func(Item)Fields()[]schema.Field{return []schema.Field{schema.Int64Field("id",schema.Primary()),schema.StringField("name")}}
 func(Item)Meta()schema.Meta{return schema.Meta{TableName:TABLE_EXPR}}

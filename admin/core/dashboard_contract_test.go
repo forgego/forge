@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/forgego/forge/admin/components"
+	"github.com/gosaz-dev/gosaz/admin/components"
 )
 
 func TestDashboardLayoutSerializesStats(t *testing.T) {

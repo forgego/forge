@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/forgego/forge/admin/core"
+	"github.com/gosaz-dev/gosaz/admin/core"
 )
 
 type adminSession struct {

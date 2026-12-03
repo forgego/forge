@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // FilterSet is the main entry point for filtering

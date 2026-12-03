@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/migrations"
-	"github.com/forgego/forge/internal/embeddedmigrate"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/migrations"
+	"github.com/gosaz-dev/gosaz/internal/embeddedmigrate"
 )
 
 // MigrationsTable records which built-in identity migrations are applied. It is

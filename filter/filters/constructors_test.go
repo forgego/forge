@@ -3,7 +3,7 @@ package filters
 import (
 	"testing"
 
-	"github.com/forgego/forge/filter"
+	"github.com/gosaz-dev/gosaz/filter"
 )
 
 func TestDocumentedFilterConstructors(t *testing.T) {

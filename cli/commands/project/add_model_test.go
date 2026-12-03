@@ -29,7 +29,7 @@ func TestGenerateFieldCodeUsesFunctionalConstructors(t *testing.T) {
 }
 
 func TestGenerateModelCodeParses(t *testing.T) {
-	code := "package blog\n\nimport \"github.com/forgego/forge/schema\"\n" +
+	code := "package blog\n\nimport \"github.com/gosaz-dev/gosaz/schema\"\n" +
 		generateModelCode("blog", "Post", "posts", []FieldDefinition{{Name: "title", Type: "String", Required: true}})
 	_, err := parser.ParseFile(token.NewFileSet(), "models.go", code, 0)
 	require.NoError(t, err)

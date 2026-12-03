@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"fmt"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/dialect"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/dialect"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // ModelWithID is a type constraint for models that have an ID field

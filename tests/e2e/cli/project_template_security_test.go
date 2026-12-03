@@ -13,7 +13,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 func TestProjectTemplateSecurity(t *testing.T) {

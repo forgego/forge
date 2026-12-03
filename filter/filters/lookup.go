@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/forgego/forge/filter"
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/filter"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // LookupFilter allows dynamic lookup selection

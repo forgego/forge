@@ -3,8 +3,8 @@ package inventory
 import (
 	"context"
 
-	"github.com/forgego/forge/registry"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/registry"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Warehouse represents a physical warehouse or storage location

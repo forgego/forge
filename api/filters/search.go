@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // SearchFilter provides full-text search across multiple fields

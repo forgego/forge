@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // MockModel for testing

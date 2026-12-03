@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 var ErrConcurrentChange = errors.New("identity record changed concurrently")

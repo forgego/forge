@@ -1,6 +1,6 @@
 package service
 
-import "github.com/forgego/forge/identity/repository"
+import "github.com/gosaz-dev/gosaz/identity/repository"
 
 func sharedTokenTransaction(users repository.UserRepository, tokens repository.TokenRepository) bool {
 	return repository.SharesBuiltInTokenTransaction(users, tokens)

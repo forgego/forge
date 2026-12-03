@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/cli/commands/generation"
-	"github.com/forgego/forge/cli/core"
-	codegen "github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate"
-	migratecore "github.com/forgego/forge/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/cli/commands/generation"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate"
+	migratecore "github.com/gosaz-dev/gosaz/db/migrate/core"
 )
 
 // The fixtures under testdata/dsl define the schema DSL contract that
@@ -299,7 +299,7 @@ func TestSupportedDSLCompiles(t *testing.T) {
 	}
 	generateFixture(t, pkg)
 	generateFixture(t, guidePkg)
-	goMod := fmt.Sprintf("module example.com/dslfixture\n\ngo 1.26.0\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => %s\n", root)
+	goMod := fmt.Sprintf("module example.com/dslfixture\n\ngo 1.26.0\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => %s\n", root)
 	if err := os.WriteFile(filepath.Join(module, "go.mod"), []byte(goMod), 0o644); err != nil {
 		t.Fatal(err)
 	}

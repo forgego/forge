@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/internal/dberrors"
-	"github.com/forgego/forge/internal/deleteerrors"
-	validation "github.com/forgego/forge/validate"
+	"github.com/gosaz-dev/gosaz/internal/dberrors"
+	"github.com/gosaz-dev/gosaz/internal/deleteerrors"
+	validation "github.com/gosaz-dev/gosaz/validate"
 )
 
 // respondWriteError reports a failed single-object create or update.

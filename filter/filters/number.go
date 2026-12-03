@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/forgego/forge/filter"
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/filter"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // NumberFilter filters numeric fields

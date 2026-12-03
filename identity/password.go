@@ -1,7 +1,7 @@
 package identity
 
 import (
-	"github.com/forgego/forge/identity/utils"
+	"github.com/gosaz-dev/gosaz/identity/utils"
 )
 
 // Re-export password utilities for backward compatibility

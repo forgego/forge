@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/cli/commands/generation"
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/commands/generation"
+	"github.com/gosaz-dev/gosaz/cli/core"
 	"github.com/stretchr/testify/require"
 )
 
@@ -58,7 +58,7 @@ func TestAuthScaffoldGenerateProducesCompilablePackage(t *testing.T) {
 	projectPath := t.TempDir()
 	require.NoError(t, os.WriteFile(
 		filepath.Join(projectPath, "go.mod"),
-		[]byte("module example.com/authregen\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"),
+		[]byte("module example.com/authregen\n\ngo 1.23\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => "+gosazPath+"\n"),
 		0644,
 	))
 

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/repository"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/repository"
 )
 
 type stateSessionRepository struct{ repository.SessionRepository }

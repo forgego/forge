@@ -401,13 +401,13 @@ func TestPackageLevelSkip(t *testing.T) {
 }
 
 func TestAllowSkip(t *testing.T) {
-	input := `{"Action":"output","Package":"github.com/forgego/forge/tests/pkg_migrations","Test":"TestMigrationApplySQLite","Output":"SQLite migration apply is unverified\n"}
-{"Action":"skip","Package":"github.com/forgego/forge/tests/pkg_migrations","Test":"TestMigrationApplySQLite"}
+	input := `{"Action":"output","Package":"github.com/gosaz-dev/gosaz/tests/pkg_migrations","Test":"TestMigrationApplySQLite","Output":"SQLite migration apply is unverified\n"}
+{"Action":"skip","Package":"github.com/gosaz-dev/gosaz/tests/pkg_migrations","Test":"TestMigrationApplySQLite"}
 `
 	t.Run("fails without allow-skip", func(t *testing.T) {
 		var out bytes.Buffer
 		code, err := run(strings.NewReader(input), &out, options{
-			requireNoSkip: patterns{"^github.com/forgego/forge/tests/(integration|pkg_migrations|e2e)"},
+			requireNoSkip: patterns{"^github.com/gosaz-dev/gosaz/tests/(integration|pkg_migrations|e2e)"},
 		})
 		if code != 1 || err != nil {
 			t.Fatalf("run = (%d, %v), want code 1", code, err)
@@ -420,7 +420,7 @@ func TestAllowSkip(t *testing.T) {
 	t.Run("passes with matching allow-skip", func(t *testing.T) {
 		var out bytes.Buffer
 		code, err := run(strings.NewReader(input), &out, options{
-			requireNoSkip: patterns{"^github.com/forgego/forge/tests/(integration|pkg_migrations|e2e)"},
+			requireNoSkip: patterns{"^github.com/gosaz-dev/gosaz/tests/(integration|pkg_migrations|e2e)"},
 			allowSkip:     patterns{"tests/pkg_migrations$ ^TestMigrationApplySQLite$"},
 		})
 		if code != 0 || err != nil {
@@ -431,7 +431,7 @@ func TestAllowSkip(t *testing.T) {
 		if strings.Contains(s, "REQUIRED TEST SKIPPED") {
 			t.Errorf("did not expect required test skipped, got: %s", s)
 		}
-		if !strings.Contains(norm, "github.com/forgego/forge/tests/pkg_migrations 0 0 1 0") {
+		if !strings.Contains(norm, "github.com/gosaz-dev/gosaz/tests/pkg_migrations 0 0 1 0") {
 			t.Errorf("expected 1 skip recorded in table, got: %s", s)
 		}
 	})
@@ -439,7 +439,7 @@ func TestAllowSkip(t *testing.T) {
 	t.Run("fails if allow-skip pattern does not match test", func(t *testing.T) {
 		var out bytes.Buffer
 		code, err := run(strings.NewReader(input), &out, options{
-			requireNoSkip: patterns{"^github.com/forgego/forge/tests/(integration|pkg_migrations|e2e)"},
+			requireNoSkip: patterns{"^github.com/gosaz-dev/gosaz/tests/(integration|pkg_migrations|e2e)"},
 			allowSkip:     patterns{"tests/pkg_migrations$ ^OtherTest$"},
 		})
 		if code != 1 || err != nil {

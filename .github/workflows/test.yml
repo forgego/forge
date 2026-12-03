@@ -418,7 +418,7 @@ jobs:
           # Run package binaries serially (-p 1) because all packages share GOSAZ_TEST_DATABASE_URL and CleanupDB truncates tables.
           # TestUpgradeFromPreviousRelease skips until the first Gosaz release (v0.4.0) exists; remove this --allow-skip after tagging it.
           pkgs=$(go list ./... | awk -v n=2 -v i=${{ matrix.shard }} 'NR % n == i')
-          go test -count=1 -p 1 -json $pkgs | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/tests-report.txt" --require-no-skip '^github.com/forgego/forge/tests/(integration|pkg_migrations|e2e)' --allow-skip '/tests/e2e/cli$ ^TestUpgradeFromPreviousRelease$'
+          go test -count=1 -p 1 -json $pkgs | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/tests-report.txt" --require-no-skip '^github.com/gosaz-dev/gosaz/tests/(integration|pkg_migrations|e2e)' --allow-skip '/tests/e2e/cli$ ^TestUpgradeFromPreviousRelease$'
 
       - name: Upload release evidence
         if: always()

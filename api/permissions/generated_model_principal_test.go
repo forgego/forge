@@ -5,9 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/identity/principal"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/identity/principal"
 )
 
 // generatedMember mirrors the primary key spelling produced by Gosaz's model

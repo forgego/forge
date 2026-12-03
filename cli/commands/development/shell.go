@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/forgego/forge/cli/core"
-	generator "github.com/forgego/forge/codegen"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	generator "github.com/gosaz-dev/gosaz/codegen"
 	"github.com/spf13/cobra"
 )
 

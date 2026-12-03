@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/forgego/forge/stores"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/stores"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 	"github.com/stretchr/testify/require"
 )
 

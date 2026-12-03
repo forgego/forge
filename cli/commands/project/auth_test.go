@@ -14,13 +14,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/permissions"
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/identity"
-	gosazhttp "github.com/forgego/forge/server"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/permissions"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/identity"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/require"
 )
 

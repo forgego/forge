@@ -6,14 +6,14 @@ import (
 )
 
 // modulePath is the Go module that contains the CLI and the framework.
-const modulePath = "github.com/forgego/forge"
+const modulePath = "github.com/gosaz-dev/gosaz"
 
 // fallbackVersion is used when the binary carries no module version, as in a
 // local `go build` from a checkout. Update it when tagging a release.
 const fallbackVersion = "v0.3.0"
 
 // Version reports the version of the Gosaz module this binary was built from.
-// `go install github.com/forgego/forge/cmd/saz@vX.Y.Z` records vX.Y.Z (or a
+// `go install github.com/gosaz-dev/gosaz/cmd/saz@vX.Y.Z` records vX.Y.Z (or a
 // pseudo-version for a commit) in the binary's build information.
 func Version() string {
 	info, ok := debug.ReadBuildInfo()

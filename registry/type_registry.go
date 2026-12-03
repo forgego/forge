@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // TypeInfo provides type information for a registered type

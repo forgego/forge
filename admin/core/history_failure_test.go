@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/forgego/forge/api/errors"
-	"github.com/forgego/forge/audit"
+	"github.com/gosaz-dev/gosaz/api/errors"
+	"github.com/gosaz-dev/gosaz/audit"
 	"github.com/stretchr/testify/require"
 )
 

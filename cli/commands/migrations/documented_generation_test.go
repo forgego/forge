@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
 // --with-down writes matching up and down SQL in one file.
@@ -20,7 +20,7 @@ func TestMakeMigrationsAutoWithDownWritesSingleFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Widget struct { schema.BaseSchema; ID int64; Name string }
 func (Widget) Fields() []schema.Field { return []schema.Field{schema.Int64Field("id",schema.Primary(),schema.AutoIncrement()),schema.StringField("name")} }
 func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }
@@ -53,7 +53,7 @@ func TestMakeMigrationsVerboseUsesOrdinaryGenerationOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Widget struct { schema.BaseSchema; ID int64 }
 func (Widget) Fields() []schema.Field { return []schema.Field{schema.Int64Field("id",schema.Primary(),schema.AutoIncrement())} }
 func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }

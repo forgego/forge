@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/identity/serializers"
-	"github.com/forgego/forge/identity/service"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/identity/serializers"
+	"github.com/gosaz-dev/gosaz/identity/service"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 // UserHandler handles user management endpoints

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/admin/core"
+	"github.com/gosaz-dev/gosaz/admin/core"
 )
 
 type lifetimeTokens struct{ ttl time.Duration }

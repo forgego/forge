@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	gosazapi "github.com/forgego/forge/api"
-	apitesting "github.com/forgego/forge/api/testing"
-	gosazhttp "github.com/forgego/forge/server"
+	gosazapi "github.com/gosaz-dev/gosaz/api"
+	apitesting "github.com/gosaz-dev/gosaz/api/testing"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

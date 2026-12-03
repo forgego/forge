@@ -18,7 +18,7 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 func TestUpgradeFromPreviousRelease(t *testing.T) {
@@ -199,11 +199,11 @@ func patchProjectReplace(projectDir, targetPath string) error {
 		return err
 	}
 
-	replaceDirective := fmt.Sprintf("replace github.com/forgego/forge => %s", targetPath)
+	replaceDirective := fmt.Sprintf("replace github.com/gosaz-dev/gosaz => %s", targetPath)
 	lines := strings.Split(string(content), "\n")
 	found := false
 	for i, line := range lines {
-		if strings.HasPrefix(strings.TrimSpace(line), "replace github.com/forgego/forge =>") {
+		if strings.HasPrefix(strings.TrimSpace(line), "replace github.com/gosaz-dev/gosaz =>") {
 			lines[i] = replaceDirective
 			found = true
 			break

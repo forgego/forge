@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/service"
 	"github.com/go-chi/chi/v5"
+	"github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/service"
 	"github.com/stretchr/testify/require"
 )
 

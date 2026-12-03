@@ -1,6 +1,6 @@
 package api
 
-import "github.com/forgego/forge/api/docs"
+import "github.com/gosaz-dev/gosaz/api/docs"
 
 // DocsRoutes converts a slice of RouteDescriptors into docs.Routes.
 // It copies Method, Path, Resource, Action, and Detail. Fields and Security

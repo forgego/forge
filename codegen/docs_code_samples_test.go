@@ -44,7 +44,7 @@ func TestPublishedModelSamplesGenerate(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			model := fencedGoSample(t, tc.path, tc.anchor)
 			if !strings.HasPrefix(model, "package ") {
-				model = "package " + tc.pkg + "\nimport \"github.com/forgego/forge/schema\"\n" + model
+				model = "package " + tc.pkg + "\nimport \"github.com/gosaz-dev/gosaz/schema\"\n" + model
 			}
 			exercise := fmt.Sprintf(`package %s
 import "testing"
@@ -68,7 +68,7 @@ func TestPublishedTypedQuerySamplesRun(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			model := fencedGoSample(t, tc.modelPath, tc.modelAnchor)
 			if !strings.HasPrefix(model, "package ") {
-				model = "package " + tc.pkg + "\nimport \"github.com/forgego/forge/schema\"\n" + model
+				model = "package " + tc.pkg + "\nimport \"github.com/gosaz-dev/gosaz/schema\"\n" + model
 			}
 			sample := fencedGoSample(t, tc.queryPath, tc.queryAnchor)
 			for _, prefix := range []string{"blog.", "models.", "catalog."} {
@@ -80,8 +80,8 @@ func TestPublishedTypedQuerySamplesRun(t *testing.T) {
 import (
     "context"
     "testing"
-    "github.com/forgego/forge/db"
-    "github.com/forgego/forge/orm"
+    "github.com/gosaz-dev/gosaz/db"
+    "github.com/gosaz-dev/gosaz/orm"
 )
 var _ = orm.And
 func TestTypedQueryRuns(t *testing.T) {

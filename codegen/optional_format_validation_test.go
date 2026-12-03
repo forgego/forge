@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	codegen "github.com/forgego/forge/codegen"
-	validate "github.com/forgego/forge/validate"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
+	validate "github.com/gosaz-dev/gosaz/validate"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -15,7 +15,7 @@ import (
 func TestOptionalFormatFieldsRuntimeValidation(t *testing.T) {
 	const src = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Contact struct {
 	schema.BaseSchema

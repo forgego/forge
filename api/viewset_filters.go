@@ -3,9 +3,9 @@ package api
 import (
 	"strings"
 
-	"github.com/forgego/forge/api/exceptions"
-	"github.com/forgego/forge/api/versioning"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/api/exceptions"
+	"github.com/gosaz-dev/gosaz/api/versioning"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // MaxFilterConditions is the maximum number of filter conditions permitted in a single request.

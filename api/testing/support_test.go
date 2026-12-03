@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/principal"
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/principal"
+	"github.com/gosaz-dev/gosaz/server"
 	_ "github.com/mattn/go-sqlite3"
 )
 

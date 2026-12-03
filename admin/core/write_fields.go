@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	validation "github.com/forgego/forge/validate"
+	validation "github.com/gosaz-dev/gosaz/validate"
 )
 
 // writableFields returns the set of fields allowed to be written for instance.

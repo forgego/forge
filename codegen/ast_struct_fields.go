@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/utils"
+	"github.com/gosaz-dev/gosaz/utils"
 )
 
 // reportUndeclaredStructFields reports exported struct fields that have no

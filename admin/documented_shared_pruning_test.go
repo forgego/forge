@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 )
 
 // A token write prunes expired rows from the shared SQLite store.

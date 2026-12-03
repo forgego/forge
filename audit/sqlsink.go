@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	apierrors "github.com/forgego/forge/api/errors"
-	"github.com/forgego/forge/audit/migrations"
-	"github.com/forgego/forge/db"
+	apierrors "github.com/gosaz-dev/gosaz/api/errors"
+	"github.com/gosaz-dev/gosaz/audit/migrations"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 // SQLSink stores events in gosaz_audit_events. Use the supplied transaction

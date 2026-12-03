@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // buildMetadata builds metadata from schema and config

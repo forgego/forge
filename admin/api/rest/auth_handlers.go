@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/netutil"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/netutil"
 )
 
 func decodeLoginPayload(req *http.Request) (string, string, error) {

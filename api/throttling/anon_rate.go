@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/forgego/forge/netutil"
+	"github.com/gosaz-dev/gosaz/netutil"
 )
 
 // AnonRateThrottle throttles anonymous requests by client IP.

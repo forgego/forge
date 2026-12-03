@@ -8,7 +8,7 @@ procedure that enforces them.
 
 ## Versions and tags
 
-- The repository is **one Go module**, `github.com/forgego/forge`, at the
+- The repository is **one Go module**, `github.com/gosaz-dev/gosaz`, at the
   repository root. A release is a tag `vMAJOR.MINOR.PATCH` on a `master`
   commit, with no path prefix. `tests/` and `examples/ecommerce/` are separate
   modules that use `replace ../..`; they are never tagged or published.
@@ -64,7 +64,7 @@ Do these in a release pull request, so the tag lands on a reviewed commit.
    until that run is green. You can also fetch it by hand:
 
    ```bash
-   GOPROXY=https://proxy.golang.org go list -m github.com/forgego/forge@vX.Y.Z
+   GOPROXY=https://proxy.golang.org go list -m github.com/gosaz-dev/gosaz@vX.Y.Z
    ```
 
 9. **GitHub release.** Publish a release for the tag with the changelog entry
@@ -81,7 +81,7 @@ of the root module and of the `tests` module serially:
 go test -count=1 -p 1 -json ./... | testreport --out forge-report.txt \
   --require-no-skip '^github.com/.*/(identity|internal/testutils)'
 (cd tests && go test -count=1 -p 1 -json ./... | testreport --out tests-report.txt \
-  --require-no-skip '^github.com/forgego/forge/tests/(integration|pkg_migrations|e2e)')
+  --require-no-skip '^github.com/gosaz-dev/gosaz/tests/(integration|pkg_migrations|e2e)')
 ```
 
 `internal/tools/testreport` prints pass, fail, skip and package-failure counts
@@ -143,7 +143,7 @@ release candidate commit.
 **1. Consumer on the previous release.**
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@vPREVIOUS
+go install github.com/gosaz-dev/gosaz/cmd/forge@vPREVIOUS
 forge new rehearsal --template simple --database postgres --docker=false
 cd rehearsal
 forge add app blog --example
@@ -166,8 +166,8 @@ cp -r app/blog /tmp/generated-before
 **3. Upgrade to the candidate.**
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@<candidate commit or tag>
-go get github.com/forgego/forge@<candidate commit or tag> && go mod tidy
+go install github.com/gosaz-dev/gosaz/cmd/forge@<candidate commit or tag>
+go get github.com/gosaz-dev/gosaz@<candidate commit or tag> && go mod tidy
 forge generate --models ./app/blog --output ./app/blog
 diff -r /tmp/generated-before app/blog     # every difference must be in the changelog
 go build ./... && go vet ./...
@@ -178,7 +178,7 @@ forge migrate status
 ```
 
 For a candidate that is not pushed yet, use
-`go mod edit -replace github.com/forgego/forge=/path/to/checkout` instead of
+`go mod edit -replace github.com/gosaz-dev/gosaz=/path/to/checkout` instead of
 `go get`, and a `forge` binary built from that checkout.
 
 **4. Verify.** Start the application with the production settings from the
@@ -222,8 +222,8 @@ Copy this into the changelog entry of any release with breaking changes.
 **Who is affected:** <which projects, APIs, commands or configurations>.
 
 1. Update the CLI and the library:
-   `go install github.com/forgego/forge/cmd/forge@vX.Y.Z` and
-   `go get github.com/forgego/forge@vX.Y.Z && go mod tidy`.
+   `go install github.com/gosaz-dev/gosaz/cmd/forge@vX.Y.Z` and
+   `go get github.com/gosaz-dev/gosaz@vX.Y.Z && go mod tidy`.
 2. Regenerate: `forge generate` (plus `--api` if you use it). Expected changes
    in generated code: <list or "none">.
 3. Code changes: <each renamed or removed API, with before and after>.
@@ -256,8 +256,8 @@ When a published version is broken or unsafe:
 3. Add a **Known issues** note to the retracted version's changelog entry and
    say which release fixes it.
 4. After tagging the fix, check that
-   `go list -m -json -retracted github.com/forgego/forge@vX.Y.Z` shows the
+   `go list -m -json -retracted github.com/gosaz-dev/gosaz@vX.Y.Z` shows the
    reason under `Retracted`, and that
-   `go list -m github.com/forgego/forge@latest` resolves to the fix.
+   `go list -m github.com/gosaz-dev/gosaz@latest` resolves to the fix.
 5. For a vulnerability, follow [SECURITY.md](../SECURITY.md) before
    publishing any details.

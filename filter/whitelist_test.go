@@ -2,7 +2,7 @@ package filter
 
 import (
 	"context"
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/orm"
 	"net/http/httptest"
 	"testing"
 )

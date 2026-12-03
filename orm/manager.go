@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/dialect"
-	"github.com/forgego/forge/errors"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/dialect"
+	"github.com/gosaz-dev/gosaz/errors"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // managerConn holds either a *db.DB or a *db.Tx for a Manager.

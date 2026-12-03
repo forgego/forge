@@ -10,8 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	gosazerrors "github.com/forgego/forge/errors"
-	logexporters "github.com/forgego/forge/log/exporters"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
+	logexporters "github.com/gosaz-dev/gosaz/log/exporters"
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"

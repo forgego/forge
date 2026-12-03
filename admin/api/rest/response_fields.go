@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"reflect"
 
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 func hiddenResponseFields(admin core.AdminInterface) []string {

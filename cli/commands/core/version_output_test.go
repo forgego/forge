@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	clientcore "github.com/forgego/forge/cli/core"
+	clientcore "github.com/gosaz-dev/gosaz/cli/core"
 )
 
 // The CLI prints the module version selected by build information.

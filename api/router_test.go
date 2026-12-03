@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	gosazhttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/assert"
 )
 

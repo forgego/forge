@@ -1,6 +1,6 @@
 package parse
 
-import "github.com/forgego/forge/db/migrate/sqlfile"
+import "github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 
 // Statement represents a scanned SQL statement with its position and comments.
 type Statement struct {

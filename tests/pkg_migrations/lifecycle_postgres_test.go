@@ -15,18 +15,18 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	migrationcmds "github.com/forgego/forge/cli/commands/migrations"
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/migrate/runner"
-	"github.com/forgego/forge/db/migrate/sqlfile"
-	"github.com/forgego/forge/tests/testhelpers"
+	migrationcmds "github.com/gosaz-dev/gosaz/cli/commands/migrations"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // Models for the lifecycle test, written in the functional DSL that compiles.
 const lifecycleModelsV1 = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct {
 	schema.BaseSchema
@@ -74,7 +74,7 @@ func (Order) Relations() []schema.Relation {
 // on orders, and a UNIQUE constraint on customers.
 const lifecycleModelsV2 = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct {
 	schema.BaseSchema

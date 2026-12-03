@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/forgego/forge/admin/components"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/admin/components"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 // mockAdmin implements AdminInterface for testing

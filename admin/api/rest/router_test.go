@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/admin/core"
-	apicore "github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/models"
 	"github.com/go-chi/chi/v5"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	apicore "github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

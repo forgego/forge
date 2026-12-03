@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/forgego/forge/registry"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/registry"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Cart represents a shopping cart

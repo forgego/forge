@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/forgego/forge/operation"
+	"github.com/gosaz-dev/gosaz/operation"
 )
 
 const ApproveOrderPermission = "orders.approve_order"

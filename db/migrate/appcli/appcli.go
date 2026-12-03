@@ -6,10 +6,10 @@ import (
 	"io"
 	"os"
 
-	migrationscmd "github.com/forgego/forge/cli/commands/migrations"
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/migrate/runner"
+	migrationscmd "github.com/gosaz-dev/gosaz/cli/commands/migrations"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
 	"github.com/spf13/cobra"
 )
 

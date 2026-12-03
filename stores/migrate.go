@@ -6,8 +6,8 @@ import (
 	"errors"
 	"io/fs"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/internal/embeddedmigrate"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/internal/embeddedmigrate"
 )
 
 // MigrationsTable records which framework store migrations are applied. It

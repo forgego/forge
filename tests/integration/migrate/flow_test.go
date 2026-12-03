@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate"
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // TestMigrationFlow_MigrateToVersion tests migrating to a specific version
@@ -55,7 +55,7 @@ func TestMigrationFlow_MigrateToVersion(t *testing.T) {
 	for i := 1; i <= 5; i++ {
 		modelContent := fmt.Sprintf(`package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Item%d struct {
 	schema.BaseSchema
@@ -173,7 +173,7 @@ func TestMigrationFlow_NoChangesDetected(t *testing.T) {
 	// Create initial model
 	modelContent := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Author struct {
 	schema.BaseSchema

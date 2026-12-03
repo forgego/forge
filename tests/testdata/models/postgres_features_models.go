@@ -1,6 +1,6 @@
 package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 // ProductWithJSONB demonstrates JSONB columns
 type ProductWithJSONB struct {

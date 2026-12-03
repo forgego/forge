@@ -10,9 +10,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate"
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // TestGeneratedColumns tests that generated columns are properly created in migrations
@@ -45,7 +45,7 @@ func TestGeneratedColumns(t *testing.T) {
 	// Create model with generated column
 	modelContent := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Product struct {
 	schema.BaseSchema
@@ -143,7 +143,7 @@ func TestFieldWithCustomDBOptions(t *testing.T) {
 	// Create model with various DB options
 	modelContent := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Article struct {
 	schema.BaseSchema
@@ -259,7 +259,7 @@ func TestConstraintOptions(t *testing.T) {
 	// Create model with various constraints
 	modelContent := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Employee struct {
 	schema.BaseSchema
@@ -366,7 +366,7 @@ func TestDBDefaultValues(t *testing.T) {
 	// Create model with DB defaults
 	modelContent := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Task struct {
 	schema.BaseSchema

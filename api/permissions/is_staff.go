@@ -3,7 +3,7 @@ package permissions
 import (
 	"net/http"
 
-	"github.com/forgego/forge/identity/principal"
+	"github.com/gosaz-dev/gosaz/identity/principal"
 )
 
 // IsStaffUser requires the user to be staff or a superuser.

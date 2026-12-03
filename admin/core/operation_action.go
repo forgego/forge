@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	api "github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/identity/principal"
-	"github.com/forgego/forge/operation"
+	api "github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/identity/principal"
+	"github.com/gosaz-dev/gosaz/operation"
 )
 
 // OperationAction adapts a typed business operation for an admin request.

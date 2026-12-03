@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // TestCLIPostgresAppJourney is the release gate for a freshly generated
@@ -304,8 +304,8 @@ func registerAppInMainForModule(t *testing.T, mainPath, module string) {
 	require.NoError(t, err)
 	src := string(content)
 	for old, replacement := range map[string]string{
-		"\t\"github.com/forgego/forge/server\"\n)": "\t\"github.com/forgego/forge/server\"\n\n\t\"" + module + "/app/work\"\n)",
-		"\t\t// Register admin routes\n":           "\t\twork.Register(router, database)\n\n\t\t// Register admin routes\n",
+		"\t\"github.com/gosaz-dev/gosaz/server\"\n)": "\t\"github.com/gosaz-dev/gosaz/server\"\n\n\t\"" + module + "/app/work\"\n)",
+		"\t\t// Register admin routes\n":             "\t\twork.Register(router, database)\n\n\t\t// Register admin routes\n",
 	} {
 		require.Contains(t, src, old, "scaffolded main.go changed; update the journey")
 		src = strings.Replace(src, old, replacement, 1)

@@ -3,7 +3,7 @@ package migrationfiles
 import (
 	"fmt"
 
-	"github.com/forgego/forge/internal/safepath"
+	"github.com/gosaz-dev/gosaz/internal/safepath"
 )
 
 // Read returns migration contents or an error that identifies the file.

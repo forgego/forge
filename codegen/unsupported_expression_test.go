@@ -28,7 +28,7 @@ func TestUnsupportedExpressionsProduceDiagnostics(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			source := "package models\nimport \"github.com/forgego/forge/schema\"\n\ntype Product struct { schema.BaseSchema }\n\nfunc (Product) Fields() []schema.Field {\n\t" + test.body + "\n}\n\nvar enabled bool\nfunc defaultFields() schema.Field { return schema.StringField(\"name\") }\nfunc defaultField() schema.Field { return schema.StringField(\"name\") }\nfunc more() []schema.Field { return nil }\n"
+			source := "package models\nimport \"github.com/gosaz-dev/gosaz/schema\"\n\ntype Product struct { schema.BaseSchema }\n\nfunc (Product) Fields() []schema.Field {\n\t" + test.body + "\n}\n\nvar enabled bool\nfunc defaultFields() schema.Field { return schema.StringField(\"name\") }\nfunc defaultField() schema.Field { return schema.StringField(\"name\") }\nfunc more() []schema.Field { return nil }\n"
 			filename := filepath.Join(t.TempDir(), "models.go")
 			if err := os.WriteFile(filename, []byte(source), 0o600); err != nil {
 				t.Fatal(err)
@@ -53,7 +53,7 @@ func TestUnsupportedExpressionsProduceDiagnostics(t *testing.T) {
 
 func TestSupportedExpressionsProduceNoDiagnostics(t *testing.T) {
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema }
 func (Product) Fields() []schema.Field {
 	var fields = []schema.Field{schema.StringField("name")}
@@ -74,7 +74,7 @@ return fields
 }
 
 func TestMetaComputedValueProducesDiagnostic(t *testing.T) {
-	source := "package models\nimport \"github.com/forgego/forge/schema\"\n\ntype Product struct { schema.BaseSchema }\n\nfunc (Product) Fields() []schema.Field { return nil }\n\nfunc (Product) Meta() schema.Meta {\n\treturn schema.Meta{TableName: tableName()}\n}\n\nfunc tableName() string { return \"products\" }\n"
+	source := "package models\nimport \"github.com/gosaz-dev/gosaz/schema\"\n\ntype Product struct { schema.BaseSchema }\n\nfunc (Product) Fields() []schema.Field { return nil }\n\nfunc (Product) Meta() schema.Meta {\n\treturn schema.Meta{TableName: tableName()}\n}\n\nfunc tableName() string { return \"products\" }\n"
 	filename := filepath.Join(t.TempDir(), "models.go")
 	if err := os.WriteFile(filename, []byte(source), 0o600); err != nil {
 		t.Fatal(err)
@@ -105,7 +105,7 @@ func TestNewlySupportedExpressionsProduceNoDiagnostics(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			source := "package models\nimport \"github.com/forgego/forge/schema\"\n\ntype Product struct { schema.BaseSchema }\n\nfunc (Product) Fields() []schema.Field {\n\t" + test.body + "\n}\n\nvar invalid bool\n"
+			source := "package models\nimport \"github.com/gosaz-dev/gosaz/schema\"\n\ntype Product struct { schema.BaseSchema }\n\nfunc (Product) Fields() []schema.Field {\n\t" + test.body + "\n}\n\nvar invalid bool\n"
 			filename := filepath.Join(t.TempDir(), "models.go")
 			if err := os.WriteFile(filename, []byte(source), 0o600); err != nil {
 				t.Fatal(err)
@@ -152,7 +152,7 @@ func sourceLine(source, text string) int {
 
 func TestMetaBinaryValueProducesDiagnostic(t *testing.T) {
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Item struct{schema.BaseSchema}
 func(Item)Fields()[]schema.Field{return []schema.Field{schema.Int64Field("id",schema.Primary())}}
 func(Item)Meta()schema.Meta{return schema.Meta{TableName:"prefix_"+"items"}}

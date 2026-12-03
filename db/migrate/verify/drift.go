@@ -3,8 +3,8 @@ package verify
 import (
 	"fmt"
 
-	generator "github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate/state"
+	generator "github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
 )
 
 // DriftDetector detects differences between declared schema and actual database

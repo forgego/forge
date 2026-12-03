@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
-	generator "github.com/forgego/forge/codegen"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	generator "github.com/gosaz-dev/gosaz/codegen"
 	"github.com/stretchr/testify/require"
 )
 
@@ -19,7 +19,7 @@ func TestGeneratedAuthProjectRotatesJWTKeys(t *testing.T) {
 	gosazPath, err := filepath.Abs("../../..")
 	require.NoError(t, err)
 	projectPath := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "go.mod"), []byte("module example.com/authrotation\n\ngo 1.26.0\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "go.mod"), []byte("module example.com/authrotation\n\ngo 1.26.0\n\nrequire github.com/gosaz-dev/gosaz v0.0.0\n\nreplace github.com/gosaz-dev/gosaz => "+gosazPath+"\n"), 0644))
 
 	originalWD, err := os.Getwd()
 	require.NoError(t, err)
@@ -41,8 +41,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/config"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/config"
 )
 
 func TestGeneratedJWTKeyRotationRuntime(t *testing.T) {

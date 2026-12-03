@@ -3,7 +3,7 @@ package backends
 import (
 	"context"
 
-	"github.com/forgego/forge/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/models"
 )
 
 // AuthenticationBackend defines the interface for authentication backends

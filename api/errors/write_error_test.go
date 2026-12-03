@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/api/exceptions"
+	"github.com/gosaz-dev/gosaz/api/exceptions"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

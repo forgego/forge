@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/forgego/forge/internal/safepath"
+	"github.com/gosaz-dev/gosaz/internal/safepath"
 )
 
 // problem is a single missing link target.

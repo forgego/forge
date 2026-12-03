@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	gosazDB "github.com/forgego/forge/db"
+	gosazDB "github.com/gosaz-dev/gosaz/db"
 	_ "github.com/mattn/go-sqlite3"
 )
 

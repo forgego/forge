@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/db/migrate/core"
-	migrateSQL "github.com/forgego/forge/db/migrate/sql"
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	migrateSQL "github.com/gosaz-dev/gosaz/db/migrate/sql"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
 func TestGoMigrationIdentityChecksumAndValidation(t *testing.T) {

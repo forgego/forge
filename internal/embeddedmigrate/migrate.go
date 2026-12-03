@@ -7,8 +7,8 @@ import (
 	"io/fs"
 	"time"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
 )
 
 // ErrNotMigrated is the default sentinel error returned by CheckMigrated when
