@@ -1,6 +1,6 @@
 # {{.ProjectName}}
 
-A Forge application using the advanced hybrid structure with domain-driven design.
+A Gosaz application using the advanced hybrid structure with domain-driven design.
 
 ## Getting Started
 
@@ -8,18 +8,18 @@ A Forge application using the advanced hybrid structure with domain-driven desig
 
 2. Generate code from your models:
    ```bash
-   forge generate
+   saz generate
    ```
 
 3. Create and apply migrations:
    ```bash
-   forge makemigrations
-   forge migrate up
+   saz makemigrations
+   saz migrate up
    ```
 
 4. Start the development server:
    ```bash
-   forge runserver
+   saz runserver
    ```
 
 5. Visit http://localhost:8000/admin/ to access the admin interface
@@ -47,13 +47,13 @@ This project uses a hybrid architecture:
 
 ```bash
 # Add an app
-forge add app <appname>
+saz add app <appname>
 
 # Add a domain service
-forge add service --domain <domainname> --name <ServiceName>
+saz add service --domain <domainname> --name <ServiceName>
 
 # Add infrastructure client
-forge add infra <clientname>
+saz add infra <clientname>
 ```
 
 

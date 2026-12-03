@@ -13,7 +13,7 @@ func init() {
 
 // Register{{goName .ResourceName}}API registers the {{.ResourceName}} API endpoints
 func Register{{goName .ResourceName}}API(router *server.Router) {
-	// {{.ModelName}}Objects is the manager `forge generate` writes for {{.ModelName}}.
+	// {{.ModelName}}Objects is the manager `saz generate` writes for {{.ModelName}}.
 	viewset := api.NewBaseViewSet(
 		New{{.ModelName}}Serializer,
 		{{.ModelName}}Objects,

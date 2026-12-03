@@ -16,7 +16,7 @@ import (
 	"github.com/forgego/forge/server"
 )
 
-//go:generate forge generate
+//go:generate saz generate
 
 func main() {
 	// Load configuration
@@ -55,7 +55,7 @@ func main() {
 		stdlog.Fatal(err)
 	}
 	// Keep the admin's tokens, login lockout, saved views and change history
-	// in the database (run forge migrate up).
+	// in the database (run saz migrate up).
 	if err := adminSite.UseDatabaseStores(context.Background()); err != nil {
 		stdlog.Fatal(err)
 	}

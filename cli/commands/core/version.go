@@ -19,13 +19,13 @@ func NewVersionCommand() *VersionCommand {
 func (c *VersionCommand) Definition() *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
-		Short: "Print the version number of Forge",
-		Long:  `All software has versions. This is Forge's`,
+		Short: "Print the version number of Gosaz",
+		Long:  "Print the Gosaz version.",
 	}
 }
 
 // Execute runs the command logic
 func (c *VersionCommand) Execute(ctx *core.Context, args []string) error {
-	fmt.Printf("Forge %s\n", core.Version())
+	fmt.Printf("Gosaz %s\n", core.Version())
 	return nil
 }

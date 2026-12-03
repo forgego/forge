@@ -27,7 +27,7 @@ func TestVersionCommandPrintsInstalledModuleVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := string(data), "Forge "+clientcore.Version()+"\n"; got != want {
+	if got, want := string(data), "Gosaz "+clientcore.Version()+"\n"; got != want {
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }

@@ -165,7 +165,7 @@ export default function AdminLayout({
     configData?.title ||
     configData?.site_title ||
     configData?.site_header ||
-    "Forge Admin";
+    "Gosaz Admin";
   const siteSubtitle =
     configData?.subtitle ||
     configData?.environment ||

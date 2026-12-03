@@ -29,12 +29,12 @@ func TestNewServer_NeedsAMigratedDatabase(t *testing.T) {
 	cfg := config.NewConfig()
 
 	_, err := NewServer(cfg, storesSettings(), log.NewNopLogger())
-	require.ErrorContains(t, err, "run `forge migrate up`")
+	require.ErrorContains(t, err, "run `saz migrate up`")
 
 	unmigrated := storestest.Open(t, "sqlite3", storestest.SQLitePath(t))
 	_, err = NewServer(cfg, storesSettings(), log.NewNopLogger(), WithDatabase(unmigrated))
 	require.ErrorIs(t, err, stores.ErrNotMigrated)
-	require.ErrorContains(t, err, "run `forge migrate up`")
+	require.ErrorContains(t, err, "run `saz migrate up`")
 }
 
 // sessionServer builds a server whose /put stores a value in the session

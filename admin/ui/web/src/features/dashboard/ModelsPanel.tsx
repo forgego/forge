@@ -202,7 +202,7 @@ export function ModelsPanel({
           }
           description={
             models.length === 0
-              ? "Register a model in your Forge admin configuration to manage it here."
+              ? "Register a model in your Gosaz admin configuration to manage it here."
               : `No models matched "${search}".`
           }
           className="py-10"

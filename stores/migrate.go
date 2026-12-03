@@ -19,7 +19,7 @@ const MigrationsTable = "forge_framework_migrations"
 var migrationFiles embed.FS
 
 // ErrNotMigrated is returned by CheckMigrated when the store tables are
-// missing or older than this version of Forge expects.
+// missing or older than this version of Gosaz expects.
 var ErrNotMigrated = errors.New("framework store tables are not migrated")
 
 var migrationSet = embeddedmigrate.Set{
@@ -28,7 +28,7 @@ var migrationSet = embeddedmigrate.Set{
 	Table:          MigrationsTable,
 	Description:    "framework store",
 	ErrNotMigrated: ErrNotMigrated,
-	MigrateCommand: "forge migrate up",
+	MigrateCommand: "saz migrate up",
 }
 
 func migrationsDir(driver string) (string, error) {

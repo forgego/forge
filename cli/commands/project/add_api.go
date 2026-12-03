@@ -150,7 +150,7 @@ func generateAPICode(appName, modelName, resourceName, resourcePath string, grap
 
 	sb.WriteString(fmt.Sprintf("\n// Register%sAPI registers the %s API endpoints\n", resourceIdent, resourceName))
 	sb.WriteString(fmt.Sprintf("func Register%sAPI(router *httplib.Router) {\n", resourceIdent))
-	sb.WriteString(fmt.Sprintf("\t// %sObjects is the manager `forge generate` writes for %s.\n", modelName, modelName))
+	sb.WriteString(fmt.Sprintf("\t// %sObjects is the manager `saz generate` writes for %s.\n", modelName, modelName))
 	sb.WriteString("\tviewset := api.NewBaseViewSet(\n")
 	sb.WriteString(fmt.Sprintf("\t\tNew%sSerializer,\n", modelName))
 	sb.WriteString(fmt.Sprintf("\t\t%sObjects,\n", modelName))

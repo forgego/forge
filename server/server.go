@@ -257,7 +257,7 @@ func (s *Server) serveUntil(ctx context.Context, onDone func()) error {
 
 // warnEphemeralSecrets reports each security setting that holds a generated
 // ephemeral value. It runs when the server starts rather than when the config
-// loads, so CLI commands such as forge generate do not print it.
+// loads, so CLI commands such as saz generate do not print it.
 func (s *Server) warnEphemeralSecrets() {
 	if s == nil || s.config == nil {
 		return

@@ -109,7 +109,7 @@ func (b *PostgreSQLBuilder) buildChangeUpSQL(change core.Change) (string, error)
 	case *core.RunGo:
 		return "", core.NewMigrationError(
 			core.ErrInvalidChange,
-			"RunGo SQL comments are deprecated and unsupported; use 'forge makemigrations --go' for Go data migrations",
+			"RunGo SQL comments are deprecated and unsupported; use 'saz makemigrations --go' for Go data migrations",
 			nil,
 		)
 	default:
@@ -230,7 +230,7 @@ func (b *PostgreSQLBuilder) buildChangeDownSQL(change core.Change) (string, erro
 	case *core.RunGo:
 		return "", core.NewMigrationError(
 			core.ErrInvalidChange,
-			"RunGo SQL comments are deprecated and unsupported; use 'forge makemigrations --go' for Go data migrations",
+			"RunGo SQL comments are deprecated and unsupported; use 'saz makemigrations --go' for Go data migrations",
 			nil,
 		)
 	default:

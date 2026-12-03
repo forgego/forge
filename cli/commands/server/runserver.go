@@ -33,7 +33,7 @@ func (c *RunServerCommand) Definition() *cobra.Command {
 func (c *RunServerCommand) Execute(ctx *core.Context, args []string) error {
 	// Check if cmd/server/main.go exists
 	if _, err := os.Stat("cmd/server/main.go"); os.IsNotExist(err) {
-		return fmt.Errorf("cmd/server/main.go not found. Are you in a Forge project root?")
+		return fmt.Errorf("cmd/server/main.go not found. Are you in a Gosaz project root?")
 	}
 
 	fmt.Println("Starting development server...")

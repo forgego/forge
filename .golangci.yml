@@ -17,6 +17,7 @@ linters:
       - vendor
       - examples
       - cmd/forge
+      - cmd/saz
       - '.*\.gen\.go$'
 issues:
   max-issues-per-linter: 50

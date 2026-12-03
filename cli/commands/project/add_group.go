@@ -18,7 +18,7 @@ func (g *AddGroup) Definition() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add",
 		Short: "Add components to your project",
-		Long:  "Add apps, models, handlers, APIs, and services to your Forge project",
+		Long:  "Add apps, models, handlers, APIs, and services to your Gosaz project",
 	}
 
 	// Subcommands come from Commands(); the registry attaches them with their

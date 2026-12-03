@@ -116,7 +116,7 @@ func executeApply(ctx *core.Context, opts SourceOptions, dryRun bool, target *ui
 		return nil
 	}
 	if target != nil && *target < plan.MaxAppliedVersion {
-		return fmt.Errorf("target version %d is below current version %d; use 'forge migrate rollback --to %d'", *target, plan.MaxAppliedVersion, *target)
+		return fmt.Errorf("target version %d is below current version %d; use 'saz migrate rollback --to %d'", *target, plan.MaxAppliedVersion, *target)
 	}
 
 	streamOpts := embeddedmigrate.Options{
