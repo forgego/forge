@@ -39,7 +39,7 @@ func TestStatusWithoutApplicationMigrations(t *testing.T) {
 	require.NoError(t, err, out)
 	require.Contains(t, out, "Migration Files (0)")
 	require.Contains(t, out, "No migrations applied")
-	require.False(t, sqliteTableExists(t, dbPath, "forge_migrations"))
+	require.False(t, sqliteTableExists(t, dbPath, "gosaz_migrations"))
 }
 
 func TestShowVersionIncludesNativeLedgerRecord(t *testing.T) {

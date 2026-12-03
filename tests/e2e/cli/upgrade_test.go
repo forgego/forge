@@ -161,7 +161,7 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 
 	var nativeLedgerExists bool
 	require.NoError(t, dbAfter.QueryRow(`SELECT EXISTS (SELECT 1 FROM sqlite_master
-		WHERE type = 'table' AND name = 'forge_migrations')`).Scan(&nativeLedgerExists))
+		WHERE type = 'table' AND name = 'gosaz_migrations')`).Scan(&nativeLedgerExists))
 	require.False(t, nativeLedgerExists)
 
 	// Step 6: OpenAPI diff

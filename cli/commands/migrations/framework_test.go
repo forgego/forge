@@ -45,7 +45,7 @@ func TestMigrateUp_AppliesFrameworkStoreTables(t *testing.T) {
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", migrations)
 	require.NoError(t, err, out)
 	assert.Contains(t, out, "Framework store tables migrated to version 3")
-	for _, table := range []string{"widgets", "forge_sessions", "forge_rate_limits", "forge_admin_tokens", "forge_admin_saved_views", "forge_admin_log", "forge_framework_migrations"} {
+	for _, table := range []string{"widgets", "forge_sessions", "forge_rate_limits", "forge_admin_tokens", "forge_admin_saved_views", "forge_admin_log", "gosaz_framework_migrations"} {
 		assert.True(t, sqliteTableExists(t, dbPath, table), table)
 	}
 

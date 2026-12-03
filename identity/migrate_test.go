@@ -57,7 +57,7 @@ func TestMigrate_CreatesTablesIdempotentlyAndTracksVersion(t *testing.T) {
 		}
 
 		// Application and framework migration tables are untouched.
-		for _, other := range []string{"schema_migrations", "forge_framework_migrations"} {
+		for _, other := range []string{"schema_migrations", "gosaz_framework_migrations"} {
 			query := "SELECT count(*) FROM information_schema.tables WHERE table_name = $1 AND table_schema = current_schema()"
 			if backend.Driver == "sqlite3" {
 				query = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = $1"

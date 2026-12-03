@@ -212,7 +212,7 @@ func readMigrationState(t *testing.T, conn *sql.DB) migrationState {
 	var state migrationState
 	require.NoError(t, conn.QueryRow(`SELECT COALESCE(MAX(version) FILTER (WHERE status = 'applied'), 0),
 		COALESCE(BOOL_OR(status <> 'applied'), false)
-		FROM forge_migrations`).Scan(&state.version, &state.dirty))
+		FROM gosaz_migrations`).Scan(&state.version, &state.dirty))
 	return state
 }
 
@@ -220,7 +220,7 @@ func readMigrationState(t *testing.T, conn *sql.DB) migrationState {
 // each equal to the file currently on disk.
 func assertChecksumsMatchFiles(t *testing.T, conn *sql.DB, dir string, versions ...uint) {
 	t.Helper()
-	rows, err := conn.Query(`SELECT version, name, up_sha256 FROM forge_migrations ORDER BY version`)
+	rows, err := conn.Query(`SELECT version, name, up_sha256 FROM gosaz_migrations ORDER BY version`)
 	require.NoError(t, err)
 	defer rows.Close()
 	var got []uint
@@ -420,7 +420,7 @@ func TestPostgresSchemaLifecycle(t *testing.T) {
 	var ledgerStatus, direction string
 	var applied, total int
 	require.NoError(t, conn.QueryRow(`SELECT status, direction, applied_statements, total_statements
-		FROM forge_migrations WHERE version = 3`).Scan(&ledgerStatus, &direction, &applied, &total))
+		FROM gosaz_migrations WHERE version = 3`).Scan(&ledgerStatus, &direction, &applied, &total))
 	require.Equal(t, "failed", ledgerStatus)
 	require.Equal(t, "up", direction)
 	require.Equal(t, 1, applied)

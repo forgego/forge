@@ -78,7 +78,7 @@ func TestTransactionalMigrationRetry(t *testing.T) {
 	require.NoError(t, postgresDB.QueryRowContext(ctx, `SELECT to_regclass('test_table2') IS NOT NULL`).Scan(&tableExists))
 	require.False(t, tableExists)
 	var entries int
-	require.NoError(t, postgresDB.QueryRowContext(ctx, `SELECT count(*) FROM forge_migrations WHERE version = 2`).Scan(&entries))
+	require.NoError(t, postgresDB.QueryRowContext(ctx, `SELECT count(*) FROM gosaz_migrations WHERE version = 2`).Scan(&entries))
 	require.Zero(t, entries)
 
 	upSQL2Fixed := `CREATE TABLE test_table2 (id BIGSERIAL PRIMARY KEY, data TEXT);`

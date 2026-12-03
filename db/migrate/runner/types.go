@@ -24,6 +24,10 @@ import (
 const (
 	DriverPostgres = "postgres"
 	DriverSQLite   = "sqlite3"
+	// DefaultTable is the application migration ledger name.
+	DefaultTable = "gosaz_migrations"
+	// LegacyDefaultTable is the pre-Gosaz application migration ledger name.
+	LegacyDefaultTable = "forge_migrations"
 )
 
 var (
@@ -200,7 +204,8 @@ func CompositeSource(sources ...Source) Source {
 
 // Config controls the ledger, database lock, and migration policy.
 type Config struct {
-	Table              string // Defaults to forge_migrations.
+	Table              string // Ledger name (defaults to gosaz_migrations).
+	LegacyTable        string // Older ledger name adopted when Table does not exist yet (defaults to forge_migrations when Table is defaulted).
 	Schema             string // PostgreSQL schema for ledger and lock key (defaults to current_schema(), or public if unset).
 	Driver             string
 	LockWait           time.Duration // Advisory lock / SQLite busy wait timeout (defaults to 15m).
@@ -266,10 +271,19 @@ func New(db *sql.DB, cfg Config, source Source) (*Runner, error) {
 		return nil, fmt.Errorf("unsupported migration driver %q", cfg.Driver)
 	}
 	if cfg.Table == "" {
-		cfg.Table = "forge_migrations"
+		cfg.Table = DefaultTable
+		if cfg.LegacyTable == "" {
+			cfg.LegacyTable = LegacyDefaultTable
+		}
 	}
 	if !tableIdentifier.MatchString(cfg.Table) {
 		return nil, fmt.Errorf("invalid migration ledger table %q: expected an ASCII identifier", cfg.Table)
+	}
+	if cfg.LegacyTable != "" && !tableIdentifier.MatchString(cfg.LegacyTable) {
+		return nil, fmt.Errorf("invalid legacy migration ledger table %q: expected an ASCII identifier", cfg.LegacyTable)
+	}
+	if cfg.LegacyTable == cfg.Table {
+		return nil, fmt.Errorf("migration ledger table and legacy table must differ: %q", cfg.Table)
 	}
 	if cfg.Driver == DriverPostgres && cfg.Schema != "" {
 		if !tableIdentifier.MatchString(cfg.Schema) {

@@ -4,6 +4,7 @@ import (
 	"sort"
 
 	generator "github.com/forgego/forge/codegen"
+	"github.com/forgego/forge/db/migrate/runner"
 )
 
 // sortedKeys returns a map's keys in order so converted definitions, and the
@@ -22,7 +23,8 @@ func (s *SchemaState) ToModelDefinitions() []*generator.ModelDefinition {
 	var defs []*generator.ModelDefinition
 	for _, tableName := range sortedKeys(s.Tables) {
 		tableState := s.Tables[tableName]
-		if tableState.Name == "forge_migrations" || tableState.Name == "forge_migrations_meta" {
+		if tableState.Name == runner.DefaultTable || tableState.Name == runner.DefaultTable+"_meta" ||
+			tableState.Name == runner.LegacyDefaultTable || tableState.Name == runner.LegacyDefaultTable+"_meta" {
 			continue
 		}
 		def := &generator.ModelDefinition{

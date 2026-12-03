@@ -15,7 +15,7 @@
 //
 // The tables are framework-owned migrations embedded in this package. `saz migrate up`
 // applies them before the application's migrations and records them in
-// forge_framework_migrations, separately from the application's forge_migrations.
+// gosaz_framework_migrations, separately from the application's gosaz_migrations.
 // Call Migrate to apply them from Go instead. Nothing creates tables at runtime.
 package stores
 

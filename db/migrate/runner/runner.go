@@ -40,7 +40,28 @@ func (r *Runner) readStatus(ctx context.Context, catalog []Migration) (result St
 	if err != nil {
 		return result, err
 	}
+	l, err = r.readLedger(ctx, conn, l)
+	if err != nil {
+		return result, err
+	}
 	return readStatus(ctx, conn, l, catalog)
+}
+
+func (r *Runner) readLedger(ctx context.Context, q DBTX, current ledger) (ledger, error) {
+	if r.cfg.LegacyTable == "" {
+		return current, nil
+	}
+	kind, err := current.tableKind(ctx, q, current.table)
+	if err != nil || kind != "" {
+		return current, err
+	}
+	legacy := current
+	legacy.table = r.cfg.LegacyTable
+	kind, err = legacy.tableKind(ctx, q, legacy.table)
+	if err != nil || kind == "" {
+		return current, err
+	}
+	return legacy, nil
 }
 
 func readStatus(ctx context.Context, q DBTX, l ledger, catalog []Migration) (StatusResult, error) {

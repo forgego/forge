@@ -36,8 +36,8 @@ func TestMigrateIdentity_AppliesTablesAndReportsStatus(t *testing.T) {
 	for _, table := range expectedTables {
 		assert.True(t, sqliteTableExists(t, dbPath, table), table)
 	}
-	assert.False(t, sqliteTableExists(t, dbPath, "forge_migrations"))
-	assert.False(t, sqliteTableExists(t, dbPath, "forge_framework_migrations"))
+	assert.False(t, sqliteTableExists(t, dbPath, "gosaz_migrations"))
+	assert.False(t, sqliteTableExists(t, dbPath, "gosaz_framework_migrations"))
 
 	// Second run is a no-op.
 	out, err = runMigrateCommand(t, NewIdentityCommand().Definition())
@@ -61,7 +61,7 @@ func TestMigrateStatus_DoesNotCreateIdentityMigrationsTable(t *testing.T) {
 	require.NoError(t, err, out)
 	assert.NotContains(t, out, "Identity tables:")
 	assert.False(t, sqliteTableExists(t, dbPath, identity.MigrationsTable),
-		"status must not create forge_identity_migrations")
+		"status must not create gosaz_identity_migrations")
 }
 
 func TestMigrateUp_DoesNotApplyIdentityMigrations(t *testing.T) {
@@ -76,7 +76,7 @@ func TestMigrateUp_DoesNotApplyIdentityMigrations(t *testing.T) {
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", migrationsDir)
 	require.NoError(t, err, out)
 	assert.True(t, sqliteTableExists(t, dbPath, "widgets"))
-	assert.True(t, sqliteTableExists(t, dbPath, "forge_framework_migrations"))
+	assert.True(t, sqliteTableExists(t, dbPath, "gosaz_framework_migrations"))
 	assert.False(t, sqliteTableExists(t, dbPath, identity.MigrationsTable))
 	assert.False(t, sqliteTableExists(t, dbPath, "users"))
 }
@@ -111,7 +111,7 @@ DROP TABLE IF EXISTS old_widgets;
 	_, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
 	require.ErrorContains(t, err, "--allow-destructive")
 	require.ErrorContains(t, err, "000001_init.sql")
-	for _, table := range []string{"forge_framework_migrations", identity.MigrationsTable, "forge_migrations", "widgets"} {
+	for _, table := range []string{"gosaz_framework_migrations", identity.MigrationsTable, "gosaz_migrations", "widgets"} {
 		require.False(t, sqliteTableExists(t, dbPath, table), table)
 	}
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir, "--allow-destructive")

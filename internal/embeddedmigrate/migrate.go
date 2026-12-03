@@ -24,6 +24,8 @@ type Set struct {
 	FS fs.FS
 	// Table is the database table recording applied versions for this set.
 	Table string
+	// LegacyTable is an older ledger name adopted when Table does not exist.
+	LegacyTable string
 	// Description is an optional human-readable label for Migrate error messages
 	// (defaults to Name).
 	Description string
@@ -81,6 +83,7 @@ func newRunner(database *db.DB, set Set, opts Options) (*runner.Runner, error) {
 	native, err := runner.New(database.DB, runner.Config{
 		Driver:           database.Driver,
 		Table:            set.Table,
+		LegacyTable:      set.LegacyTable,
 		Schema:           opts.Schema,
 		LockWait:         opts.LockWait,
 		DDLLockTimeout:   opts.DDLLockTimeout,
