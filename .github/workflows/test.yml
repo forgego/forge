@@ -318,7 +318,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # TestUpgradeFromPreviousRelease needs the v0.1.* tags
+          fetch-depth: 0 # TestUpgradeFromPreviousRelease needs release tags
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -345,7 +345,8 @@ jobs:
         run: |
           set -o pipefail
           # Run package binaries serially (-p 1) because all packages share GOSAZ_TEST_DATABASE_URL and CleanupDB truncates tables.
-          go test -count=1 -p 1 -json ./... | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/tests-report.txt" --require-no-skip '^github.com/forgego/forge/tests/(integration|pkg_migrations|e2e)'
+          # TestUpgradeFromPreviousRelease skips until the first Gosaz release (v0.4.0) exists; remove this --allow-skip after tagging it.
+          go test -count=1 -p 1 -json ./... | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/tests-report.txt" --require-no-skip '^github.com/forgego/forge/tests/(integration|pkg_migrations|e2e)' --allow-skip '/tests/e2e/cli$ ^TestUpgradeFromPreviousRelease$'
 
       - name: Upload release evidence
         if: always()

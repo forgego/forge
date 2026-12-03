@@ -35,21 +35,13 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	// Step 1: Find previous tag
 	tag := os.Getenv("GOSAZ_UPGRADE_FROM")
 	if tag == "" {
-		cmd := exec.CommandContext(ctx, "git", "-C", root, "tag", "--list", "v0.1.*", "--sort=-v:refname")
-		out, err := cmd.CombinedOutput()
+		var err error
+		tag, err = previousGosazReleaseTag(ctx, root)
 		if err != nil {
-			t.Skipf("git tag list unavailable: %v (%s)", err, strings.TrimSpace(string(out)))
-		}
-		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-		for _, line := range lines {
-			candidate := strings.TrimSpace(line)
-			if candidate != "" && strings.HasPrefix(candidate, "v0.1.") {
-				tag = candidate
-				break
-			}
+			t.Skipf("git tag list unavailable: %v", err)
 		}
 		if tag == "" {
-			t.Skip("no v0.1.* tag found in git repository")
+			t.Skip("no previous Gosaz release with cmd/saz to upgrade from")
 		}
 	}
 	t.Logf("upgrade test using tag: %s", tag)
@@ -169,6 +161,35 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 
 	// Step 6: OpenAPI diff
 	runOpenAPIDiff(t, ctx, oldCLIBin, projectDir)
+}
+
+func previousGosazReleaseTag(ctx context.Context, root string) (string, error) {
+	tagsCmd := exec.CommandContext(ctx, "git", "-C", root, "tag", "--list", "v*", "--sort=-v:refname")
+	tagsOut, err := tagsCmd.Output()
+	if err != nil {
+		return "", err
+	}
+
+	headTagsCmd := exec.CommandContext(ctx, "git", "-C", root, "tag", "--points-at", "HEAD")
+	headTagsOut, err := headTagsCmd.Output()
+	if err != nil {
+		return "", err
+	}
+	headTags := make(map[string]struct{})
+	for _, tag := range strings.Fields(string(headTagsOut)) {
+		headTags[tag] = struct{}{}
+	}
+
+	for _, candidate := range strings.Fields(string(tagsOut)) {
+		if _, pointsAtHead := headTags[candidate]; pointsAtHead {
+			continue
+		}
+		if err := exec.CommandContext(ctx, "git", "-C", root, "cat-file", "-e", candidate+":cmd/saz/main.go").Run(); err == nil {
+			return candidate, nil
+		}
+	}
+
+	return "", nil
 }
 
 func patchProjectReplace(projectDir, targetPath string) error {
