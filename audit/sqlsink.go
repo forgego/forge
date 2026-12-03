@@ -10,7 +10,7 @@ import (
 	"github.com/forgego/forge/db"
 )
 
-// SQLSink stores events in forge_audit_events. Use the supplied transaction
+// SQLSink stores events in gosaz_audit_events. Use the supplied transaction
 // whenever audit and business data must commit or roll back together.
 type SQLSink struct{ database *db.DB }
 
@@ -41,7 +41,7 @@ func (s *SQLSink) Record(ctx context.Context, tx DBTX, event Event) error {
 	if event.CorrelationID == "" && ctx != nil {
 		event.CorrelationID = apierrors.GetRequestIDFromContext(ctx)
 	}
-	query := `INSERT INTO forge_audit_events (occurred_at, actor_id, actor_kind, operation, model, object_id, object_repr, outcome, changes, correlation_id, source) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`
+	query := `INSERT INTO gosaz_audit_events (occurred_at, actor_id, actor_kind, operation, model, object_id, object_repr, outcome, changes, correlation_id, source) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`
 	if _, err := executor.ExecContext(ctx, s.database.RebindPlaceholders(query), event.OccurredAt, event.ActorID, event.ActorKind, event.Operation, nullString(event.Model), nullString(event.ObjectID), nullString(event.ObjectRepr), event.Outcome, nullString(event.Changes), event.CorrelationID, event.Source); err != nil {
 		return fmt.Errorf("write audit event: %w", err)
 	}

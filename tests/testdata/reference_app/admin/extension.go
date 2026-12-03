@@ -11,7 +11,7 @@ import (
 //go:embed assets
 var assetsFS embed.FS
 
-// Register registers the reference admin extension with Forge Admin.
+// Register registers the reference admin extension with Gosaz Admin.
 func Register() error {
 	sub, err := fs.Sub(assetsFS, "assets")
 	if err != nil {

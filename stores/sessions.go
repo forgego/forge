@@ -11,7 +11,7 @@ import (
 
 var _ scs.CtxStore = (*SessionStore)(nil)
 
-// SessionStore keeps scs sessions in the forge_sessions table. It
+// SessionStore keeps scs sessions in the gosaz_sessions table. It
 // implements scs.Store and scs.CtxStore; assign it to
 // scs.SessionManager.Store. server.NewServer does that when server.stores
 // is database.
@@ -41,7 +41,7 @@ func (st *SessionStore) Delete(token string) error {
 func (st *SessionStore) FindCtx(ctx context.Context, token string) ([]byte, bool, error) {
 	var data []byte
 	err := st.stores.db.QueryRowContext(ctx,
-		"SELECT data FROM forge_sessions WHERE token = $1 AND expires_at > $2",
+		"SELECT data FROM gosaz_sessions WHERE token = $1 AND expires_at > $2",
 		token, unixMillis(st.stores.Now()),
 	).Scan(&data)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -59,7 +59,7 @@ func (st *SessionStore) CommitCtx(ctx context.Context, token string, b []byte, e
 		b = []byte{}
 	}
 	_, err := st.stores.db.ExecContext(ctx,
-		`INSERT INTO forge_sessions (token, data, expires_at) VALUES ($1, $2, $3)
+		`INSERT INTO gosaz_sessions (token, data, expires_at) VALUES ($1, $2, $3)
 		ON CONFLICT (token) DO UPDATE SET data = excluded.data, expires_at = excluded.expires_at`,
 		token, b, unixMillis(expiry),
 	)
@@ -72,6 +72,6 @@ func (st *SessionStore) CommitCtx(ctx context.Context, token string, b []byte, e
 
 // DeleteCtx implements scs.CtxStore.
 func (st *SessionStore) DeleteCtx(ctx context.Context, token string) error {
-	_, err := st.stores.db.ExecContext(ctx, "DELETE FROM forge_sessions WHERE token = $1", token)
+	_, err := st.stores.db.ExecContext(ctx, "DELETE FROM gosaz_sessions WHERE token = $1", token)
 	return err
 }

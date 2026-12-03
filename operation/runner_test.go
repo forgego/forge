@@ -78,7 +78,7 @@ func TestRunDeniedDoesNotRunBusinessOperationAndAuditsDenial(t *testing.T) {
 		t.Fatalf("checked permission = %q, want %q", actor.permission, op.Permission)
 	}
 	var outcomes int
-	if err := database.QueryRow(`SELECT count(*) FROM forge_audit_events WHERE outcome = 'denied' AND actor_id = 'actor-7'`).Scan(&outcomes); err != nil {
+	if err := database.QueryRow(`SELECT count(*) FROM gosaz_audit_events WHERE outcome = 'denied' AND actor_id = 'actor-7'`).Scan(&outcomes); err != nil {
 		t.Fatal(err)
 	}
 	if outcomes != 1 {
@@ -130,7 +130,7 @@ func TestRunCommitsDataAndAuditBeforeRunningEffects(t *testing.T) {
 	if err := database.QueryRow(`SELECT count(*) FROM operation_records`).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("business row count = %d, err = %v", count, err)
 	}
-	if err := database.QueryRow(`SELECT count(*) FROM forge_audit_events WHERE outcome = 'success' AND operation = 'records.create'`).Scan(&count); err != nil || count != 1 {
+	if err := database.QueryRow(`SELECT count(*) FROM gosaz_audit_events WHERE outcome = 'success' AND operation = 'records.create'`).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("success audit count = %d, err = %v", count, err)
 	}
 }
@@ -156,10 +156,10 @@ func TestRunErrorRollsBackBusinessAndSkipsEffects(t *testing.T) {
 	if effects != 0 {
 		t.Fatalf("effects ran %d times, want 0", effects)
 	}
-	if err := database.QueryRow(`SELECT count(*) FROM forge_audit_events WHERE outcome = 'success'`).Scan(&count); err != nil || count != 0 {
+	if err := database.QueryRow(`SELECT count(*) FROM gosaz_audit_events WHERE outcome = 'success'`).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("success audit rows = %d, err = %v", count, err)
 	}
-	if err := database.QueryRow(`SELECT count(*) FROM forge_audit_events WHERE outcome = 'failed'`).Scan(&count); err != nil || count != 1 {
+	if err := database.QueryRow(`SELECT count(*) FROM gosaz_audit_events WHERE outcome = 'failed'`).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("failed audit rows = %d, err = %v", count, err)
 	}
 }
@@ -204,7 +204,7 @@ func TestRunPanicRollsBack(t *testing.T) {
 	if err := database.QueryRow(`SELECT count(*) FROM operation_records`).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("business rows = %d, err = %v; want rollback", count, err)
 	}
-	if err := database.QueryRow(`SELECT count(*) FROM forge_audit_events WHERE outcome = 'failed'`).Scan(&count); err != nil || count != 1 {
+	if err := database.QueryRow(`SELECT count(*) FROM gosaz_audit_events WHERE outcome = 'failed'`).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("failed audit rows = %d, err = %v", count, err)
 	}
 }

@@ -96,7 +96,7 @@ func TestNewServer_DatabaseStoresShareSessionsBetweenInstances(t *testing.T) {
 			assert.Equal(t, "alice", sessionRoundTrip(t, a, b), "a session created on A is read on B")
 
 			var rows int
-			require.NoError(t, first.QueryRowContext(context.Background(), "SELECT count(*) FROM forge_sessions").Scan(&rows))
+			require.NoError(t, first.QueryRowContext(context.Background(), "SELECT count(*) FROM gosaz_sessions").Scan(&rows))
 			assert.Equal(t, 1, rows)
 		})
 	}
@@ -115,6 +115,6 @@ func TestNewServer_DatabaseStoresShareAPIThrottling(t *testing.T) {
 	require.NoError(t, throttling.CheckThrottles(req, nil, []throttling.Throttle{throttle}))
 	var hits int
 	require.NoError(t, database.QueryRowContext(context.Background(),
-		"SELECT hits FROM forge_rate_limits WHERE bucket = $1", "rate:api:anon/2/min:throttle_anon_10.0.0.9").Scan(&hits))
+		"SELECT hits FROM gosaz_rate_limits WHERE bucket = $1", "rate:api:anon/2/min:throttle_anon_10.0.0.9").Scan(&hits))
 	assert.Equal(t, 1, hits, "throttles without their own store count in the database")
 }

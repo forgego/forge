@@ -130,9 +130,35 @@ func TestSavedViews_UpgradePreservesExistingViews(t *testing.T) {
 			ctx := context.Background()
 			database, _ := backend.OpenMigrated(t)
 			// Recreate the saved-view schema and version immediately before search.
-			_, err := database.ExecContext(ctx, `ALTER TABLE forge_admin_saved_views DROP COLUMN search`)
+			var err error
+			if backend.Driver == "postgres" {
+				for _, index := range [][2]string{
+					{"gosaz_sessions_expires_at_idx", "forge_sessions_expires_at_idx"},
+					{"gosaz_rate_limits_reset_at_idx", "forge_rate_limits_reset_at_idx"},
+					{"gosaz_admin_tokens_expires_at_idx", "forge_admin_tokens_expires_at_idx"},
+					{"gosaz_admin_log_object_idx", "forge_admin_log_object_idx"},
+					{"gosaz_saved_filters_owner_idx", "forge_saved_filters_owner_idx"},
+				} {
+					_, err = database.ExecContext(ctx, `ALTER INDEX `+index[0]+` RENAME TO `+index[1])
+					require.NoError(t, err)
+				}
+				_, err := database.ExecContext(ctx, `ALTER TABLE gosaz_admin_saved_views RENAME CONSTRAINT gosaz_admin_saved_views_name_key TO forge_admin_saved_views_name_key`)
+				require.NoError(t, err)
+			}
+			for _, table := range [][2]string{
+				{"gosaz_sessions", "forge_sessions"},
+				{"gosaz_rate_limits", "forge_rate_limits"},
+				{"gosaz_admin_tokens", "forge_admin_tokens"},
+				{"gosaz_admin_saved_views", "forge_admin_saved_views"},
+				{"gosaz_admin_log", "forge_admin_log"},
+				{"gosaz_saved_filters", "forge_saved_filters"},
+			} {
+				_, err = database.ExecContext(ctx, `ALTER TABLE `+table[0]+` RENAME TO `+table[1])
+				require.NoError(t, err)
+			}
+			_, err = database.ExecContext(ctx, `ALTER TABLE forge_admin_saved_views DROP COLUMN search`)
 			require.NoError(t, err)
-			_, err = database.ExecContext(ctx, `DELETE FROM forge_framework_migrations WHERE version = 3`)
+			_, err = database.ExecContext(ctx, `DELETE FROM forge_framework_migrations WHERE version IN (3, 4)`)
 			require.NoError(t, err)
 			_, err = database.ExecContext(ctx, `
 				INSERT INTO forge_admin_saved_views

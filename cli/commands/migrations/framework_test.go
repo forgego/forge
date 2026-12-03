@@ -44,8 +44,8 @@ func TestMigrateUp_AppliesFrameworkStoreTables(t *testing.T) {
 
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", migrations)
 	require.NoError(t, err, out)
-	assert.Contains(t, out, "Framework store tables migrated to version 3")
-	for _, table := range []string{"widgets", "forge_sessions", "forge_rate_limits", "forge_admin_tokens", "forge_admin_saved_views", "forge_admin_log", "forge_framework_migrations"} {
+	assert.Contains(t, out, "Framework store tables migrated to version 4")
+	for _, table := range []string{"widgets", "gosaz_sessions", "gosaz_rate_limits", "gosaz_admin_tokens", "gosaz_admin_saved_views", "gosaz_admin_log", "forge_framework_migrations"} {
 		assert.True(t, sqliteTableExists(t, dbPath, table), table)
 	}
 
@@ -55,7 +55,7 @@ func TestMigrateUp_AppliesFrameworkStoreTables(t *testing.T) {
 
 	out, err = runMigrateCommand(t, NewStatusCommand().Definition(), "--path", migrations)
 	require.NoError(t, err, out)
-	assert.Contains(t, out, "Framework store tables: version 3 of 3, up to date")
+	assert.Contains(t, out, "Framework store tables: version 4 of 4, up to date")
 	assert.Contains(t, out, "Current Version: 1", "the application's version is tracked separately")
 }
 
@@ -68,10 +68,10 @@ func TestMigrateUp_FrameworkTablesWithoutApplicationMigrations(t *testing.T) {
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
 	require.NoError(t, err, out)
 	assert.Contains(t, out, "No application migrations in")
-	assert.True(t, sqliteTableExists(t, dbPath, "forge_sessions"))
+	assert.True(t, sqliteTableExists(t, dbPath, "gosaz_sessions"))
 
 	out, err = runMigrateCommand(t, NewStatusCommand().Definition(), "--path", dir)
 	require.NoError(t, err, out)
-	assert.Contains(t, out, "Framework store tables: version 3 of 3, up to date",
+	assert.Contains(t, out, "Framework store tables: version 4 of 4, up to date",
 		"the framework version shows even without application migrations")
 }

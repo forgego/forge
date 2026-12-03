@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import path from "path";
 
-// Vite configuration for Forge Admin extensions.
+// Vite configuration for Gosaz Admin extensions.
 // Builds a library targeting ES module output with entry point index.js,
 // externalizing React and mapping it to the global ForgeAdmin.react.
 export default defineConfig({

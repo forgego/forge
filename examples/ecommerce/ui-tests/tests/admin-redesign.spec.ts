@@ -46,7 +46,7 @@ async function createCategory(request: APIRequestContext, name: string, slug: st
 test.describe('Admin redesign', () => {
   test('login shows brand, toggles password, and surfaces errors accessibly', async ({ page }) => {
     await page.goto('login');
-    await expect(page.getByText('Forge Admin')).toBeVisible();
+    await expect(page.getByText('Gosaz Admin')).toBeVisible();
 
     const pw = page.getByTestId('password-input');
     await expect(pw).toHaveAttribute('type', 'password');

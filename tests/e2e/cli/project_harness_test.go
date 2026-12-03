@@ -73,7 +73,7 @@ func TestCLIProjectHarness(t *testing.T) {
 	require.NoError(t, err)
 	defer stored.Close()
 	var tokens int
-	require.NoError(t, stored.QueryRow(`SELECT count(*) FROM forge_admin_tokens`).Scan(&tokens))
+	require.NoError(t, stored.QueryRow(`SELECT count(*) FROM gosaz_admin_tokens`).Scan(&tokens))
 	require.Equal(t, 1, tokens, "the admin login token is stored in the database")
 }
 

@@ -191,7 +191,7 @@ func TestCorrelationIDReachesErrorResponsesAndAuditEvents(t *testing.T) {
 		assert.Equal(t, testCorrID, respWrite.Header.Get("X-Request-ID"), "header must match X-Request-ID")
 
 		var corrID string
-		err := database.QueryRowContext(ctx, "SELECT correlation_id FROM forge_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "item.create").Scan(&corrID)
+		err := database.QueryRowContext(ctx, "SELECT correlation_id FROM gosaz_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "item.create").Scan(&corrID)
 		require.NoError(t, err)
 		assert.Equal(t, testCorrID, corrID, "audit event correlation_id must equal X-Request-ID")
 
@@ -200,7 +200,7 @@ func TestCorrelationIDReachesErrorResponsesAndAuditEvents(t *testing.T) {
 		assert.Equal(t, http.StatusOK, respOp.StatusCode)
 		assert.Equal(t, testCorrID, respOp.Header.Get("X-Request-ID"))
 
-		err = database.QueryRowContext(ctx, "SELECT correlation_id FROM forge_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "api.write").Scan(&corrID)
+		err = database.QueryRowContext(ctx, "SELECT correlation_id FROM gosaz_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "api.write").Scan(&corrID)
 		require.NoError(t, err)
 		assert.Equal(t, testCorrID, corrID, "operation audit event correlation_id must equal X-Request-ID")
 
@@ -209,7 +209,7 @@ func TestCorrelationIDReachesErrorResponsesAndAuditEvents(t *testing.T) {
 		assert.Equal(t, http.StatusOK, respAdmin.StatusCode)
 		assert.Equal(t, testCorrID, respAdmin.Header.Get("X-Request-ID"))
 
-		err = database.QueryRowContext(ctx, "SELECT correlation_id FROM forge_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "admin.write").Scan(&corrID)
+		err = database.QueryRowContext(ctx, "SELECT correlation_id FROM gosaz_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "admin.write").Scan(&corrID)
 		require.NoError(t, err)
 		assert.Equal(t, testCorrID, corrID, "admin audit event correlation_id must equal X-Request-ID")
 	})
@@ -232,7 +232,7 @@ func TestCorrelationIDReachesErrorResponsesAndAuditEvents(t *testing.T) {
 		assert.NotEmpty(t, genWriteID, "generated request id must be set on response header")
 
 		var corrID string
-		err := database.QueryRowContext(ctx, "SELECT correlation_id FROM forge_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "item.create").Scan(&corrID)
+		err := database.QueryRowContext(ctx, "SELECT correlation_id FROM gosaz_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "item.create").Scan(&corrID)
 		require.NoError(t, err)
 		assert.Equal(t, genWriteID, corrID, "audit event correlation_id must equal generated request ID")
 
@@ -242,7 +242,7 @@ func TestCorrelationIDReachesErrorResponsesAndAuditEvents(t *testing.T) {
 		genAdminID := respAdmin.Header.Get("X-Request-ID")
 		assert.NotEmpty(t, genAdminID)
 
-		err = database.QueryRowContext(ctx, "SELECT correlation_id FROM forge_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "admin.write").Scan(&corrID)
+		err = database.QueryRowContext(ctx, "SELECT correlation_id FROM gosaz_audit_events WHERE operation = ? ORDER BY id DESC LIMIT 1", "admin.write").Scan(&corrID)
 		require.NoError(t, err)
 		assert.Equal(t, genAdminID, corrID)
 	})

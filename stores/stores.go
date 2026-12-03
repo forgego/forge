@@ -75,9 +75,9 @@ func unixMillis(t time.Time) int64 { return t.UnixMilli() }
 
 // Expired-row cleanup statements, one per table with an expiry column.
 const (
-	cleanupSessions   = "DELETE FROM forge_sessions WHERE expires_at <= $1"
-	cleanupRateLimits = "DELETE FROM forge_rate_limits WHERE reset_at <= $1"
-	cleanupTokens     = "DELETE FROM forge_admin_tokens WHERE expires_at <= $1"
+	cleanupSessions   = "DELETE FROM gosaz_sessions WHERE expires_at <= $1"
+	cleanupRateLimits = "DELETE FROM gosaz_rate_limits WHERE reset_at <= $1"
+	cleanupTokens     = "DELETE FROM gosaz_admin_tokens WHERE expires_at <= $1"
 )
 
 // cleanupExpired runs one of the cleanup statements, at most once per

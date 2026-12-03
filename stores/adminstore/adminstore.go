@@ -18,7 +18,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// History is a core.HistoryManager backed by the forge_admin_log table.
+// History is a core.HistoryManager backed by the gosaz_admin_log table.
 // Entries are kept until you delete them.
 type History struct {
 	stores *stores.Stores
@@ -35,7 +35,7 @@ func (h *History) LogAction(ctx context.Context, entry core.LogEntry) error {
 		entry.Timestamp = h.stores.Now()
 	}
 	_, err := h.stores.DB().ExecContext(ctx,
-		`INSERT INTO forge_admin_log
+		`INSERT INTO gosaz_admin_log
 			(action_time, user_id, user_name, model_name, object_id, object_repr, action, change_stats)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		entry.Timestamp.UTC(), entry.UserID, entry.UserName, entry.ModelName, entry.ObjectID,
@@ -52,7 +52,7 @@ func (h *History) LogActionWithTx(ctx context.Context, tx *db.Tx, entry core.Log
 	if entry.Timestamp.IsZero() {
 		entry.Timestamp = h.stores.Now()
 	}
-	query := h.stores.DB().RebindPlaceholders(`INSERT INTO forge_admin_log
+	query := h.stores.DB().RebindPlaceholders(`INSERT INTO gosaz_admin_log
 		(action_time, user_id, user_name, model_name, object_id, object_repr, action, change_stats)
 	VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`)
 	_, err := tx.ExecContext(ctx, query, entry.Timestamp.UTC(), entry.UserID, entry.UserName,
@@ -66,7 +66,7 @@ func (h *History) LogActionWithTx(ctx context.Context, tx *db.Tx, entry core.Log
 func (h *History) GetHistory(ctx context.Context, modelName string, objectID string) ([]core.LogEntry, error) {
 	rows, err := h.stores.DB().QueryContext(ctx,
 		`SELECT id, action_time, user_id, user_name, model_name, object_id, object_repr, action, change_stats
-		FROM forge_admin_log
+		FROM gosaz_admin_log
 		WHERE ($1 = '' OR lower(model_name) = $1) AND ($2 = '' OR object_id = $2)
 		ORDER BY id DESC
 		LIMIT 1000`,
@@ -91,7 +91,7 @@ func (h *History) GetHistory(ctx context.Context, modelName string, objectID str
 	return entries, rows.Err()
 }
 
-// SavedViews is a rest.SavedViewStore backed by forge_admin_saved_views.
+// SavedViews is a rest.SavedViewStore backed by gosaz_admin_saved_views.
 type SavedViews struct {
 	stores *stores.Stores
 }
@@ -109,7 +109,7 @@ var (
 func (v *SavedViews) ListSavedViews(ctx context.Context, userKey, model string) ([]rest.SavedView, error) {
 	rows, err := v.stores.DB().QueryContext(ctx,
 		`SELECT id, name, search, filters, ordering, display, created_at, updated_at
-		FROM forge_admin_saved_views WHERE user_key = $1 AND model = $2
+		FROM gosaz_admin_saved_views WHERE user_key = $1 AND model = $2
 		ORDER BY created_at, id`,
 		userKey, model,
 	)
@@ -167,7 +167,7 @@ func (v *SavedViews) SaveView(ctx context.Context, userKey, model string, reques
 	id := uuid.NewString()
 	now := v.stores.Now().UTC()
 	row := v.stores.DB().QueryRowContext(ctx,
-		`INSERT INTO forge_admin_saved_views
+		`INSERT INTO gosaz_admin_saved_views
 			(id, user_key, model, name, name_key, search, filters, ordering, display, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
 		ON CONFLICT (user_key, model, name_key) DO UPDATE SET
@@ -187,7 +187,7 @@ func (v *SavedViews) SaveView(ctx context.Context, userKey, model string, reques
 // DeleteSavedView implements rest.SavedViewStore.
 func (v *SavedViews) DeleteSavedView(ctx context.Context, userKey, model, id string) (bool, error) {
 	result, err := v.stores.DB().ExecContext(ctx,
-		"DELETE FROM forge_admin_saved_views WHERE id = $1 AND user_key = $2 AND model = $3",
+		"DELETE FROM gosaz_admin_saved_views WHERE id = $1 AND user_key = $2 AND model = $3",
 		id, userKey, model,
 	)
 	if err != nil {

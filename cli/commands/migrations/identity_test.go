@@ -104,7 +104,7 @@ func TestMigrateUpPreflightsAppBeforeBuiltInStreams(t *testing.T) {
 
 	writeSQLMigration(t, dir, "000001_init", `
 CREATE TABLE widgets (id INTEGER PRIMARY KEY);
-INSERT INTO widgets SELECT users.id FROM users CROSS JOIN forge_sessions;
+INSERT INTO widgets SELECT users.id FROM users CROSS JOIN gosaz_sessions;
 DROP TABLE IF EXISTS old_widgets;
 `, "DROP TABLE widgets;")
 

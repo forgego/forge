@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// AdminTokens keeps admin API bearer tokens in forge_admin_tokens. Only the
+// AdminTokens keeps admin API bearer tokens in gosaz_admin_tokens. Only the
 // SHA-256 hash of a token is stored, so a database dump does not contain
 // usable tokens. It satisfies rest.TokenStore.
 type AdminTokens struct {
@@ -37,7 +37,7 @@ func (t *AdminTokens) IssueToken(ctx context.Context, username string, ttl time.
 	token := hex.EncodeToString(raw)
 	now := t.stores.Now()
 	_, err := t.stores.db.ExecContext(ctx,
-		"INSERT INTO forge_admin_tokens (token_hash, username, created_at, expires_at) VALUES ($1, $2, $3, $4)",
+		"INSERT INTO gosaz_admin_tokens (token_hash, username, created_at, expires_at) VALUES ($1, $2, $3, $4)",
 		hashToken(token), username, now.UTC(), unixMillis(now.Add(ttl)),
 	)
 	if err != nil {
@@ -51,7 +51,7 @@ func (t *AdminTokens) IssueToken(ctx context.Context, username string, ttl time.
 func (t *AdminTokens) ValidateToken(ctx context.Context, token string) (string, bool, error) {
 	var username string
 	err := t.stores.db.QueryRowContext(ctx,
-		"SELECT username FROM forge_admin_tokens WHERE token_hash = $1 AND expires_at > $2",
+		"SELECT username FROM gosaz_admin_tokens WHERE token_hash = $1 AND expires_at > $2",
 		hashToken(token), unixMillis(t.stores.Now()),
 	).Scan(&username)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -65,6 +65,6 @@ func (t *AdminTokens) ValidateToken(ctx context.Context, token string) (string, 
 
 // RevokeToken deletes a token. Revoking an unknown token is not an error.
 func (t *AdminTokens) RevokeToken(ctx context.Context, token string) error {
-	_, err := t.stores.db.ExecContext(ctx, "DELETE FROM forge_admin_tokens WHERE token_hash = $1", hashToken(token))
+	_, err := t.stores.db.ExecContext(ctx, "DELETE FROM gosaz_admin_tokens WHERE token_hash = $1", hashToken(token))
 	return err
 }
