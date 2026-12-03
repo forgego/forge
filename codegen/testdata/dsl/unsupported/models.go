@@ -7,7 +7,7 @@
 // marker's text in the message.
 package blog
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Article struct {
 	schema.BaseSchema

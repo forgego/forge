@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 	"github.com/stretchr/testify/require"
 )
 
@@ -76,10 +76,10 @@ const consumerJourneyRoutes = `package work
 import (
 	"consumer/app/work/refadmin"
 
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/server"
 )
 
 func Register(router *server.Router, database *db.DB) {
@@ -102,7 +102,7 @@ func discloseLocalReplace(t *testing.T, projectDir string) {
 	path := filepath.Join(projectDir, "go.mod")
 	content, err := os.ReadFile(path)
 	require.NoError(t, err)
-	replace := "replace github.com/forgego/forge => "
+	replace := "replace github.com/gosaz-dev/gosaz => "
 	require.Contains(t, string(content), replace)
 	disclosed := strings.Replace(string(content), replace, "// Disclosed local replace for this candidate checkout.\n"+replace, 1)
 	require.NoError(t, os.WriteFile(path, []byte(disclosed), 0o644))

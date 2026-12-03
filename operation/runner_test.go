@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/audit"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/audit"
+	"github.com/gosaz-dev/gosaz/db"
 	_ "github.com/mattn/go-sqlite3"
 )
 

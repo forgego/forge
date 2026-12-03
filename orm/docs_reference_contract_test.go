@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type referenceModel struct{ ID int64 }

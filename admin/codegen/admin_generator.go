@@ -52,9 +52,9 @@ func (ag *AdminGenerator) generateAdminFile(modelName, packageName string, field
 	tmpl := `package {{.PackageName}}
 
 import (
-	admincore "github.com/forgego/forge/admin"
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
+	admincore "github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Register{{.ModelName}}Admin registers {{.ModelName}} with admin
@@ -116,7 +116,7 @@ func (ag *AdminGenerator) writeFormattedFile(path string, code string) error {
 	}
 
 	// Create directory if needed
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0750); err != nil {
 		return fmt.Errorf("failed to create directory: %w", err)
 	}
 

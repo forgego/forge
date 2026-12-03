@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/forgego/forge/filter"
+	"github.com/gosaz-dev/gosaz/filter"
 )
 
 // FilterSetIntegration integrates FilterSet with API ViewSets

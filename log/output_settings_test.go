@@ -1,8 +1,8 @@
 package log
 
 import (
-	"github.com/forgego/forge/config"
-	gosazerrors "github.com/forgego/forge/errors"
+	"github.com/gosaz-dev/gosaz/config"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
 	"testing"
 )
 

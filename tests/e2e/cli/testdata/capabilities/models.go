@@ -1,6 +1,6 @@
 package probes
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Asset struct{ AssetGenerated }
 

@@ -5,6 +5,7 @@ package generator
 import (
 	"bufio"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -51,7 +52,8 @@ func probeUmask() int {
 	_ = f.Close()
 	_ = os.Remove(path)
 
-	probe, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o666)
+	// #nosec G302 -- the probe must request 0666 to measure the process umask; the file is removed immediately.
+	probe, err := os.OpenFile(filepath.Clean(path), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o666)
 	if err != nil {
 		return 0o022
 	}

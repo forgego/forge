@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 )
 
 type stampedRow struct {

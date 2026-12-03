@@ -3,10 +3,10 @@ package generate
 import (
 	"testing"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/sql"
-	"github.com/forgego/forge/db/migrate/state"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/sql"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
 	"github.com/stretchr/testify/require"
 )
 

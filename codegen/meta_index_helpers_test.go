@@ -17,7 +17,7 @@ func TestMetaIndexHelpersAreParsedWithAliases(t *testing.T) {
 				alias = "s "
 			}
 			source := `package models
-import ` + alias + `"github.com/forgego/forge/schema"
+import ` + alias + `"github.com/gosaz-dev/gosaz/schema"
 type Item struct{` + qualifier + `.BaseSchema}
 func(Item)Fields()[]` + qualifier + `.Field{return []` + qualifier + `.Field{` + qualifier + `.Int64Field("id",` + qualifier + `.Primary()),` + qualifier + `.StringField("name")}}
 func(Item)Meta()` + qualifier + `.Meta{return ` + qualifier + `.Meta{TableName:"items",Indexes:[]` + qualifier + `.Index{
@@ -46,7 +46,7 @@ func(Item)Meta()` + qualifier + `.Meta{return ` + qualifier + `.Meta{TableName:"
 			_, err = wrongParser.ParseFile(path)
 			require.NoError(t, err)
 			require.NotEmpty(t, wrongParser.Diagnostics(), "index constructors are not string-valued Meta expressions")
-			spoofed := strings.Replace(source, alias+`"github.com/forgego/forge/schema"`, qualifier+` "example.com/unrelated"`, 1)
+			spoofed := strings.Replace(source, alias+`"github.com/gosaz-dev/gosaz/schema"`, qualifier+` "example.com/unrelated"`, 1)
 			require.NoError(t, os.WriteFile(path, []byte(spoofed), 0600))
 			spoofedParser := NewASTParser()
 			spoofedDefinitions, err := spoofedParser.ParseFile(path)

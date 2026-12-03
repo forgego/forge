@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	clicore "github.com/forgego/forge/cli/core"
+	clicore "github.com/gosaz-dev/gosaz/cli/core"
 )
 
 // version prints the module version.

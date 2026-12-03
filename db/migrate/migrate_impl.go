@@ -3,12 +3,12 @@
 package migrate
 
 import (
-	"github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/generate"
-	"github.com/forgego/forge/db/migrate/sql"
-	"github.com/forgego/forge/db/migrate/state"
+	"github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/generate"
+	"github.com/gosaz-dev/gosaz/db/migrate/sql"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
 )
 
 // Generate creates a new migration generator and generates migration files

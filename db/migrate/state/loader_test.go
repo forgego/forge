@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	codegen "github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate/core"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
 )
 
 func TestApplyRejectsUnhandledChanges(t *testing.T) {

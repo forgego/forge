@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 const searchProductsQuery = `SELECT id, name, slug, sku, description, price, stock_quantity, category_id, brand_id, is_active

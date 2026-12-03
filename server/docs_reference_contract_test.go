@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 )
 
 func TestDefaultMiddlewareReference_A239(t *testing.T) {

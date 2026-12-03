@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/runner"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/schema"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -39,7 +39,7 @@ func TestDocumentedMetaIndexAndCheckHelpersApply(t *testing.T) {
 	migrations := t.TempDir()
 	// Adapt the API reference's Meta example to SQLite's supported B-tree indexes.
 	const model = `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { ProductGenerated }
 func (Product) Fields() []schema.Field { return []schema.Field{
 	schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),

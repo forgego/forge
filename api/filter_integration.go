@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"reflect"
 
-	"github.com/forgego/forge/filter"
+	"github.com/gosaz-dev/gosaz/filter"
 )
 
 // ApplyFilterSetToViewSet applies FilterSet filters to a ViewSet's queryset

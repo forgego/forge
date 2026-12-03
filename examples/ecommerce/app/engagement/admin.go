@@ -3,7 +3,7 @@ package engagement
 import (
 	"context"
 
-	"github.com/forgego/forge/admin"
+	"github.com/gosaz-dev/gosaz/admin"
 )
 
 // RegisterAdmin registers all engagement models with the admin interface

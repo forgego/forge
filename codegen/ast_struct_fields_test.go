@@ -22,7 +22,7 @@ func parseStructFieldSource(t *testing.T, source string) []Diagnostic {
 
 func TestStructFieldWithoutSchemaEntryProducesDiagnostic(t *testing.T) {
 	source := `package users
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type User struct {
 	schema.BaseSchema
 	ID           int64  ` + "`db:\"id\"`" + `
@@ -54,7 +54,7 @@ func (User) Fields() []schema.Field {
 
 func TestStructFieldsMatchingSchemaProduceNoDiagnostics(t *testing.T) {
 	source := `package blog
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Post struct {
 	schema.BaseSchema
 	ID       int64    ` + "`db:\"id\"`" + `
@@ -88,7 +88,7 @@ type Tag struct{}
 
 func TestSchemaModelWithoutFieldsMethodProducesDiagnostic(t *testing.T) {
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type User struct {
 	schema.BaseSchema
 	Password string ` + "`db:\"password\"`" + `

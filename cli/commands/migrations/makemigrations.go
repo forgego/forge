@@ -8,11 +8,11 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/forgego/forge/cli/core"
-	migratecore "github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/generate"
-	"github.com/forgego/forge/db/migrate/parse"
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	migratecore "github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/generate"
+	"github.com/gosaz-dev/gosaz/db/migrate/parse"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 	"github.com/spf13/cobra"
 )
 
@@ -158,7 +158,7 @@ func createGoMigrationFile(dir, name string, withDown bool) (registryPath string
 import (
 	"embed"
 
-	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
 )
 
 //go:embed *
@@ -187,7 +187,7 @@ func Source() runner.Source {
 	upFn := "up" + ident
 	downFn := "down" + ident
 	var body strings.Builder
-	fmt.Fprintf(&body, "package %s\n\nimport (\n\t\"context\"\n\n\t\"github.com/forgego/forge/db/migrate/runner\"\n)\n\nfunc init() {\n", pkg)
+	fmt.Fprintf(&body, "package %s\n\nimport (\n\t\"context\"\n\n\t\"github.com/gosaz-dev/gosaz/db/migrate/runner\"\n)\n\nfunc init() {\n", pkg)
 	if withDown {
 		fmt.Fprintf(&body, "\tRegister(runner.NewGoMigration(%d, %q, %s, runner.WithGoDown(%s)))\n", next, name, upFn, downFn)
 	} else {

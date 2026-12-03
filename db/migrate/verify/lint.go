@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
 // Linter lints migration files for common issues
@@ -32,7 +32,7 @@ type LintResult struct {
 
 // LintMigration lints a migration file
 func (l *Linter) LintMigration(filePath string) ([]LintResult, error) {
-	content, err := os.ReadFile(filePath)
+	content, err := os.ReadFile(filepath.Clean(filePath))
 	if err != nil {
 		return nil, fmt.Errorf("failed to read migration file: %w", err)
 	}

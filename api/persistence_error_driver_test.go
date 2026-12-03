@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/forgego/forge/api/exceptions"
+	"github.com/gosaz-dev/gosaz/api/exceptions"
 	"github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

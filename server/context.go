@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/api/errors"
+	"github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/api/errors"
 )
 
 // Re-export core context functions for convenience and compatibility

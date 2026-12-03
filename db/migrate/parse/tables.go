@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
 )
 
 // TableParser parses CREATE TABLE statements to extract table structure

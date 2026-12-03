@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	gosazerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
 )
 
 func TestSquashMigrations_NotImplemented(t *testing.T) {

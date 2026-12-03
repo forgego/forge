@@ -3,8 +3,8 @@ package inventory
 import (
 	"context"
 
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // RegisterAdmin registers inventory models with the admin interface

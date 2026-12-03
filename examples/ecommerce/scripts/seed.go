@@ -7,8 +7,8 @@ import (
 
 	"examples/ecommerce/app/dbsetup"
 	"examples/ecommerce/app/seeder"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
 	_ "github.com/mattn/go-sqlite3"
 )
 

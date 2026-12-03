@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // TypedFilterBuilder provides type-safe filter construction

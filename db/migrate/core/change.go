@@ -3,7 +3,7 @@ package core
 import (
 	"fmt"
 
-	"github.com/forgego/forge/codegen"
+	"github.com/gosaz-dev/gosaz/codegen"
 )
 
 // ChangeType represents the type of a migration change

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
-	"github.com/forgego/forge/utils"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
+	"github.com/gosaz-dev/gosaz/utils"
 )
 
 var bareDatePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)

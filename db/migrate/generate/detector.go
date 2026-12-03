@@ -7,10 +7,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/sql"
-	"github.com/forgego/forge/utils"
+	"github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/sql"
+	"github.com/gosaz-dev/gosaz/utils"
 )
 
 // ChangeDetector detects changes between current and previous model states

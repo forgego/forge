@@ -3,7 +3,7 @@ package api
 import (
 	"reflect"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // NonSerializableFields returns the names of fields on model whose Serialize

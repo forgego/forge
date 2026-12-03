@@ -10,10 +10,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 type Author struct {

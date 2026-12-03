@@ -3,8 +3,8 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/forgego/forge/identity/models"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 type userAccess int

@@ -2,7 +2,7 @@ package promotions
 
 import (
 	"context"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Promotion represents a promotional campaign

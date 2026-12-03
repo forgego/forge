@@ -3,7 +3,7 @@ package core
 import (
 	"testing"
 
-	"github.com/forgego/forge/log"
+	"github.com/gosaz-dev/gosaz/log"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )

@@ -8,11 +8,11 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/repository"
-	"github.com/forgego/forge/schema"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/repository"
+	"github.com/gosaz-dev/gosaz/schema"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -1,9 +1,9 @@
 package migrations
 
 import (
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/require"
 	"os"
@@ -91,7 +91,7 @@ func TestMakeMigrationsAutoReportsUnchangedSchema(t *testing.T) {
 	models := t.TempDir()
 	dir := t.TempDir()
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Widget struct { schema.BaseSchema; ID int64 }
 func (Widget) Fields() []schema.Field { return []schema.Field{schema.Int64Field("id",schema.Primary(),schema.AutoIncrement()),schema.StringField("name")} }
 func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }

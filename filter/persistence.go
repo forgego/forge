@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 var (

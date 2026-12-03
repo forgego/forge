@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/core"
 	"github.com/stretchr/testify/require"
 )
 
@@ -18,7 +18,7 @@ const wirableMain = `package main
 
 import (
 	stdlog "log"
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/server"
 )
 
 func configure() {

@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/forgego/forge/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/authentication"
 )
 
 // UserRateThrottle throttles authenticated user requests.

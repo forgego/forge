@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/generate"
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/generate"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
 // Regression models for regeneration stability. Each exercises a column type,
@@ -18,7 +18,7 @@ import (
 // round-trip, so makemigrations proposed a new migration for an unchanged model.
 const functionalModels = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Author struct {
 	schema.BaseSchema
@@ -84,7 +84,7 @@ func (Book) Relations() []schema.Relation {
 // fluentModels uses the builder-chain spelling the parser also reads.
 const fluentModels = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type User struct {
 	schema.BaseSchema

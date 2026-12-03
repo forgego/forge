@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/forgego/forge/api/throttling"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/stores"
+	"github.com/gosaz-dev/gosaz/api/throttling"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/stores"
 )
 
 // Option configures NewServer.

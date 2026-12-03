@@ -3,7 +3,7 @@ package authentication
 import (
 	"net/http"
 
-	"github.com/forgego/forge/api/core"
+	"github.com/gosaz-dev/gosaz/api/core"
 )
 
 // Authentication is the interface for authentication classes

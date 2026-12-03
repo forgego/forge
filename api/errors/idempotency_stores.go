@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	gosazdb "github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/dialect"
+	gosazdb "github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/dialect"
 )
 
 // InMemoryStore is an in-memory idempotency store for tests only; production uses the database store.

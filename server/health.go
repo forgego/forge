@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 // HealthChecker is the interface for health check implementations

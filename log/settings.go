@@ -3,7 +3,7 @@ package log
 import (
 	"strings"
 
-	"github.com/forgego/forge/config"
+	"github.com/gosaz-dev/gosaz/config"
 )
 
 // ConfigFromSettings converts the logging.* settings loaded by

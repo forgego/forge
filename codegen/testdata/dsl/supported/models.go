@@ -12,7 +12,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Author has a scalar field of every supported type.

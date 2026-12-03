@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/identity/models"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/identity/models"
 )
 
 // UserSerializer serializes User model for API

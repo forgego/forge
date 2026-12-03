@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/admin/core"
-	apicore "github.com/forgego/forge/api/core"
 	"github.com/go-chi/chi/v5"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	apicore "github.com/gosaz-dev/gosaz/api/core"
 )
 
 // handleHistory returns change history for an object

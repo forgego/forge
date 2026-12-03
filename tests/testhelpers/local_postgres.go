@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/config"
+	"github.com/gosaz-dev/gosaz/config"
 )
 
 func testDatabaseURL(defaultURL string) string {

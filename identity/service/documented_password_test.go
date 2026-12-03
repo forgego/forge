@@ -1,8 +1,8 @@
 package service
 
 import (
-	identityconfig "github.com/forgego/forge/identity/config"
-	"github.com/forgego/forge/identity/models"
+	identityconfig "github.com/gosaz-dev/gosaz/identity/config"
+	"github.com/gosaz-dev/gosaz/identity/models"
 	"testing"
 )
 

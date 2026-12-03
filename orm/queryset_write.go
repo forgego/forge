@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 // columnFor resolves a field or column key to the database column name.

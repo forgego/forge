@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"sync/atomic"
 
-	apierrors "github.com/forgego/forge/api/errors"
+	apierrors "github.com/gosaz-dev/gosaz/api/errors"
 )
 
 // DBTX is implemented by database connections and transactions.

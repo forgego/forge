@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/repository"
-	"github.com/forgego/forge/identity/testutils"
-	"github.com/forgego/forge/identity/utils"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/repository"
+	"github.com/gosaz-dev/gosaz/identity/testutils"
+	"github.com/gosaz-dev/gosaz/identity/utils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

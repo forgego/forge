@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/forgego/forge/api/throttling"
+	"github.com/gosaz-dev/gosaz/api/throttling"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -9,14 +9,14 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/forgego/forge/admin/core"
-	apicore "github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/principal"
-	"github.com/forgego/forge/identity/repository"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	apicore "github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/principal"
+	"github.com/gosaz-dev/gosaz/identity/repository"
 )
 
 // Router handles all admin API routes

@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	codegen "github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/sql"
-	"github.com/forgego/forge/db/migrate/sqlfile"
-	"github.com/forgego/forge/db/migrate/state"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/sql"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
 )
 
 // MigrationGenerator generates migrations from model definitions
@@ -206,7 +206,7 @@ func (g *MigrationGenerator) GenerateMigrationsWithOptions(name string, opts Gen
 	}
 
 	path := filepath.Join(g.migrationsDir, fmt.Sprintf("%s_%s.sql", version, name))
-	if err := os.MkdirAll(g.migrationsDir, 0755); err != nil {
+	if err := os.MkdirAll(g.migrationsDir, 0750); err != nil {
 		return core.NewMigrationError(core.ErrInvalidChange, "failed to create migrations directory", err)
 	}
 	content := sqlfile.RenderFile(upSQL+"\n", downSQL, txMode)

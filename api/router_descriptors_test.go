@@ -6,8 +6,8 @@ import (
 	"sort"
 	"testing"
 
-	gosazhttp "github.com/forgego/forge/server"
 	"github.com/go-chi/chi/v5"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

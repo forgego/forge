@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	gosazerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
 )
 
 // AggregateValuer is an optional capability that QuerySet implementations may

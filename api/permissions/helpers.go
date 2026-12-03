@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/identity/principal"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/identity/principal"
 )
 
 // authenticatedPrincipal reports whether principal-aware request context

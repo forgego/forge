@@ -19,12 +19,12 @@ import (
 	"testing"
 
 	"examples/ecommerce/app/seeder"
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/admin/components"
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/admin/components"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/server"
 )
 
 // TestMain configures explicit admin credentials for the suite: since the

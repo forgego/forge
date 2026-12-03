@@ -1,14 +1,14 @@
 package commands
 
 import (
-	"github.com/forgego/forge/cli/commands/admin"
-	corecmd "github.com/forgego/forge/cli/commands/core"
-	"github.com/forgego/forge/cli/commands/development"
-	"github.com/forgego/forge/cli/commands/generation"
-	"github.com/forgego/forge/cli/commands/migrations"
-	"github.com/forgego/forge/cli/commands/project"
-	"github.com/forgego/forge/cli/commands/server"
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/commands/admin"
+	corecmd "github.com/gosaz-dev/gosaz/cli/commands/core"
+	"github.com/gosaz-dev/gosaz/cli/commands/development"
+	"github.com/gosaz-dev/gosaz/cli/commands/generation"
+	"github.com/gosaz-dev/gosaz/cli/commands/migrations"
+	"github.com/gosaz-dev/gosaz/cli/commands/project"
+	"github.com/gosaz-dev/gosaz/cli/commands/server"
+	"github.com/gosaz-dev/gosaz/cli/core"
 )
 
 // RegisterAllCommands registers all CLI commands with the global registry

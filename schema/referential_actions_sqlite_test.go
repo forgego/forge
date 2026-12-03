@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	migratesql "github.com/forgego/forge/db/migrate/sql"
-	"github.com/forgego/forge/schema"
+	migratesql "github.com/gosaz-dev/gosaz/db/migrate/sql"
+	"github.com/gosaz-dev/gosaz/schema"
 	_ "github.com/mattn/go-sqlite3"
 )
 

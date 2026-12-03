@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db/migrate/state"
-	"github.com/forgego/forge/db/migrate/verify"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
+	"github.com/gosaz-dev/gosaz/db/migrate/verify"
 	"github.com/spf13/cobra"
 )
 

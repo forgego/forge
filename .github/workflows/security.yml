@@ -329,7 +329,7 @@ jobs:
         run: go install github.com/google/go-licenses@latest
       
       - name: Check licenses
-        run: go-licenses report ./... --ignore github.com/forgego/forge
+        run: go-licenses report ./... --ignore github.com/gosaz-dev/gosaz
 
   scorecard:
     name: OpenSSF Scorecard

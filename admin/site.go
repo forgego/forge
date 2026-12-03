@@ -17,14 +17,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/forgego/forge/admin/api/rest"
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/admin/ui"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/repository"
-	"github.com/forgego/forge/server"
-	"github.com/forgego/forge/stores"
-	"github.com/forgego/forge/stores/adminstore"
+	"github.com/gosaz-dev/gosaz/admin/api/rest"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/admin/ui"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/repository"
+	"github.com/gosaz-dev/gosaz/server"
+	"github.com/gosaz-dev/gosaz/stores"
+	"github.com/gosaz-dev/gosaz/stores/adminstore"
 )
 
 // Site represents an admin site instance

@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/admin/core"
-	apicore "github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/schema"
-	validation "github.com/forgego/forge/validate"
 	"github.com/go-chi/chi/v5"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	apicore "github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/schema"
+	validation "github.com/gosaz-dev/gosaz/validate"
 )
 
 type bulkItemError struct {

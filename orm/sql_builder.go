@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/forgego/forge/db/dialect"
+	"github.com/gosaz-dev/gosaz/db/dialect"
 )
 
 // JoinResolver resolves a relation path to an alias and target database column.

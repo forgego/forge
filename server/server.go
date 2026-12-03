@@ -13,10 +13,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/log"
-	"github.com/forgego/forge/netutil"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/log"
+	"github.com/gosaz-dev/gosaz/netutil"
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 )

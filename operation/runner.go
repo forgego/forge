@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/forgego/forge/audit"
-	"github.com/forgego/forge/db"
-	gosazlog "github.com/forgego/forge/log"
+	"github.com/gosaz-dev/gosaz/audit"
+	"github.com/gosaz-dev/gosaz/db"
+	gosazlog "github.com/gosaz-dev/gosaz/log"
 	"go.uber.org/zap"
 )
 

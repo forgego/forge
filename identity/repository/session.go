@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/models"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/models"
 )
 
 // sessionRepository implements SessionRepository interface

@@ -3,7 +3,7 @@ package orm
 import (
 	"reflect"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 var schemaConstraintValidator func(instance interface{}, fields []schema.Field) error

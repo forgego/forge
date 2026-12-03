@@ -1,10 +1,10 @@
-module github.com/forgego/forge/tests
+module github.com/gosaz-dev/gosaz/tests
 
 go 1.26.11
 
 require (
-	github.com/forgego/forge v0.0.0
 	github.com/go-chi/chi/v5 v5.5.0
+	github.com/gosaz-dev/gosaz v0.0.0
 	github.com/lib/pq v1.12.3
 	github.com/mattn/go-sqlite3 v1.14.53
 	github.com/ory/dockertest/v3 v3.12.0
@@ -75,4 +75,4 @@ require (
 	golang.org/x/time v0.16.0 // indirect
 )
 
-replace github.com/forgego/forge => ..
+replace github.com/gosaz-dev/gosaz => ..

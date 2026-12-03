@@ -3,7 +3,7 @@ package validation
 import (
 	"testing"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type referenceAddress struct {

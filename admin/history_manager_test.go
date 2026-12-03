@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/stores"
-	"github.com/forgego/forge/stores/adminstore"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/stores"
+	"github.com/gosaz-dev/gosaz/stores/adminstore"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

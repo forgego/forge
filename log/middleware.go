@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/api/errors"
+	"github.com/gosaz-dev/gosaz/api/errors"
 	"go.uber.org/zap"
 )
 

@@ -3,7 +3,7 @@ package core
 import (
 	"context"
 
-	"github.com/forgego/forge/admin/components"
+	"github.com/gosaz-dev/gosaz/admin/components"
 )
 
 // Plugin defines the interface for admin plugins

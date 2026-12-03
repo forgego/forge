@@ -11,12 +11,12 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/forgego/forge/admin/core"
-	apicore "github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/principal"
 	"github.com/go-chi/chi/v5"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	apicore "github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/principal"
 )
 
 // ExtensionMetadata represents registered admin extension metadata.
@@ -62,7 +62,7 @@ func (r *Router) handleConfig(w http.ResponseWriter, req *http.Request) {
 	respondJSON(w, http.StatusOK, config)
 }
 
-const gosazModulePath = "github.com/forgego/forge"
+const gosazModulePath = "github.com/gosaz-dev/gosaz"
 
 func defaultAdminVersion() string {
 	info, ok := debug.ReadBuildInfo()

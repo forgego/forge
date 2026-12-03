@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
 const (

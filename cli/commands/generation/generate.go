@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/forgego/forge/cli/core"
-	codegen "github.com/forgego/forge/codegen"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
 	"github.com/spf13/cobra"
 )
 

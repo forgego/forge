@@ -2,9 +2,9 @@
 package customers
 
 import (
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
-	validate "github.com/forgego/forge/validate"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
+	validate "github.com/gosaz-dev/gosaz/validate"
 	"time"
 )
 

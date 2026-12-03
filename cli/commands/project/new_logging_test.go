@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/cli/templates"
-	"github.com/forgego/forge/config"
+	"github.com/gosaz-dev/gosaz/cli/templates"
+	"github.com/gosaz-dev/gosaz/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

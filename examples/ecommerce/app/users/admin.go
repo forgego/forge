@@ -3,7 +3,7 @@ package users
 import (
 	"context"
 
-	"github.com/forgego/forge/admin"
+	"github.com/gosaz-dev/gosaz/admin"
 )
 
 // RegisterAdmin registers user models with the admin interface

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/forgego/forge/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
 )
 
 // Validator validates migrations before execution

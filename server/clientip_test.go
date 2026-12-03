@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/netutil"
+	"github.com/gosaz-dev/gosaz/netutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

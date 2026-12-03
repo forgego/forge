@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // User is a sample model for testing

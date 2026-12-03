@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/forgego/forge/api/exceptions"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/api/exceptions"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // unknownRequestFieldMessage is the per-key error for a rejected request key.
