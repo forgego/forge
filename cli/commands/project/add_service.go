@@ -104,7 +104,7 @@ func (c *AddServiceCommand) Execute(ctx *core.Context, args []string) error {
 	// Note: templateData not used in this implementation, using direct code generation
 
 	// Create directory if needed
-	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(filePath), 0750); err != nil {
 		return fmt.Errorf("failed to create directory: %w", err)
 	}
 

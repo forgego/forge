@@ -143,7 +143,7 @@ func createProjectStructure(projectPath, projectName string, template templates.
 	// Create directories
 	for _, dir := range structure.Directories {
 		fullPath := filepath.Join(projectPath, dir)
-		if err := os.MkdirAll(fullPath, 0755); err != nil {
+		if err := os.MkdirAll(fullPath, 0750); err != nil {
 			return fmt.Errorf("failed to create directory %s: %w", dir, err)
 		}
 	}
@@ -152,7 +152,7 @@ func createProjectStructure(projectPath, projectName string, template templates.
 	additionalDirs := []string{"static", "templates"}
 	for _, dir := range additionalDirs {
 		fullPath := filepath.Join(projectPath, dir)
-		if err := os.MkdirAll(fullPath, 0755); err != nil {
+		if err := os.MkdirAll(fullPath, 0750); err != nil {
 			return fmt.Errorf("failed to create directory %s: %w", dir, err)
 		}
 	}

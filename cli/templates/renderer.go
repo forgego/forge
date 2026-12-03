@@ -76,7 +76,7 @@ func WriteTemplateFile(filePath string, templateName string, data TemplateData, 
 
 	// Create directory if needed
 	dir := filepath.Dir(filePath)
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := os.MkdirAll(dir, 0750); err != nil {
 		return fmt.Errorf("failed to create directory: %w", err)
 	}
 

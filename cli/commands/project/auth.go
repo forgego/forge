@@ -53,7 +53,7 @@ func (c *AuthCommand) Execute(ctx *core.Context, args []string) error {
 	}
 
 	// Create app directory
-	if err := os.MkdirAll(appPath, 0755); err != nil {
+	if err := os.MkdirAll(appPath, 0750); err != nil {
 		return fmt.Errorf("failed to create auth app directory: %w", err)
 	}
 	// Create User model.

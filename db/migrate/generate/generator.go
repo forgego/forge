@@ -206,7 +206,7 @@ func (g *MigrationGenerator) GenerateMigrationsWithOptions(name string, opts Gen
 	}
 
 	path := filepath.Join(g.migrationsDir, fmt.Sprintf("%s_%s.sql", version, name))
-	if err := os.MkdirAll(g.migrationsDir, 0755); err != nil {
+	if err := os.MkdirAll(g.migrationsDir, 0750); err != nil {
 		return core.NewMigrationError(core.ErrInvalidChange, "failed to create migrations directory", err)
 	}
 	content := sqlfile.RenderFile(upSQL+"\n", downSQL, txMode)

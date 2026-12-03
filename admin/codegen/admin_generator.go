@@ -116,7 +116,7 @@ func (ag *AdminGenerator) writeFormattedFile(path string, code string) error {
 	}
 
 	// Create directory if needed
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0750); err != nil {
 		return fmt.Errorf("failed to create directory: %w", err)
 	}
 

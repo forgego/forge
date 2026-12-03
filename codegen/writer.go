@@ -527,7 +527,7 @@ func backupDestination(destination string) (*destinationBackup, error) {
 	}
 	backup.existed = true
 
-	source, err := os.Open(destination)
+	source, err := os.Open(filepath.Clean(destination))
 	if err != nil {
 		return nil, fmt.Errorf("failed to open destination %s for backup: %w", destination, err)
 	}
@@ -604,7 +604,7 @@ func ensureDestinationWritable(path string) error {
 	if _, err := os.Stat(path); err != nil {
 		return nil
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY, 0)
+	f, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY, 0)
 	if err != nil {
 		return fmt.Errorf("refusing to overwrite read-only file %s: %w", path, err)
 	}

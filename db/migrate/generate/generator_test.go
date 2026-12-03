@@ -3,6 +3,7 @@ package generate_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -114,4 +115,45 @@ func (Note) Meta() schema.Meta {
 		}
 	}
 	assert.True(t, foundUpSQL, "expected .sql migration file generated from model AST diff")
+}
+
+func TestGenerateMigrationsCreatesMigrationsDirWithRestrictedPermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not preserve Unix directory permissions")
+	}
+
+	tmpDir := t.TempDir()
+	modelsDir := filepath.Join(tmpDir, "models")
+	migrationsDir := filepath.Join(tmpDir, "migrations")
+	require.NoError(t, os.MkdirAll(modelsDir, 0755))
+
+	modelSrc := `package models
+
+import "github.com/gosaz-dev/gosaz/schema"
+
+type Note struct {
+	schema.BaseSchema
+	ID int64
+}
+
+func (Note) Fields() []schema.Field {
+	return []schema.Field{
+		schema.Int64Field("id", schema.Primary(), schema.AutoIncrement()),
+		schema.StringField("title"),
+	}
+}
+
+func (Note) Meta() schema.Meta {
+	return schema.Meta{TableName: "notes"}
+}
+`
+	require.NoError(t, os.WriteFile(filepath.Join(modelsDir, "note.go"), []byte(modelSrc), 0644))
+
+	gen, err := generate.NewMigrationGeneratorForDriver(modelsDir, migrationsDir, "sqlite")
+	require.NoError(t, err)
+	require.NoError(t, gen.GenerateMigrations("create_notes"))
+
+	info, err := os.Stat(migrationsDir)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0750), info.Mode().Perm())
 }
