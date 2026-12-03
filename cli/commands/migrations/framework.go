@@ -13,7 +13,7 @@ import (
 
 // applyFrameworkMigrations applies the framework store migrations.
 // They are embedded in Gosaz and tracked in their own table
-// (forge_framework_migrations), so they never mix with the
+// (gosaz_framework_migrations), so they never mix with the
 // application's migrations directory or versions.
 func applyFrameworkMigrations(ctx context.Context, _ *config.Config, database *db.DB, out io.Writer, opts ...embeddedmigrate.Options) error {
 	before, _, err := stores.Version(ctx, database)

@@ -19,7 +19,7 @@ func TestMigrateAppliesAuditSchemaOnce(t *testing.T) {
 			require.NoError(t, Migrate(ctx, database))
 
 			var version uint64
-			require.NoError(t, database.QueryRowContext(ctx, "SELECT max(version) FROM forge_audit_migrations").Scan(&version))
+			require.NoError(t, database.QueryRowContext(ctx, "SELECT max(version) FROM gosaz_audit_migrations").Scan(&version))
 			require.EqualValues(t, 2, version)
 			var count int
 			require.NoError(t, database.QueryRowContext(ctx, "SELECT count(*) FROM gosaz_audit_events").Scan(&count))

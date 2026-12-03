@@ -28,14 +28,12 @@ func NewConfig() *Config {
 	// visible through the config instead of being replaced by ephemeral
 	// generated values.
 	loadDotEnv()
-	v := viper.New()
-	v.SetEnvPrefix("FORGE")
-	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	v := viper.NewWithOptions(viper.EnvKeyReplacer(prefixReplacer{}))
 	v.AutomaticEnv()
 	// Explicit bindings for security secrets so generated projects can
-	// reference them through the environment (e.g. FORGE_SECURITY_SECRET_KEY).
-	_ = v.BindEnv("security.secret_key", "FORGE_SECURITY_SECRET_KEY")
-	_ = v.BindEnv("security.session_secret", "FORGE_SECURITY_SESSION_SECRET")
+	// reference them through the environment (e.g. GOSAZ_SECURITY_SECRET_KEY).
+	_ = v.BindEnv("security.secret_key", "GOSAZ_SECURITY_SECRET_KEY")
+	_ = v.BindEnv("security.session_secret", "GOSAZ_SECURITY_SESSION_SECRET")
 	v.SetConfigType("yaml")
 	v.SetConfigName("config")
 	v.AddConfigPath(".")

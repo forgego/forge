@@ -307,8 +307,8 @@ func TestRequirePostgresURL(t *testing.T) {
 		if m.skipped {
 			t.Errorf("expected m.skipped to be false")
 		}
-		if !strings.Contains(m.fatalMsg, "FORGE_REQUIRE_DB=1") {
-			t.Errorf("expected fatal message to mention FORGE_REQUIRE_DB=1, got %q", m.fatalMsg)
+		if !strings.Contains(m.fatalMsg, "GOSAZ_REQUIRE_DB=1") {
+			t.Errorf("expected fatal message to mention GOSAZ_REQUIRE_DB=1, got %q", m.fatalMsg)
 		}
 	})
 
@@ -327,8 +327,8 @@ func TestRequirePostgresURL(t *testing.T) {
 		if !m.skipped {
 			t.Errorf("expected m.skipped to be true")
 		}
-		if !strings.Contains(m.skipMsg, "FORGE_REQUIRE_DB=1") {
-			t.Errorf("expected skip message to mention FORGE_REQUIRE_DB=1, got %q", m.skipMsg)
+		if !strings.Contains(m.skipMsg, "GOSAZ_REQUIRE_DB=1") {
+			t.Errorf("expected skip message to mention GOSAZ_REQUIRE_DB=1, got %q", m.skipMsg)
 		}
 	})
 }

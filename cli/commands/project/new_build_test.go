@@ -89,7 +89,7 @@ func TestDockerScaffoldMatchesToolchainAndListensOnAllInterfaces(t *testing.T) {
 
 	compose, err := templates.RenderTemplate("compose.tmpl", data)
 	require.NoError(t, err)
-	require.Contains(t, string(compose), "FORGE_SERVER_HOST=0.0.0.0")
+	require.Contains(t, string(compose), "GOSAZ_SERVER_HOST=0.0.0.0")
 
 	t.Setenv("FORGE_SERVER_HOST", "0.0.0.0")
 	require.Equal(t, "0.0.0.0", config.LoadSettings(config.NewConfig()).Server.Host)

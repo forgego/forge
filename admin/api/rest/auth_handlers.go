@@ -9,11 +9,11 @@ import (
 	"log"
 	"math"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/identity/models"
 	"github.com/forgego/forge/netutil"
 )
@@ -159,7 +159,7 @@ func (r *Router) handleLogin(w http.ResponseWriter, req *http.Request) {
 
 	canonicalUser, err := r.authenticateAdmin(req.Context(), username, password)
 	if errors.Is(err, errAdminLoginDisabled) {
-		respondError(w, http.StatusServiceUnavailable, "admin_login_disabled", "Admin login is not configured (set FORGE_ADMIN_USERNAME and FORGE_ADMIN_PASSWORD)", nil)
+		respondError(w, http.StatusServiceUnavailable, "admin_login_disabled", "Admin login is not configured (set GOSAZ_ADMIN_USERNAME and GOSAZ_ADMIN_PASSWORD)", nil)
 		return
 	}
 	if err != nil && !isInvalidLogin(err) {
@@ -200,8 +200,8 @@ func (r *Router) handleLogout(w http.ResponseWriter, req *http.Request) {
 
 func adminCredentials() (string, string) {
 	// No defaults: admin login stays disabled until both variables are set.
-	username := strings.TrimSpace(os.Getenv("FORGE_ADMIN_USERNAME"))
-	password := strings.TrimRight(os.Getenv("FORGE_ADMIN_PASSWORD"), "\r\n")
+	username := strings.TrimSpace(config.Getenv("ADMIN_USERNAME"))
+	password := strings.TrimRight(config.Getenv("ADMIN_PASSWORD"), "\r\n")
 
 	return username, password
 }

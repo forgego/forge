@@ -98,14 +98,14 @@ func main() {
 	database.SetConnMaxLifetime(time.Duration(cfg.GetInt("database.conn_max_lifetime", 0)) * time.Second)
 	defer database.Close()
 
-	if os.Getenv("FORGE_ADMIN_USERNAME") == "" {
+	if config.Getenv("ADMIN_USERNAME") == "" {
 		if u := cfg.GetString("admin.username", "admin"); u != "" {
-			_ = os.Setenv("FORGE_ADMIN_USERNAME", u)
+			_ = os.Setenv("GOSAZ_ADMIN_USERNAME", u)
 		}
 	}
-	if os.Getenv("FORGE_ADMIN_PASSWORD") == "" {
+	if config.Getenv("ADMIN_PASSWORD") == "" {
 		if p := cfg.GetString("admin.password", "admin123"); p != "" {
-			_ = os.Setenv("FORGE_ADMIN_PASSWORD", p)
+			_ = os.Setenv("GOSAZ_ADMIN_PASSWORD", p)
 		}
 	}
 

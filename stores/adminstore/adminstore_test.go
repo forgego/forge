@@ -158,7 +158,7 @@ func TestSavedViews_UpgradePreservesExistingViews(t *testing.T) {
 			}
 			_, err = database.ExecContext(ctx, `ALTER TABLE forge_admin_saved_views DROP COLUMN search`)
 			require.NoError(t, err)
-			_, err = database.ExecContext(ctx, `DELETE FROM forge_framework_migrations WHERE version IN (3, 4)`)
+			_, err = database.ExecContext(ctx, `DELETE FROM gosaz_framework_migrations WHERE version IN (3, 4)`)
 			require.NoError(t, err)
 			_, err = database.ExecContext(ctx, `
 				INSERT INTO forge_admin_saved_views

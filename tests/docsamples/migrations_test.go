@@ -28,14 +28,14 @@ DROP TABLE books;
 	require.NoError(t, migrations.Apply(ctx))
 
 	var status string
-	require.NoError(t, database.QueryRowContext(ctx, "SELECT status FROM forge_migrations WHERE version = 1").Scan(&status))
+	require.NoError(t, database.QueryRowContext(ctx, "SELECT status FROM gosaz_migrations WHERE version = 1").Scan(&status))
 	require.Equal(t, "applied", status)
 	_, err = database.ExecContext(ctx, "INSERT INTO books (title) VALUES (?)", "The Go Programming Language")
 	require.NoError(t, err)
 
 	require.NoError(t, migrations.Rollback(ctx, 1))
 	var count int
-	require.NoError(t, database.QueryRowContext(ctx, "SELECT count(*) FROM forge_migrations").Scan(&count))
+	require.NoError(t, database.QueryRowContext(ctx, "SELECT count(*) FROM gosaz_migrations").Scan(&count))
 	require.Zero(t, count)
 	require.NoError(t, database.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type = ? AND name = ?", "table", "books").Scan(&count))
 	require.Zero(t, count)

@@ -40,7 +40,7 @@ func (c *BaselineCommand) Execute(ctx *core.Context, args []string) error {
 	cmd := ctx.Cmd
 	adopt, _ := cmd.Flags().GetBool("adopt")
 	if adopt {
-		return fmt.Errorf("--adopt is unavailable with forge_migrations. Up checksums are recorded when migrations are applied")
+		return fmt.Errorf("--adopt is unavailable with gosaz_migrations. Up checksums are recorded when migrations are applied")
 	}
 	if err := validateLedgerFlags(ctx, cmd, c.sourceOpts.Embedded); err != nil {
 		return err

@@ -20,10 +20,10 @@ func TestDeploymentSmoke(t *testing.T) {
 	// 1. Setup consumer application (SQLite)
 	app, port := newTrackerJourney(t, ctx, "sqlite", nil)
 	app.env = map[string]string{
-		"FORGE_APP_ENV":                 "production",
-		"FORGE_APP_DEBUG":               "false",
-		"FORGE_SECURITY_SECRET_KEY":     "production-secret-key-at-least-32-chars-long",
-		"FORGE_SECURITY_SESSION_SECRET": "production-session-key-at-least-32-chars-long",
+		"GOSAZ_APP_ENV":                 "production",
+		"GOSAZ_APP_DEBUG":               "false",
+		"GOSAZ_SECURITY_SECRET_KEY":     "production-secret-key-at-least-32-chars-long",
+		"GOSAZ_SECURITY_SESSION_SECRET": "production-session-key-at-least-32-chars-long",
 	}
 
 	app.forge("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")

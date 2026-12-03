@@ -48,10 +48,10 @@ func TestProjectTemplateSecurity(t *testing.T) {
 	cmd := exec.CommandContext(ctx, binPath)
 	cmd.Dir = projectDir
 	cmd.Env = append(os.Environ(),
-		"FORGE_APP_ENV=production",
-		"FORGE_APP_DEBUG=false",
-		"FORGE_SECURITY_SECRET_KEY=",
-		"FORGE_SECURITY_SESSION_SECRET=",
+		"GOSAZ_APP_ENV=production",
+		"GOSAZ_APP_DEBUG=false",
+		"GOSAZ_SECURITY_SECRET_KEY=",
+		"GOSAZ_SECURITY_SESSION_SECRET=",
 	)
 	output, err := cmd.CombinedOutput()
 	require.Error(t, err, "production server must reject missing security keys")
@@ -78,7 +78,7 @@ func readGeneratedSecrets(t *testing.T, path string) []string {
 	var secrets []string
 	for _, line := range strings.Split(string(data), "\n") {
 		key, value, ok := strings.Cut(line, "=")
-		if ok && strings.HasPrefix(key, "FORGE_SECURITY_") {
+		if ok && strings.HasPrefix(key, "GOSAZ_SECURITY_") {
 			secrets = append(secrets, value)
 		}
 	}

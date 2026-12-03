@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/identity/migrations"
 	"github.com/forgego/forge/internal/embeddedmigrate"
@@ -84,9 +85,10 @@ func SetupTestDB(t *testing.T) *db.DB {
 	// Apply the embedded identity migrations (using identity/migrations directly
 	// to avoid a Go test import cycle with identity subpackages).
 	err = embeddedmigrate.Migrate(context.Background(), testDB, embeddedmigrate.Set{
-		Name:  "identity",
-		FS:    migrations.FS,
-		Table: migrations.Table,
+		Name:        "identity",
+		FS:          migrations.FS,
+		Table:       migrations.Table,
+		LegacyTable: migrations.LegacyTable,
 	})
 	require.NoError(t, err)
 
@@ -109,14 +111,14 @@ func SetupTestDB(t *testing.T) *db.DB {
 }
 
 func testDatabaseURL(defaultURL string) string {
-	if u := os.Getenv("FORGE_TEST_DATABASE_URL"); u != "" {
+	if u := config.Getenv("TEST_DATABASE_URL"); u != "" {
 		return u
 	}
 	return defaultURL
 }
 
 func requireDB() bool {
-	return os.Getenv("FORGE_REQUIRE_DB") == "1"
+	return config.Getenv("REQUIRE_DB") == "1"
 }
 
 func dbUnavailableAction() string {
@@ -130,9 +132,9 @@ func skipOrFailNoDB(t testing.TB, format string, args ...any) {
 	t.Helper()
 	msg := fmt.Sprintf(format, args...)
 	if requireDB() {
-		t.Fatalf("%s (FORGE_REQUIRE_DB=1 is set)", msg)
+		t.Fatalf("%s (GOSAZ_REQUIRE_DB=1 is set)", msg)
 	}
-	t.Skipf("%s (set FORGE_REQUIRE_DB=1 to turn into failure)", msg)
+	t.Skipf("%s (set GOSAZ_REQUIRE_DB=1 to turn into failure)", msg)
 }
 
 // databaseDSN changes only the database path, preserving URL credentials and query.
