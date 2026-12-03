@@ -7,17 +7,19 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/forgego/forge/config"
 )
 
 func testDatabaseURL(defaultURL string) string {
-	if u := os.Getenv("FORGE_TEST_DATABASE_URL"); u != "" {
+	if u := config.Getenv("TEST_DATABASE_URL"); u != "" {
 		return u
 	}
 	return defaultURL
 }
 
 func requireDB() bool {
-	return os.Getenv("FORGE_REQUIRE_DB") == "1"
+	return config.Getenv("REQUIRE_DB") == "1"
 }
 
 func dbUnavailableAction() string {
@@ -31,25 +33,25 @@ func skipOrFailNoDB(t testing.TB, format string, args ...any) {
 	t.Helper()
 	msg := fmt.Sprintf(format, args...)
 	if requireDB() {
-		t.Fatalf("%s (FORGE_REQUIRE_DB=1 is set)", msg)
+		t.Fatalf("%s (GOSAZ_REQUIRE_DB=1 is set)", msg)
 		return
 	}
-	t.Skipf("%s (set FORGE_REQUIRE_DB=1 to turn into failure)", msg)
+	t.Skipf("%s (set GOSAZ_REQUIRE_DB=1 to turn into failure)", msg)
 }
 
-// SkipOrFailNoDB calls t.Fatalf if FORGE_REQUIRE_DB=1 is set, or t.Skipf otherwise.
+// SkipOrFailNoDB calls t.Fatalf if GOSAZ_REQUIRE_DB=1 is set, or t.Skipf otherwise.
 func SkipOrFailNoDB(t testing.TB, format string, args ...any) {
 	t.Helper()
 	skipOrFailNoDB(t, format, args...)
 }
 
 // RequirePostgresURL returns the PostgreSQL connection URL to use:
-// when FORGE_TEST_DATABASE_URL is set, it returns it;
-// when FORGE_TEST_DATABASE_URL is not set and DATABASE_URL is set, it returns DATABASE_URL;
-// otherwise it calls the testhelpers skip-or-fail helper (which fails if FORGE_REQUIRE_DB=1, skips otherwise).
+// when GOSAZ_TEST_DATABASE_URL is set, it returns it;
+// when GOSAZ_TEST_DATABASE_URL is not set and DATABASE_URL is set, it returns DATABASE_URL;
+// otherwise it calls the testhelpers skip-or-fail helper (which fails if GOSAZ_REQUIRE_DB=1, skips otherwise).
 func RequirePostgresURL(t testing.TB) string {
 	t.Helper()
-	if u := os.Getenv("FORGE_TEST_DATABASE_URL"); u != "" {
+	if u := config.Getenv("TEST_DATABASE_URL"); u != "" {
 		return u
 	}
 	if u := os.Getenv("DATABASE_URL"); u != "" {
@@ -60,12 +62,12 @@ func RequirePostgresURL(t testing.TB) string {
 }
 
 // applyPostgresPrecedence applies connection options precedence to opts:
-// When FORGE_TEST_DATABASE_URL is set, its user, password, host, port and query parameters
+// When GOSAZ_TEST_DATABASE_URL is set, its user, password, host, port and query parameters
 // win over POSTGRES_* env vars and built-in defaults; only the database name may differ
 // (per-test databases). Without the variable, today's behaviour is preserved using
 // POSTGRES_* env vars and built-in defaults.
 func applyPostgresPrecedence(opts *PostgresOpts) {
-	if raw := os.Getenv("FORGE_TEST_DATABASE_URL"); raw != "" {
+	if raw := config.Getenv("TEST_DATABASE_URL"); raw != "" {
 		u, err := url.Parse(raw)
 		if err == nil {
 			if h := u.Hostname(); h != "" {
@@ -105,7 +107,7 @@ func applyPostgresPrecedence(opts *PostgresOpts) {
 		}
 	}
 
-	// Without FORGE_TEST_DATABASE_URL, keep today's behaviour:
+	// Without GOSAZ_TEST_DATABASE_URL, keep today's behaviour:
 	if opts.Host == "" {
 		if envHost := os.Getenv("POSTGRES_HOST"); envHost != "" {
 			opts.Host = envHost
@@ -150,7 +152,7 @@ func applyDatabaseURLToOpts(opts *PostgresOpts) {
 }
 
 // defaultAdminDSN returns a DSN for connecting to the administrative/default Postgres DB
-// to create or drop per-test databases, respecting FORGE_TEST_DATABASE_URL credentials.
+// to create or drop per-test databases, respecting GOSAZ_TEST_DATABASE_URL credentials.
 func defaultAdminDSN(opts PostgresOpts) string {
 	applyPostgresPrecedence(&opts)
 	query := "sslmode=disable"
@@ -169,7 +171,7 @@ func defaultAdminDSN(opts PostgresOpts) string {
 	}
 	defaultURL := fmt.Sprintf("postgres://%s/postgres?%s", authority, query)
 
-	if raw := os.Getenv("FORGE_TEST_DATABASE_URL"); raw != "" {
+	if raw := config.Getenv("TEST_DATABASE_URL"); raw != "" {
 		if u, err := url.Parse(raw); err == nil {
 			db := strings.TrimPrefix(u.Path, "/")
 			if db == "" || db == opts.DBName {

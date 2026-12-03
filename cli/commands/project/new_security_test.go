@@ -41,7 +41,7 @@ func requireStrongSecret(t *testing.T, key, value string) {
 }
 
 func TestCreateConfigFileGeneratesIndependentSecretsPerProject(t *testing.T) {
-	keys := []string{"FORGE_SECURITY_SECRET_KEY", "FORGE_SECURITY_SESSION_SECRET"}
+	keys := []string{"GOSAZ_SECURITY_SECRET_KEY", "GOSAZ_SECURITY_SESSION_SECRET"}
 	valuesByProject := make([]map[string]string, 0, 2)
 
 	for i := 0; i < 2; i++ {
@@ -69,8 +69,8 @@ func TestCreateConfigFileKeepsSecretsOutOfCommittedConfig(t *testing.T) {
 
 	envValues := readDotEnv(t, filepath.Join(projectPath, ".env"))
 	generated := []string{
-		envValues["FORGE_SECURITY_SECRET_KEY"],
-		envValues["FORGE_SECURITY_SESSION_SECRET"],
+		envValues["GOSAZ_SECURITY_SECRET_KEY"],
+		envValues["GOSAZ_SECURITY_SESSION_SECRET"],
 	}
 	for _, value := range generated {
 		requireStrongSecret(t, "generated", value)
@@ -83,8 +83,8 @@ func TestCreateConfigFileKeepsSecretsOutOfCommittedConfig(t *testing.T) {
 		require.NotContains(t, configContent, value, "config.yaml must not carry secret values")
 	}
 	// The committed config references the secrets through the environment.
-	require.Contains(t, configContent, "FORGE_SECURITY_SECRET_KEY")
-	require.Contains(t, configContent, "FORGE_SECURITY_SESSION_SECRET")
+	require.Contains(t, configContent, "GOSAZ_SECURITY_SECRET_KEY")
+	require.Contains(t, configContent, "GOSAZ_SECURITY_SESSION_SECRET")
 
 	// The committed config parses and carries no secret values.
 	cfg := viper.New()
@@ -107,7 +107,7 @@ func TestCreateConfigFileEnablesDebugOnlyInLocalEnv(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Join(projectPath, "config"), 0755))
 	require.NoError(t, createConfigFile(projectPath, "sqlite"))
 
-	require.Equal(t, "true", readDotEnv(t, filepath.Join(projectPath, ".env"))["FORGE_APP_DEBUG"])
+	require.Equal(t, "true", readDotEnv(t, filepath.Join(projectPath, ".env"))["GOSAZ_APP_DEBUG"])
 
 	// Parse the file: logging.level legitimately says "debug".
 	v := viper.New()

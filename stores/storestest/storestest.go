@@ -1,11 +1,11 @@
 // Package storestest opens databases with the framework store tables for
 // tests.
 //
-// PostgreSQL tests use the database named by FORGE_TEST_DATABASE_URL (or
+// PostgreSQL tests use the database named by GOSAZ_TEST_DATABASE_URL (or
 // DATABASE_URL). Each call to PostgresDSN creates a fresh schema in that
 // database and drops it when the test ends, so tests never need to create
 // databases. Without a URL the test is skipped, or fails when
-// FORGE_REQUIRE_DB=1.
+// GOSAZ_REQUIRE_DB=1.
 package storestest
 
 import (
@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/stores"
 	"github.com/lib/pq"
@@ -28,19 +29,20 @@ import (
 
 var schemaCounter atomic.Uint64
 
-// PostgresURL returns FORGE_TEST_DATABASE_URL (or DATABASE_URL). Without
-// one it skips t, or fails it when FORGE_REQUIRE_DB=1.
+// PostgresURL returns GOSAZ_TEST_DATABASE_URL (or DATABASE_URL). Without
+// one it skips t, or fails it when GOSAZ_REQUIRE_DB=1.
 func PostgresURL(t testing.TB) string {
 	t.Helper()
-	for _, name := range []string{"FORGE_TEST_DATABASE_URL", "DATABASE_URL"} {
-		if u := os.Getenv(name); u != "" {
-			return u
-		}
+	if u := config.Getenv("TEST_DATABASE_URL"); u != "" {
+		return u
 	}
-	if os.Getenv("FORGE_REQUIRE_DB") == "1" {
-		t.Fatal("PostgreSQL not configured: set FORGE_TEST_DATABASE_URL (FORGE_REQUIRE_DB=1 is set)")
+	if u := os.Getenv("DATABASE_URL"); u != "" {
+		return u
 	}
-	t.Skip("PostgreSQL not configured: set FORGE_TEST_DATABASE_URL (set FORGE_REQUIRE_DB=1 to turn into failure)")
+	if config.Getenv("REQUIRE_DB") == "1" {
+		t.Fatal("PostgreSQL not configured: set GOSAZ_TEST_DATABASE_URL (GOSAZ_REQUIRE_DB=1 is set)")
+	}
+	t.Skip("PostgreSQL not configured: set GOSAZ_TEST_DATABASE_URL (set GOSAZ_REQUIRE_DB=1 to turn into failure)")
 	return ""
 }
 
@@ -59,10 +61,10 @@ func PostgresDSN(t testing.TB) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	if err := admin.PingContext(ctx); err != nil {
-		if os.Getenv("FORGE_REQUIRE_DB") == "1" {
-			t.Fatalf("PostgreSQL not reachable: %v (FORGE_REQUIRE_DB=1 is set)", err)
+		if config.Getenv("REQUIRE_DB") == "1" {
+			t.Fatalf("PostgreSQL not reachable: %v (GOSAZ_REQUIRE_DB=1 is set)", err)
 		}
-		t.Skipf("PostgreSQL not reachable: %v (set FORGE_REQUIRE_DB=1 to turn into failure)", err)
+		t.Skipf("PostgreSQL not reachable: %v (set GOSAZ_REQUIRE_DB=1 to turn into failure)", err)
 	}
 
 	schema := fmt.Sprintf("forge_stores_test_%d_%d_%d", os.Getpid(), time.Now().UnixNano(), schemaCounter.Add(1))
@@ -141,7 +143,7 @@ type Backend struct {
 }
 
 // Backends returns a SQLite and a PostgreSQL backend. PostgreSQL skips (or
-// fails with FORGE_REQUIRE_DB=1) without a test database.
+// fails with GOSAZ_REQUIRE_DB=1) without a test database.
 func Backends() []Backend {
 	return []Backend{
 		{Name: "sqlite", Driver: "sqlite3", NewDSN: SQLitePath},

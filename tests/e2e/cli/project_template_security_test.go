@@ -78,7 +78,7 @@ func readGeneratedSecrets(t *testing.T, path string) []string {
 	var secrets []string
 	for _, line := range strings.Split(string(data), "\n") {
 		key, value, ok := strings.Cut(line, "=")
-		if ok && strings.HasPrefix(key, "FORGE_SECURITY_") {
+		if ok && strings.HasPrefix(key, "GOSAZ_SECURITY_") {
 			secrets = append(secrets, value)
 		}
 	}
