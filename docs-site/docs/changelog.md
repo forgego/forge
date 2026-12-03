@@ -37,9 +37,13 @@ and does not read databases or migration files from v0.2.0 without the steps in
    and `.down.sql` files.
 4. Recreate the database. The new engine keeps its ledger in
    `forge_migrations` and stops if it finds the old `schema_migrations` or
-   `forge_migration_checksums` tables; it does not import them. Back up your
-   data, recreate the database or schema, run `forge migrate up`, and restore
-   the data. See [Pre-v1 ledger reset](/docs/migrations/#pre-v1-ledger-reset).
+   `forge_migration_checksums` tables, or a `forge_framework_migrations` table
+   written by v0.2.0; it does not import them. Back up your data, recreate the
+   database or schema, run `forge migrate up`, and restore only your
+   application tables' data (for example `pg_restore --data-only -t <table>`).
+   Then move each identity column's sequence past the restored rows:
+   `SELECT setval(pg_get_serial_sequence('<table>', 'id'), (SELECT max(id) FROM <table>));`.
+   See [Pre-v1 ledger reset](/docs/migrations/#pre-v1-ledger-reset).
 5. Apply the identity tables with `forge migrate identity`, or call
    `identity.Migrate(ctx, database)` before `identity.SetupIdentitySystem`.
    They are tracked in `forge_identity_migrations`.
@@ -88,7 +92,11 @@ and does not read databases or migration files from v0.2.0 without the steps in
   and `migrations/registry.go`. `forge migrate` runs them through
   `go run ./cmd/server migrate` (change it with `--app-cmd`), and the built
   application binary runs them in production without a Go toolchain
-  ([#535](https://github.com/forgego/forge/pull/535)).
+  ([#535](https://github.com/forgego/forge/pull/535)). Projects created
+  before v0.3.0 must change `cmd/server/main.go` first: call
+  `appcli.Handle(cfg, migrations.Source(), os.Args[1:])` right after
+  `config.NewConfig()` and return when it reports the command as handled, as
+  new projects do. SQL-only projects do not need this.
 - `forge migrate up` and `forge migrate to` accept `--direct-dsn`,
   `--lock-wait`, `--ddl-lock-timeout`, `--statement-timeout` and
   `--allow-out-of-order`. `forge makemigrations --with-down` writes a down
