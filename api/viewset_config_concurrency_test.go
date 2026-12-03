@@ -9,11 +9,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/permissions"
-	"github.com/forgego/forge/api/throttling"
-	gosazerrors "github.com/forgego/forge/errors"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/permissions"
+	"github.com/gosaz-dev/gosaz/api/throttling"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/require"
 )
 

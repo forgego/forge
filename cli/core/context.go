@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/principal"
-	"github.com/forgego/forge/identity/repository"
-	"github.com/forgego/forge/log"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/principal"
+	"github.com/gosaz-dev/gosaz/identity/repository"
+	"github.com/gosaz-dev/gosaz/log"
 	"github.com/spf13/cobra"
 )
 

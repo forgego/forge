@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/forgego/forge/api/exceptions"
+	"github.com/gosaz-dev/gosaz/api/exceptions"
 )
 
 func TestMapError_UnknownError(t *testing.T) {

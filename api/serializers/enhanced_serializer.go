@@ -2,11 +2,11 @@ package serializers
 
 import (
 	"fmt"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 	"reflect"
 	"strings"
 
-	"github.com/forgego/forge/api/serializers/fields"
+	"github.com/gosaz-dev/gosaz/api/serializers/fields"
 )
 
 // EnhancedSerializer provides enhanced serialization with field types

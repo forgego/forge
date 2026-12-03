@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/require"
 )
 

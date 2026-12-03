@@ -19,7 +19,7 @@ package main
 
 import (
     "github.com/go-chi/chi/v5"
-    "github.com/forgego/forge/admin"
+    "github.com/gosaz-dev/gosaz/admin"
     "myapp/models"
 )
 

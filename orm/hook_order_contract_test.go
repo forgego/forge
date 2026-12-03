@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type hookOrderRecord struct {

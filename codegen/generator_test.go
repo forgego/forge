@@ -15,7 +15,7 @@ func TestGeneratorGenerateEmitsMustNewManagerDeclaration(t *testing.T) {
 	modelSrc := `package testmodels
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type Product struct {
@@ -82,7 +82,7 @@ func (Product) Hooks() *schema.ModelHooks {
 func TestModelGenerationEmitsSchemaMetadataForAdminRegistration(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema; ID int64 }
 func (Product) Fields() []schema.Field { return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()} }
 func (Product) Meta() schema.Meta { return schema.Meta{TableName: "products", VerboseName: "Product"} }
@@ -100,7 +100,7 @@ func TestGeneratorPreservesHandwrittenSerializerOwnership(t *testing.T) {
 		t.Run(map[bool]string{false: "generate", true: "api_only"}[apiOnly], func(t *testing.T) {
 			dir := t.TempDir()
 			models := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type User struct { schema.BaseSchema; ID int64 }
 func (User) Fields() []schema.Field { return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()} }
 type Product struct { schema.BaseSchema; ID int64 }
@@ -133,7 +133,7 @@ func TestGeneratorRejectsIncompleteHandwrittenAPIType(t *testing.T) {
 		t.Run(declaration, func(t *testing.T) {
 			dir := t.TempDir()
 			models := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type User struct { schema.BaseSchema; ID int64 }
 func (User) Fields() []schema.Field { return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()} }
 `
@@ -180,7 +180,7 @@ func TestValidateAPIModels_AcceptsOnlyInt64IDPrimaryKey(t *testing.T) {
 func TestGeneratorGenerate_APIModelRequiresConcreteWritableIntegerID(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
@@ -198,7 +198,7 @@ func (Product) Fields() []schema.Field {
 func TestGeneratorGenerate_RejectsConcreteIntID(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema; ID int }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
@@ -214,7 +214,7 @@ func (Product) Fields() []schema.Field {
 func TestGeneratorGenerate_AcceptsModelWithIDMethods(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema; key int64 }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
@@ -250,7 +250,7 @@ func (p *Product) SetID(id int64) { p.key = id }
 		t.Run(tt.name, func(t *testing.T) {
 			tmpDir := t.TempDir()
 			modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema; key int64 }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
@@ -270,7 +270,7 @@ func (Product) Fields() []schema.Field {
 func TestGeneratorGenerate_AcceptsPromotedModelWithIDMethods(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Identified struct { key int64 }
 func (i *Identified) GetID() int64 { return i.key }
 func (i *Identified) SetID(id int64) { i.key = id }
@@ -287,7 +287,7 @@ func (Product) Fields() []schema.Field {
 func TestGeneratorGenerate_RejectsPointerEmbeddedIDMethods(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Identified struct { key int64 }
 func (i *Identified) GetID() int64 { return i.key }
 func (i *Identified) SetID(id int64) { i.key = id }
@@ -322,7 +322,7 @@ type Product struct { schema.BaseSchema; Identified; Other }
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			tmpDir := t.TempDir()
-			modelSrc := "package testmodels\nimport \"github.com/forgego/forge/schema\"\n" + tt.source + `func (Product) Fields() []schema.Field {
+			modelSrc := "package testmodels\nimport \"github.com/gosaz-dev/gosaz/schema\"\n" + tt.source + `func (Product) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
 }
 `
@@ -339,7 +339,7 @@ type Product struct { schema.BaseSchema; Identified; Other }
 func TestGeneratorGenerate_AcceptsShallowerPromotedIDMethods(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Deep struct { key int64 }
 func (d *Deep) GetID() string { return "" }
 type Wrapper struct { Deep }
@@ -359,7 +359,7 @@ func (Product) Fields() []schema.Field {
 func TestGeneratorGenerate_HonorsBuildTagsFromGOFLAGS(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema; key int64 }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
@@ -382,7 +382,7 @@ func (p *Product) SetID(id int64) { p.key = id }
 func TestGeneratorGenerate_InvalidAPIModelPreservesGeneratedFiles(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Category struct { schema.BaseSchema }
 func (Category) Fields() []schema.Field {
 	return []schema.Field{schema.String("id").Primary().Build()}
@@ -407,7 +407,7 @@ func (Category) Fields() []schema.Field {
 func TestGeneratorGenerate_APIWritePreparationFailurePreservesGen(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Product struct { schema.BaseSchema; ID int64 }
 func (Product) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
@@ -428,7 +428,7 @@ func (Product) Fields() []schema.Field {
 func TestGeneratorGenerate_PluralizesCategoryRoute(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Category struct { schema.BaseSchema; ID int64 }
 func (Category) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
@@ -445,7 +445,7 @@ func (Category) Fields() []schema.Field {
 func TestGeneratorGenerate_UsesKebabCasePluralRouteForCompoundModel(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type ProductVariant struct { schema.BaseSchema; ID int64 }
 func (ProductVariant) Fields() []schema.Field {
 	return []schema.Field{schema.Int64("id").Primary().AutoIncrement().Build()}
@@ -464,7 +464,7 @@ func (ProductVariant) Fields() []schema.Field {
 func TestGenerationWritesTypedManagersForModels(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Article struct { schema.BaseSchema; ID int64 }
 func (Article) Fields() []schema.Field {
 	return []schema.Field{schema.Int64Field("id", schema.Primary(), schema.AutoIncrement())}
@@ -486,7 +486,7 @@ func (Article) Meta() schema.Meta {
 func TestGeneratedExpressionsProvideCompileTimeQueryValidation(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package testmodels
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Customer struct { schema.BaseSchema; ID int64 }
 func (Customer) Fields() []schema.Field {
 	return []schema.Field{
@@ -516,7 +516,7 @@ func TestGeneratorForeignKeyAndStructLiteralRelationsCompile(t *testing.T) {
 	tmpDir := t.TempDir()
 	modelSrc := `package products
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Product struct{ ProductGenerated }
 

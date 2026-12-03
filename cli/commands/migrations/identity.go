@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity"
-	"github.com/forgego/forge/internal/embeddedmigrate"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity"
+	"github.com/gosaz-dev/gosaz/internal/embeddedmigrate"
 	"github.com/spf13/cobra"
 )
 

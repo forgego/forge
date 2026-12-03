@@ -3,7 +3,7 @@ package serializers
 import (
 	"fmt"
 
-	"github.com/forgego/forge/api"
+	"github.com/gosaz-dev/gosaz/api"
 )
 
 // RegisterSerializer serializes user registration requests

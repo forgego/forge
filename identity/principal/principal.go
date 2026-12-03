@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/operation"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/operation"
 )
 
 // Kind identifies the source and trust category of a principal.

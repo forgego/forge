@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	codegen "github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/sql"
-	"github.com/forgego/forge/db/migrate/sqlfile"
-	"github.com/forgego/forge/db/migrate/state"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/sql"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
 )
 
 // MigrationGenerator generates migrations from model definitions

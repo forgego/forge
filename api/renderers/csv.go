@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/forgego/forge/internal/csvsafe"
+	"github.com/gosaz-dev/gosaz/internal/csvsafe"
 )
 
 // CSVRenderer renders data as CSV

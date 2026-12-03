@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/forgego/forge/identity"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/service"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/identity"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/service"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

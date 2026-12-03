@@ -217,7 +217,7 @@ func (p *ASTParser) ParseFile(filename string) ([]*ModelDefinition, error) {
 	}
 	p.schemaAliases = make(map[string]bool)
 	for _, imported := range node.Imports {
-		if imported.Path.Value != `"github.com/forgego/forge/schema"` {
+		if imported.Path.Value != `"github.com/gosaz-dev/gosaz/schema"` {
 			continue
 		}
 		name := "schema"

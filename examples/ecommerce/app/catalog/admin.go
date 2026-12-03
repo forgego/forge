@@ -5,8 +5,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // RegisterAdmin registers catalog models with the admin interface

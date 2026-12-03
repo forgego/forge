@@ -3,7 +3,7 @@ package models
 import (
 	"context"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Customer represents a customer in the ecommerce system

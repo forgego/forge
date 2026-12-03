@@ -3,8 +3,8 @@ package promotions
 import (
 	"context"
 
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 // RegisterAPI registers promotions API endpoints.

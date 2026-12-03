@@ -2,11 +2,11 @@ package sql
 
 import (
 	"fmt"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 	"strings"
 
-	"github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
 )
 
 // orderChanges orders changes by dependency

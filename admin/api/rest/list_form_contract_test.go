@@ -8,8 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/forgego/forge/admin/core"
-	validation "github.com/forgego/forge/validate"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	validation "github.com/gosaz-dev/gosaz/validate"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

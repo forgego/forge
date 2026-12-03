@@ -57,8 +57,8 @@ By default, the Workbench dashboard shows record-count tiles, recent activity, a
 package main
 
 import (
-    "github.com/forgego/forge/admin/components"
-    "github.com/forgego/forge/admin/core"
+    "github.com/gosaz-dev/gosaz/admin/components"
+    "github.com/gosaz-dev/gosaz/admin/core"
 )
 
 func SetupDashboard() {

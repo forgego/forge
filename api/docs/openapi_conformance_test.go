@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/api/docs"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/api/docs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

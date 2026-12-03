@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/forgego/forge/admin/components"
+	"github.com/gosaz-dev/gosaz/admin/components"
 )
 
 // DashboardConfig defines the configuration for the admin dashboard

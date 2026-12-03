@@ -32,7 +32,7 @@ const CODE_TABS = [
     tagline: 'Describe fields, indexes and relations in plain Go. Everything else is generated from this.',
     code: `package catalog
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Product struct {
     ProductGenerated
@@ -185,15 +185,15 @@ export default function Home() {
               <Link className={styles.btnSecondary} to="/docs/introduction">
                 Read the introduction
               </Link>
-              <Link className={styles.btnGhost} href="https://github.com/forgego/forge">
+              <Link className={styles.btnGhost} href="https://github.com/gosaz-dev/gosaz">
                 View on GitHub
               </Link>
             </div>
             <div className={styles.heroCommandWrapper}>
               <div className={styles.heroCommand}>
                 <span className={styles.commandPrompt}>$</span>
-                <code>go install github.com/forgego/forge/cmd/forge@latest</code>
-                <CopyButton text="go install github.com/forgego/forge/cmd/forge@latest" />
+                <code>go install github.com/gosaz-dev/gosaz/cmd/forge@latest</code>
+                <CopyButton text="go install github.com/gosaz-dev/gosaz/cmd/forge@latest" />
               </div>
             </div>
           </div>
@@ -298,7 +298,7 @@ export default function Home() {
                       <h4>Clone the repository</h4>
                       <p>The example lives in examples/ecommerce.</p>
                     </div>
-                    <code>git clone https://github.com/forgego/forge.git</code>
+                    <code>git clone https://github.com/gosaz-dev/gosaz.git</code>
                   </div>
                   <div className={styles.step}>
                     <span className={styles.stepNumber}>2</span>
@@ -354,7 +354,7 @@ export default function Home() {
                   <Link className={styles.btnPrimary} to="/docs/status">
                     Capability status
                   </Link>
-                  <Link className={styles.btnOutline} href="https://github.com/forgego/forge">
+                  <Link className={styles.btnOutline} href="https://github.com/gosaz-dev/gosaz">
                     Source on GitHub
                   </Link>
                 </div>

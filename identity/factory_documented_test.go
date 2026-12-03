@@ -3,7 +3,7 @@ package identity
 import (
 	"testing"
 
-	"github.com/forgego/forge/db"
+	"github.com/gosaz-dev/gosaz/db"
 )
 
 func TestSetupIdentitySystemWiresDocumentedComponents(t *testing.T) {

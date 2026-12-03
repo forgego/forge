@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
 // Linter lints migration files for common issues

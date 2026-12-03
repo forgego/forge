@@ -75,7 +75,7 @@ Must be safe for concurrent use.
 
 ### Compatibility
 
-Public API. The package `identity/backends` is an exported Go package in `github.com/forgego/forge` outside `internal/`, covered by semantic versioning guarantees under [Versioning and Support](versioning-and-support.md).
+Public API. The package `identity/backends` is an exported Go package in `github.com/gosaz-dev/gosaz` outside `internal/`, covered by semantic versioning guarantees under [Versioning and Support](versioning-and-support.md).
 
 ### Cleanup
 

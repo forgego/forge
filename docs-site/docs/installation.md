@@ -53,7 +53,7 @@ The Forge CLI provides commands for project creation, code generation, migration
 Install the `forge` command globally:
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/forge@latest
 ```
 
 This installs the binary to `$GOPATH/bin` or `$GOBIN`.
@@ -103,16 +103,16 @@ source ~/.bashrc  # or ~/.zshrc
 If you want to use Forge in an existing Go project without the CLI:
 
 ```bash
-go get github.com/forgego/forge@latest
+go get github.com/gosaz-dev/gosaz@latest
 ```
 
 Then import packages as needed:
 
 ```go
 import (
-    "github.com/forgego/forge/schema"
-    "github.com/forgego/forge/orm"
-    "github.com/forgego/forge/server"
+    "github.com/gosaz-dev/gosaz/schema"
+    "github.com/gosaz-dev/gosaz/orm"
+    "github.com/gosaz-dev/gosaz/server"
 )
 ```
 
@@ -220,7 +220,7 @@ Visit http://localhost:8000/admin/ to see the admin interface.
 To upgrade to the latest version:
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/forge@latest
 ```
 
 ### Upgrade Library
@@ -228,7 +228,7 @@ go install github.com/forgego/forge/cmd/forge@latest
 In your project:
 
 ```bash
-go get -u github.com/forgego/forge@latest
+go get -u github.com/gosaz-dev/gosaz@latest
 go mod tidy
 ```
 
@@ -398,5 +398,5 @@ Now that Forge is installed:
 ## Getting Help
 
 - [Documentation](/docs/) - Full documentation
-- [GitHub Issues](https://github.com/forgego/forge/issues) - Report issues
-- [Examples](https://github.com/forgego/forge/tree/master/examples) - Sample projects
+- [GitHub Issues](https://github.com/gosaz-dev/gosaz/issues) - Report issues
+- [Examples](https://github.com/gosaz-dev/gosaz/tree/master/examples) - Sample projects

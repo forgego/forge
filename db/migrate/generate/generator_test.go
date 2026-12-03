@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/db/migrate/generate"
+	"github.com/gosaz-dev/gosaz/db/migrate/generate"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -71,7 +71,7 @@ func TestMigrationsInspectModelASTForDiffs(t *testing.T) {
 
 	modelSrc := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Note struct {
 	schema.BaseSchema

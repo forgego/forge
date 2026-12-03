@@ -1,7 +1,7 @@
 package support
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // SupportTicket represents a customer support ticket

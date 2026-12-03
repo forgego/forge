@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/core"
 	"github.com/spf13/cobra"
 )
 
@@ -66,7 +66,7 @@ func (c *AuthCommand) Execute(ctx *core.Context, args []string) error {
 import (
 	"time"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // User represents a user model
@@ -163,13 +163,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/permissions"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/identity"
-	"github.com/forgego/forge/orm"
-	httplib "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/permissions"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/identity"
+	"github.com/gosaz-dev/gosaz/orm"
+	httplib "github.com/gosaz-dev/gosaz/server"
 )
 
 func init() {
@@ -544,7 +544,7 @@ func checkAuthWiring(projectRoot string) (modulePath, content string, alreadyWir
 	if strings.Contains(content, "auth.RegisterAuthAPI(") {
 		return modulePath, content, true, nil
 	}
-	serverImport := `"github.com/forgego/forge/server"`
+	serverImport := `"github.com/gosaz-dev/gosaz/server"`
 	if !strings.Contains(content, serverImport) {
 		return "", "", false, fmt.Errorf("failed to wire auth API: server import not found in main.go")
 	}
@@ -567,7 +567,7 @@ func wireAuthAPI(projectRoot string) error {
 		// No main.go to wire, or auth routes are already registered.
 		return nil
 	}
-	serverImport := `"github.com/forgego/forge/server"`
+	serverImport := `"github.com/gosaz-dev/gosaz/server"`
 	content = strings.Replace(content, serverImport, fmt.Sprintf("%q\n\t%s", modulePath+"/app/auth", serverImport), 1)
 
 	adminRoutes := `		if settings.Admin.Enabled {

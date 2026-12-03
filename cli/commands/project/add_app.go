@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/cli/templates"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/templates"
 	"github.com/spf13/cobra"
 )
 
@@ -67,7 +67,7 @@ func (c *AddAppCommand) Execute(ctx *core.Context, args []string) error {
 	modelsContent := `package ` + appName + `
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Add your models here
@@ -87,8 +87,8 @@ import (
 	apiContent := `package ` + appName + `
 
 import (
-	"github.com/forgego/forge/api"
-	httplib "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api"
+	httplib "github.com/gosaz-dev/gosaz/server"
 )
 
 func init() {
@@ -115,7 +115,7 @@ func RegisterYourAPI(router *httplib.Router) {
 		exampleModel := `package ` + appName + `
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Example represents an example model. Its Go fields come from the embedded

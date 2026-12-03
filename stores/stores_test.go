@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/stores"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/stores"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

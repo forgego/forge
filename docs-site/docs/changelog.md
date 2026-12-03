@@ -37,7 +37,7 @@ and does not read databases or migration files from v0.2.0 without the steps in
 2. Update the module and regenerate:
 
    ```bash
-   go get github.com/forgego/forge@v0.3.0 && go mod tidy
+   go get github.com/gosaz-dev/gosaz@v0.3.0 && go mod tidy
    forge generate --models ./app/<name> --output ./app/<name>
    ```
 
@@ -78,23 +78,23 @@ and does not read databases or migration files from v0.2.0 without the steps in
   out), an advisory lock, checksums of every applied file, and the ledger
   tables `forge_migrations` and `forge_migrations_meta`. Old ledgers and
   `.up.sql`/`.down.sql` files are rejected; see the upgrade steps
-  ([#516](https://github.com/forgego/forge/pull/516)).
+  ([#516](https://github.com/gosaz-dev/gosaz/pull/516)).
 - `server.NewServer` uses Go's `net/http.CrossOriginProtection` for CSRF. The
   CSRF signing secret, cookie, header and form token helpers are removed, and
   gorilla/csrf is no longer a dependency
-  ([#511](https://github.com/forgego/forge/pull/511)).
+  ([#511](https://github.com/gosaz-dev/gosaz/pull/511)).
 - The API XML and YAML renderers and the XML parser are removed. The JSON,
-  HTML and CSV renderers and the JSON, form and multipart parsers remain ([#502](https://github.com/forgego/forge/pull/502)).
+  HTML and CSV renderers and the JSON, form and multipart parsers remain ([#502](https://github.com/gosaz-dev/gosaz/pull/502)).
 - `identity.HashPassword` and `identity.HashPasswordWithCost` always hash their
   input. Before, input that already looked like a bcrypt hash was stored as is.
   Hashing a password over 72 bytes returns `identity.ErrPasswordTooLong`, and
   `identity.CheckPassword` returns false for one
-  ([#503](https://github.com/forgego/forge/pull/503)).
+  ([#503](https://github.com/gosaz-dev/gosaz/pull/503)).
 - Migrations generated for `TimeField` now use the same column type as
   `DateTimeField` (a point in time), not `TIME`. `EmailField` and `URLField`
   respect `MaxLength`, and `UUIDField` is `UUID` on PostgreSQL. Review the next
   `makemigrations --auto` output for these columns
-  ([#497](https://github.com/forgego/forge/pull/497)).
+  ([#497](https://github.com/gosaz-dev/gosaz/pull/497)).
 
 ### Added
 
@@ -102,7 +102,7 @@ and does not read databases or migration files from v0.2.0 without the steps in
   and `migrations/registry.go`. `forge migrate` runs them through
   `go run ./cmd/server migrate` (change it with `--app-cmd`), and the built
   application binary runs them in production without a Go toolchain
-  ([#535](https://github.com/forgego/forge/pull/535)). Projects created
+  ([#535](https://github.com/gosaz-dev/gosaz/pull/535)). Projects created
   before v0.3.0 must change `cmd/server/main.go` first: call
   `appcli.Handle(cfg, migrations.Source(), os.Args[1:])` right after
   `config.NewConfig()` and return when it reports the command as handled, as
@@ -111,79 +111,79 @@ and does not read databases or migration files from v0.2.0 without the steps in
   `--lock-wait`, `--ddl-lock-timeout` and `--statement-timeout`, and
   `forge migrate up` also accepts `--allow-out-of-order`.
   `forge makemigrations --with-down` writes a down
-  section ([#516](https://github.com/forgego/forge/pull/516),
-  [#535](https://github.com/forgego/forge/pull/535)).
+  section ([#516](https://github.com/gosaz-dev/gosaz/pull/516),
+  [#535](https://github.com/gosaz-dev/gosaz/pull/535)).
 - Identity tables ship as embedded migrations, applied by
   `forge migrate identity` or `identity.Migrate`, and checked with
-  `identity.CheckMigrated` ([#500](https://github.com/forgego/forge/pull/500)).
-- `forge migrate to <version>` ([#514](https://github.com/forgego/forge/pull/514)).
+  `identity.CheckMigrated` ([#500](https://github.com/gosaz-dev/gosaz/pull/500)).
+- `forge migrate to <version>` ([#514](https://github.com/gosaz-dev/gosaz/pull/514)).
 - `BaseViewSet` does content negotiation (`Accept` and `?format=`), API
   versioning by header or query parameter, and a `PerPage` setting. An
   unmatched format returns 406 before any write
-  ([#502](https://github.com/forgego/forge/pull/502)).
+  ([#502](https://github.com/gosaz-dev/gosaz/pull/502)).
 - The admin UI is redesigned: a sidebar with pinned and recent models, a
   command palette (Ctrl/Cmd K), a dashboard, saved views, filter chips, a bulk
   action bar, keyboard navigation, record history with field diffs, and an
   activity page backed by the new `GET /activity` endpoint
-  ([#489](https://github.com/forgego/forge/pull/489)).
+  ([#489](https://github.com/gosaz-dev/gosaz/pull/489)).
 - Admin extension actions can declare forms and custom widgets
-  ([#514](https://github.com/forgego/forge/pull/514)).
+  ([#514](https://github.com/gosaz-dev/gosaz/pull/514)).
 - `IStartsWith` and `IEndsWith` lookups on string fields
-  ([#498](https://github.com/forgego/forge/pull/498)).
+  ([#498](https://github.com/gosaz-dev/gosaz/pull/498)).
 - Filter complexity limits, and the `errors.*` settings now reach the error
-  handler ([#504](https://github.com/forgego/forge/pull/504)).
+  handler ([#504](https://github.com/gosaz-dev/gosaz/pull/504)).
 - A reference workload benchmark suite
-  ([#530](https://github.com/forgego/forge/pull/530)).
+  ([#530](https://github.com/gosaz-dev/gosaz/pull/530)).
 
 ### Fixed
 
 - `Defer` selects every column except the deferred ones, and a QuerySet without
   `OrderBy` uses the model's `Meta().OrderBy`
-  ([#498](https://github.com/forgego/forge/pull/498)).
+  ([#498](https://github.com/gosaz-dev/gosaz/pull/498)).
 - `BulkUpdate` runs in one transaction, so a failure leaves no rows changed
-  ([#528](https://github.com/forgego/forge/pull/528)).
+  ([#528](https://github.com/gosaz-dev/gosaz/pull/528)).
 - Content negotiation reads every `Accept` header value, honours `q=0`, and
   returns 415 for conflicting `Content-Type` values. Custom parsers are no
   longer bypassed for JSON, and list filtering ignores the configured version
   and `format` query parameters
-  ([#521](https://github.com/forgego/forge/pull/521)).
+  ([#521](https://github.com/gosaz-dev/gosaz/pull/521)).
 - Error settings are applied exactly as configured, including turning
   sanitization off. The idempotency middleware returns an error for a missing
   or failing store instead of passing requests through, and the JSON depth
   check can no longer be skipped with whitespace in the media type
-  ([#520](https://github.com/forgego/forge/pull/520)).
+  ([#520](https://github.com/gosaz-dev/gosaz/pull/520)).
 - Admin date ranges include the whole end day, raw-id values are range-checked,
   and SQLite DSN parameters are not printed by `dbinfo`
-  ([#522](https://github.com/forgego/forge/pull/522)).
+  ([#522](https://github.com/gosaz-dev/gosaz/pull/522)).
 - Admin config fields, relation hiding and saved view search work as documented
-  ([#515](https://github.com/forgego/forge/pull/515)).
+  ([#515](https://github.com/gosaz-dev/gosaz/pull/515)).
 - Bulk delete in the admin cancels list queries that are still loading
-  ([#510](https://github.com/forgego/forge/pull/510)).
+  ([#510](https://github.com/gosaz-dev/gosaz/pull/510)).
 - `OPTIONS` on an API route returns its metadata as JSON
-  ([#527](https://github.com/forgego/forge/pull/527)).
+  ([#527](https://github.com/gosaz-dev/gosaz/pull/527)).
 - Documentation: corrected feature claims, plain-language rewrites of the core
   pages, and comparison pages for Django and other Go frameworks
-  ([#487](https://github.com/forgego/forge/pull/487),
-  [#501](https://github.com/forgego/forge/pull/501),
-  [#531](https://github.com/forgego/forge/pull/531),
-  [#534](https://github.com/forgego/forge/pull/534)).
+  ([#487](https://github.com/gosaz-dev/gosaz/pull/487),
+  [#501](https://github.com/gosaz-dev/gosaz/pull/501),
+  [#531](https://github.com/gosaz-dev/gosaz/pull/531),
+  [#534](https://github.com/gosaz-dev/gosaz/pull/534)).
 - Dependencies: `@tanstack/react-query`, `cross-spawn`, `serialize-javascript`,
   `webpack-dev-middleware` and `http-proxy-middleware` updated
-  ([#487](https://github.com/forgego/forge/pull/487),
-  [#499](https://github.com/forgego/forge/pull/499),
-  [#505](https://github.com/forgego/forge/pull/505),
-  [#506](https://github.com/forgego/forge/pull/506),
-  [#507](https://github.com/forgego/forge/pull/507),
-  [#508](https://github.com/forgego/forge/pull/508)).
+  ([#487](https://github.com/gosaz-dev/gosaz/pull/487),
+  [#499](https://github.com/gosaz-dev/gosaz/pull/499),
+  [#505](https://github.com/gosaz-dev/gosaz/pull/505),
+  [#506](https://github.com/gosaz-dev/gosaz/pull/506),
+  [#507](https://github.com/gosaz-dev/gosaz/pull/507),
+  [#508](https://github.com/gosaz-dev/gosaz/pull/508)).
 
 ### Known issues
 
 - There is no tool that converts v0.2.0 migration files or ledgers. Step 3 and
   step 4 of the upgrade are manual.
 - Migration schema/type and round-trip limitations remain tracked in
-  [#292](https://github.com/forgego/forge/issues/292).
+  [#292](https://github.com/gosaz-dev/gosaz/issues/292).
 - Typed custom fields are not supported yet
-  ([#533](https://github.com/forgego/forge/issues/533)).
+  ([#533](https://github.com/gosaz-dev/gosaz/issues/533)).
 
 ## v0.2.0 (2026-11-29)
 
@@ -257,9 +257,9 @@ v0.2.0 is a minor release because it contains breaking changes. Read
 - `makemigrations` now emits indexes for field-level `DBIndex()`, unique indexes for
   `Meta.UniqueTogether`, join tables for `ManyToManyField` (or uses an explicit
   `Through` model when present), and reversible `DROP INDEX` down migrations
-  ([#465](https://github.com/forgego/forge/pull/465)).
+  ([#465](https://github.com/gosaz-dev/gosaz/pull/465)).
 - `orm.AggregateValues` supports `Sum` and `Avg` on `schema.DecimalField`
-  ([#480](https://github.com/forgego/forge/pull/480)).
+  ([#480](https://github.com/gosaz-dev/gosaz/pull/480)).
 - Before rolling out the identity UTC fix, use UTC for every database session
   and external writer that relies on timestamp defaults. Switch all application
   writers consistently. Existing UTC rows need no conversion. Existing rows
@@ -280,7 +280,7 @@ v0.2.0 is a minor release because it contains breaking changes. Read
 - Docs-site npm audit still reports high findings from the unpatched `braces`
   dependency; see [contributor guidance](/docs/contributing/development/).
 - Migration schema/type and round-trip limitations remain tracked in
-  [#292](https://github.com/forgego/forge/issues/292).
+  [#292](https://github.com/gosaz-dev/gosaz/issues/292).
 
 ### Upgrading from v0.1.1
 
@@ -290,8 +290,8 @@ defaulting to `false`, and the foreign keys the next `forge makemigrations`
 adds.
 
 1. Update the CLI and the library:
-   `go install github.com/forgego/forge/cmd/forge@v0.2.0` and
-   `go get github.com/forgego/forge@v0.2.0 && go mod tidy`.
+   `go install github.com/gosaz-dev/gosaz/cmd/forge@v0.2.0` and
+   `go get github.com/gosaz-dev/gosaz@v0.2.0 && go mod tidy`.
    Projects created by v0.1.1 pin `v0.1.0` in `go.mod`, so check that the
    `require` line now says `v0.2.0`.
 2. Regenerate each app: `forge generate --models ./app/<app> --output ./app/<app>`
@@ -670,7 +670,7 @@ holds the recorded hashes of your applied migrations.
 ### Known issues
 
 - `forge version` prints `v0.1.0`, and `forge new` pins
-  `github.com/forgego/forge v0.1.0` in new projects. Fixed after v0.1.1 (#286).
+  `github.com/gosaz-dev/gosaz v0.1.0` in new projects. Fixed after v0.1.1 (#286).
 - Projects created by `forge new` fail to build with `pattern static: no
   matching files found`. Remove the `//go:embed` line, the `staticFiles`
   variable and the `embed` import from `cmd/server/main.go`. Fixed after
@@ -678,9 +678,9 @@ holds the recorded hashes of your applied migrations.
 
 ## v0.1.0 (2026-09-28)
 
-The first release of `github.com/forgego/forge` as a Go module at the
+The first release of `github.com/gosaz-dev/gosaz` as a Go module at the
 repository root, installable with
-`go install github.com/forgego/forge/cmd/forge@v0.1.0`.
+`go install github.com/gosaz-dev/gosaz/cmd/forge@v0.1.0`.
 
 ### Breaking
 
@@ -734,5 +734,5 @@ repository root, installable with
 
 Tagged by mistake before the module lived at the repository root; v1.0.0
 contains no Go packages and v1.0.1 points at the v0.1.0 commit. Both are retracted in `go.mod`, and
-`go get github.com/forgego/forge@latest` skips them. They are not
+`go get github.com/gosaz-dev/gosaz@latest` skips them. They are not
 Forge 1.0.

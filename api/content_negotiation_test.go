@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/forgego/forge/api/parsers"
-	"github.com/forgego/forge/api/renderers"
+	"github.com/gosaz-dev/gosaz/api/parsers"
+	"github.com/gosaz-dev/gosaz/api/renderers"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

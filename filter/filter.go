@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // Filter is the base interface for all filter types

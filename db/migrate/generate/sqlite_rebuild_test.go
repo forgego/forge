@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/generate"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/generate"
 )
 
 // The table definitions of the SQLite rebuild migration below, as the SQLite

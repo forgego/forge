@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // TypedValidatorBuilder provides type-safe validator construction

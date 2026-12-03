@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/api/errors"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/log"
+	"github.com/gosaz-dev/gosaz/api/errors"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/log"
 	"go.uber.org/zap"
 )
 

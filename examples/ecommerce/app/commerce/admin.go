@@ -3,7 +3,7 @@ package commerce
 import (
 	"context"
 
-	"github.com/forgego/forge/admin"
+	"github.com/gosaz-dev/gosaz/admin"
 )
 
 // RegisterAdmin registers all commerce models with the admin interface

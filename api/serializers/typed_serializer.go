@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
-	validation "github.com/forgego/forge/validate"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
+	validation "github.com/gosaz-dev/gosaz/validate"
 )
 
 // TypedSerializer provides type-safe serialization for a model type

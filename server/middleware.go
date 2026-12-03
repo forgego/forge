@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/netutil"
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/gosaz-dev/gosaz/netutil"
 )
 
 // Middleware is a function that wraps an http.Handler

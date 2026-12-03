@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/forgego/forge/api/errors"
+	"github.com/gosaz-dev/gosaz/api/errors"
 )
 
 // GetJSON parses JSON from request body

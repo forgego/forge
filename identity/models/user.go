@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 var (

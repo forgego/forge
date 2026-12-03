@@ -3,9 +3,9 @@ package migrations
 import (
 	"fmt"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate/runner"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate/runner"
 	"github.com/spf13/cobra"
 )
 

@@ -1,8 +1,8 @@
 package support
 
 import (
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/registry"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/registry"
 )
 
 // Init initializes the support module

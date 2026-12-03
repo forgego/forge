@@ -3,9 +3,9 @@ package identity
 import (
 	"net/http"
 
-	"github.com/forgego/forge/identity/handlers"
-	"github.com/forgego/forge/identity/middleware"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/identity/handlers"
+	"github.com/gosaz-dev/gosaz/identity/middleware"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 // RegisterRoutes registers all user system routes

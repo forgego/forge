@@ -2,8 +2,8 @@ package core
 
 import (
 	"context"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/principal"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/principal"
 )
 
 // Context keys for storing API-specific values

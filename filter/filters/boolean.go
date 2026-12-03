@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/forgego/forge/filter"
-	"github.com/forgego/forge/orm"
+	"github.com/gosaz-dev/gosaz/filter"
+	"github.com/gosaz-dev/gosaz/orm"
 )
 
 // BooleanFilter filters boolean fields

@@ -41,7 +41,7 @@ func TestRootShellListsProjectModelsAndDatabaseConfig(t *testing.T) {
 	t.Chdir(t.TempDir())
 	require.NoError(t, os.MkdirAll("app/stock", 0o755))
 	require.NoError(t, os.WriteFile("app/stock/models.go", []byte(`package stock
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Warehouse struct{ schema.BaseSchema }
 func (Warehouse) Fields() []schema.Field {
 	return []schema.Field{schema.StringField("name")}

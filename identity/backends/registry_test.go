@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/forgego/forge/identity/repository"
+	"github.com/gosaz-dev/gosaz/identity/repository"
 )
 
 func TestBackendRegistryGetUserReturnsRepositoryNotFound(t *testing.T) {

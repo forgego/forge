@@ -10,7 +10,7 @@ image: /social-card.png
 Install the `forge` CLI:
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/forge@latest
 forge version
 ```
 

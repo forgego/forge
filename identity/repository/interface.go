@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/forgego/forge/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/models"
 )
 
 // UserMutations exposes narrow and transactional identity writes without changing

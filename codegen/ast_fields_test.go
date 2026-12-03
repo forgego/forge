@@ -13,7 +13,7 @@ import (
 func TestExtractOptionFromMethod_AllOptions(t *testing.T) {
 	const modelSrc = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type TestModel struct {
 	schema.BaseSchema
@@ -315,7 +315,7 @@ func (TestModel) Fields() []schema.Field {
 func TestFunctionalFieldConstructorsEmitTypeValidationTags(t *testing.T) {
 	src := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Contact struct {
 	schema.BaseSchema

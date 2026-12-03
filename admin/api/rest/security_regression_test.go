@@ -2,9 +2,9 @@ package rest
 
 import (
 	"context"
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/schema"
 	"github.com/go-chi/chi/v5"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/schema"
 	"github.com/stretchr/testify/assert"
 	"net/http"
 	"net/http/httptest"

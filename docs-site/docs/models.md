@@ -28,7 +28,7 @@ package models
 
 import (
     "context"
-    "github.com/forgego/forge/schema"
+    "github.com/gosaz-dev/gosaz/schema"
 )
 
 type Product struct {
@@ -300,11 +300,11 @@ Generation reads direct schema constructor calls in a returned slice, a `var` sl
 
 Two fixture packages in the repository define the supported subset, and tests check both:
 
-- [`codegen/testdata/dsl/supported/models.go`](https://github.com/forgego/forge/blob/master/codegen/testdata/dsl/supported/models.go)
+- [`codegen/testdata/dsl/supported/models.go`](https://github.com/gosaz-dev/gosaz/blob/master/codegen/testdata/dsl/supported/models.go)
   covers every form listed below. Generating it twice gives byte-identical `gen.go` and
   `api_gen.go`, the generated package passes `go build` and `go vet`, and its
   `makemigrations` output is pinned column by column.
-- [`codegen/testdata/dsl/unsupported/models.go`](https://github.com/forgego/forge/blob/master/codegen/testdata/dsl/unsupported/models.go)
+- [`codegen/testdata/dsl/unsupported/models.go`](https://github.com/gosaz-dev/gosaz/blob/master/codegen/testdata/dsl/unsupported/models.go)
   holds a helper call, a helper option, a loop, a conditional, a computed `append`, and a
   computed `Meta` value. Each one produces exactly one diagnostic at its own line.
 

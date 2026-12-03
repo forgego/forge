@@ -9,9 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	gosazerrors "github.com/forgego/forge/errors"
-	gosazhttp "github.com/forgego/forge/server"
-	validate "github.com/forgego/forge/validate"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
+	validate "github.com/gosaz-dev/gosaz/validate"
 	"github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/forgego/forge/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
 )
 
 // ParseError represents a parsing error with context

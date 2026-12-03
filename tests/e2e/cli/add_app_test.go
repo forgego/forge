@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // TestCLIAddAppExampleCompiles follows the quickstart: the example model that

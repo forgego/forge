@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/forgego/forge/identity/backends"
-	"github.com/forgego/forge/identity/config"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/repository"
+	"github.com/gosaz-dev/gosaz/identity/backends"
+	"github.com/gosaz-dev/gosaz/identity/config"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/repository"
 )
 
 var ErrInvalidCredentials = fmt.Errorf("invalid credentials")

@@ -8,7 +8,7 @@ image: /social-card.png
 
 # OpenAPI
 
-The `github.com/forgego/forge/api/docs` package generates and serves an OpenAPI 3.0 document. When you pass routes via `WithRoutes(api.DocsRoutes(apiRouter.Routes()))`, `OpenAPIGenerator.Generate()` populates `paths` and `components.schemas` (`<resource>`, `<resource>Input`, `<resource>List`, and `Problem`) along with standard success and error responses. Without `WithRoutes(...)`, the document contains only the `info` block and an empty `paths` object.
+The `github.com/gosaz-dev/gosaz/api/docs` package generates and serves an OpenAPI 3.0 document. When you pass routes via `WithRoutes(api.DocsRoutes(apiRouter.Routes()))`, `OpenAPIGenerator.Generate()` populates `paths` and `components.schemas` (`<resource>`, `<resource>Input`, `<resource>List`, and `Problem`) along with standard success and error responses. Without `WithRoutes(...)`, the document contains only the `info` block and an empty `paths` object.
 
 `api.DocsRoutes` copies `Method`, `Path`, `Resource`, `Action`, and `Detail` from the router's `RouteDescriptor` entries, leaving `Fields` and `Security` empty for callers to populate manually on each `docs.Route`.
 
@@ -16,8 +16,8 @@ The `github.com/forgego/forge/api/docs` package generates and serves an OpenAPI 
 
 ```go
 import (
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/api/docs"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/api/docs"
 )
 
 routes := api.DocsRoutes(apiRouter.Routes())

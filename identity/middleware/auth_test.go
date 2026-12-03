@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/repository"
-	"github.com/forgego/forge/identity/service"
-	gosazhttp "github.com/forgego/forge/server"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/repository"
+	"github.com/gosaz-dev/gosaz/identity/service"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 )
 
 type permissionServiceStub struct {

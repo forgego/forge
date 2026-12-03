@@ -22,7 +22,7 @@ admin screen.
 Install Forge and check that the command is available:
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/forge@latest
 forge version
 ```
 
@@ -51,7 +51,7 @@ the embedded generated types will be added by the next command.
 ```go title="app/work/models.go"
 package work
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Customer struct{ CustomerGenerated }
 
@@ -121,10 +121,10 @@ model managers to the database and register its routes. Create
 package work
 
 import (
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/api"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/api"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/server"
 )
 
 func Register(router *server.Router, database *db.DB) {
@@ -165,7 +165,7 @@ the configured port; for example, `forge runserver --port 8080`.
 ```go title="app/blog/models.go"
 package blog
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Article struct {
 	ArticleGenerated

@@ -69,4 +69,4 @@ Model metadata (`GET /api/meta/{model}`) includes a `fieldsets` array built from
 
 ## Site Configuration Endpoint
 
-`GET /api/config` (under the admin mount prefix) returns the site `title` (defaults to `"Forge Admin"`) and `version` (resolved from the `github.com/forgego/forge` module version in Go build info, or `"dev"` when unavailable or unset), along with the current user, registered plugins, environment, and configured dashboard layout.
+`GET /api/config` (under the admin mount prefix) returns the site `title` (defaults to `"Forge Admin"`) and `version` (resolved from the `github.com/gosaz-dev/gosaz` module version in Go build info, or `"dev"` when unavailable or unset), along with the current user, registered plugins, environment, and configured dashboard layout.

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	gosazhttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 // FilterSet provides filtering functionality for API viewsets

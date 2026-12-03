@@ -3,10 +3,10 @@ package api
 import (
 	"net/http"
 
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/core"
-	apierrors "github.com/forgego/forge/api/errors"
-	"github.com/forgego/forge/api/exceptions"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/core"
+	apierrors "github.com/gosaz-dev/gosaz/api/errors"
+	"github.com/gosaz-dev/gosaz/api/exceptions"
 )
 
 // APIMiddleware creates middleware for API requests

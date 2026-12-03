@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/identity/config"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/repository"
+	"github.com/gosaz-dev/gosaz/identity/config"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/repository"
 )
 
 type sequencingUsers struct {

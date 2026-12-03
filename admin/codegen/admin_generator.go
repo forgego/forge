@@ -52,9 +52,9 @@ func (ag *AdminGenerator) generateAdminFile(modelName, packageName string, field
 	tmpl := `package {{.PackageName}}
 
 import (
-	admincore "github.com/forgego/forge/admin"
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
+	admincore "github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Register{{.ModelName}}Admin registers {{.ModelName}} with admin

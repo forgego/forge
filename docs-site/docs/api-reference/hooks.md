@@ -5,7 +5,7 @@ description: API Reference for model lifecycle hooks, validation, and execution 
 
 # Lifecycle hooks API reference
 
-The `github.com/forgego/forge/schema` package defines hooks that run around ORM create, update, and delete operations. Hooks can modify an instance, validate it, or run work after the SQL statement.
+The `github.com/gosaz-dev/gosaz/schema` package defines hooks that run around ORM create, update, and delete operations. Hooks can modify an instance, validate it, or run work after the SQL statement.
 
 ## The `ModelHooks` struct
 
@@ -65,7 +65,7 @@ err := database.WithTx(ctx, func(tx *db.Tx) error {
 })
 ```
 
-For workflows that change several records, the `github.com/forgego/forge/operation` package runs an operation in one transaction.
+For workflows that change several records, the `github.com/gosaz-dev/gosaz/operation` package runs an operation in one transaction.
 
 ## Example
 

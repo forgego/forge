@@ -3,12 +3,12 @@ package api
 import (
 	"net/http"
 
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/parsers"
-	"github.com/forgego/forge/api/permissions"
-	"github.com/forgego/forge/api/renderers"
-	"github.com/forgego/forge/api/throttling"
-	"github.com/forgego/forge/api/versioning"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/parsers"
+	"github.com/gosaz-dev/gosaz/api/permissions"
+	"github.com/gosaz-dev/gosaz/api/renderers"
+	"github.com/gosaz-dev/gosaz/api/throttling"
+	"github.com/gosaz-dev/gosaz/api/versioning"
 )
 
 // ViewSetConfig represents configuration for a generic viewset

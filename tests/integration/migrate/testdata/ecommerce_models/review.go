@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Review represents a product review

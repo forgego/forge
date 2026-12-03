@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 type SafeAccessorTestModel struct {

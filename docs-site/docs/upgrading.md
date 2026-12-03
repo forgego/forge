@@ -12,12 +12,12 @@ Forge is currently pre-1.0 (`v0.3.x`). Follow this checklist whenever you upgrad
 
 ### 1. Update the CLI and Library Together
 
-Keep the `forge` CLI at the same version as `github.com/forgego/forge` in `go.mod`:
+Keep the `forge` CLI at the same version as `github.com/gosaz-dev/gosaz` in `go.mod`:
 
 ```bash
-go get github.com/forgego/forge@latest
+go get github.com/gosaz-dev/gosaz@latest
 go mod tidy
-go install github.com/forgego/forge/cmd/forge@$(go list -m -f '{{.Version}}' github.com/forgego/forge)
+go install github.com/gosaz-dev/gosaz/cmd/forge@$(go list -m -f '{{.Version}}' github.com/gosaz-dev/gosaz)
 forge version
 ```
 

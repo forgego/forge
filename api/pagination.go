@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strconv"
 
-	gosazhttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 // Pagination provides pagination functionality for API responses.

@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"github.com/AlecAivazis/survey/v2"
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/cli/templates"
-	codegen "github.com/forgego/forge/codegen"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/templates"
+	codegen "github.com/gosaz-dev/gosaz/codegen"
 	"github.com/spf13/cobra"
 )
 

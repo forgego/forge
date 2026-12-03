@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Organization represents a company with hierarchical structure

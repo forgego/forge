@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // Serializer is the base interface for all serializers

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	apicore "github.com/forgego/forge/api/core"
 	"github.com/go-chi/chi/v5"
+	apicore "github.com/gosaz-dev/gosaz/api/core"
 )
 
 // SavedView is a named list view (search, filters, ordering, displayed columns) a

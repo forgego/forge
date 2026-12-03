@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db/dialect"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db/dialect"
 	_ "github.com/lib/pq"
 	_ "github.com/mattn/go-sqlite3"
 )

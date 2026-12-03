@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/config"
+	"github.com/gosaz-dev/gosaz/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

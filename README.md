@@ -12,12 +12,12 @@
 Define a model once. Forge generates typed queries, SQL migrations,<br>
 a REST API and an admin panel for it.
 
-[![Tests](https://github.com/forgego/forge/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/forgego/forge/actions/workflows/test.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/forgego/forge.svg)](https://pkg.go.dev/github.com/forgego/forge)
+[![Tests](https://github.com/gosaz-dev/gosaz/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/gosaz-dev/gosaz/actions/workflows/test.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/gosaz-dev/gosaz.svg)](https://pkg.go.dev/github.com/gosaz-dev/gosaz)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Documentation](https://forgego.github.io/forge/) ·
-[Quickstart](https://forgego.github.io/forge/docs/quickstart/) ·
+[Documentation](https://gosaz-dev.github.io/gosaz/) ·
+[Quickstart](https://gosaz-dev.github.io/gosaz/docs/quickstart/) ·
 [Example app](examples/ecommerce/) ·
 [Support contract](docs-site/docs/status.md)
 
@@ -72,7 +72,7 @@ A model:
 ```go
 package catalog
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Product struct {
 	schema.BaseSchema
@@ -119,7 +119,7 @@ The [ecommerce example](examples/ecommerce/) has 57 models across 10 apps,
 with the admin and REST API wired up. Docker runs it with PostgreSQL:
 
 ```bash
-git clone https://github.com/forgego/forge.git
+git clone https://github.com/gosaz-dev/gosaz.git
 cd forge/examples/ecommerce
 docker compose up --build
 ```
@@ -132,13 +132,13 @@ Those demo credentials are set in the example's `main.go`; do not reuse them.
 Install the `forge` command:
 
 ```bash
-go install github.com/forgego/forge/cmd/forge@latest
+go install github.com/gosaz-dev/gosaz/cmd/forge@latest
 ```
 
 Add the framework to an existing module:
 
 ```bash
-go get github.com/forgego/forge@latest
+go get github.com/gosaz-dev/gosaz@latest
 ```
 
 Forge needs Go 1.26.11 or later.
@@ -146,7 +146,7 @@ Forge needs Go 1.26.11 or later.
 ## Start a project
 
 Applying migrations to SQLite is [experimental](docs-site/docs/status.md). Use `--database postgres` for
-anything you deploy; see the [deployment guide](https://forgego.github.io/forge/docs/deployment/)
+anything you deploy; see the [deployment guide](https://gosaz-dev.github.io/gosaz/docs/deployment/)
 before going to production.
 
 ```bash
@@ -159,14 +159,14 @@ forge migrate up
 ```
 
 SQLite keeps this example self-contained. The
-[quickstart](https://forgego.github.io/forge/docs/quickstart/) covers the next
+[quickstart](https://gosaz-dev.github.io/gosaz/docs/quickstart/) covers the next
 steps, and `forge --help` lists every command.
 
 ## Documentation
 
-- [User documentation](https://forgego.github.io/forge/): models, ORM,
+- [User documentation](https://gosaz-dev.github.io/gosaz/): models, ORM,
   migrations, admin, REST API, configuration.
-- [AI Agent Skills](skills/) and [llms.txt](https://forgego.github.io/forge/llms.txt) for coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI).
+- [AI Agent Skills](skills/) and [llms.txt](https://gosaz-dev.github.io/gosaz/llms.txt) for coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI).
 - [Design](docs/DESIGN.md), [product requirements](docs/PRD.md) and
   [roadmap](docs/ROADMAP.md) for how Forge is built and where it is going.
 - [Contributor docs index](docs/README.md).

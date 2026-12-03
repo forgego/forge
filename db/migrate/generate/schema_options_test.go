@@ -6,17 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/codegen"
-	"github.com/forgego/forge/db/migrate/core"
-	"github.com/forgego/forge/db/migrate/generate"
-	"github.com/forgego/forge/db/migrate/parse"
-	"github.com/forgego/forge/db/migrate/sql"
-	"github.com/forgego/forge/db/migrate/state"
+	"github.com/gosaz-dev/gosaz/codegen"
+	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/generate"
+	"github.com/gosaz-dev/gosaz/db/migrate/parse"
+	"github.com/gosaz-dev/gosaz/db/migrate/sql"
+	"github.com/gosaz-dev/gosaz/db/migrate/state"
 )
 
 const schemaOptionsModels = `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Tag struct {
 	schema.BaseSchema
@@ -332,7 +332,7 @@ func TestGenerateMigrationsAcceptsLiteralChoicesOpts(t *testing.T) {
 	}
 	src := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Order struct {
 	schema.BaseSchema

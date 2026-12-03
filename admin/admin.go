@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // DefaultSite is the default admin site

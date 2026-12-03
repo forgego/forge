@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 
 	"github.com/AlecAivazis/survey/v2"
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/cli/templates"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/templates"
 	"github.com/spf13/cobra"
 )
 

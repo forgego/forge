@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/cli/templates"
+	"github.com/gosaz-dev/gosaz/cli/templates"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/require"
 )

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
+	"github.com/gosaz-dev/gosaz/cli/core"
 )
 
 func captureMigrationOutput(t *testing.T, run func() error) (string, error) {
@@ -81,7 +81,7 @@ func TestMakeMigrationsAutoGeneratesSQLFromChosenModels(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Widget struct { schema.BaseSchema; ID int64 }
 func (Widget) Fields() []schema.Field { return []schema.Field{schema.Int64Field("id",schema.Primary(),schema.AutoIncrement()),schema.StringField("name")} }
 func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }

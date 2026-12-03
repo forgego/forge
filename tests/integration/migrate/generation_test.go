@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate"
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // TestGeneration_CreateTable tests CreateTable change detection
@@ -46,7 +46,7 @@ func TestGeneration_CreateTable(t *testing.T) {
 	// Create a simple User model
 	modelContent := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type User struct {
 	schema.BaseSchema
@@ -137,7 +137,7 @@ func TestGeneration_AddColumn(t *testing.T) {
 	// Step 1: Create initial model with basic fields
 	modelV1 := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type User struct {
 	schema.BaseSchema
@@ -179,7 +179,7 @@ func (User) Relations() []schema.Relation {
 	// Step 2: Add a new field (username)
 	modelV2 := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type User struct {
 	schema.BaseSchema

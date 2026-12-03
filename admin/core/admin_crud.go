@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	apicore "github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/orm"
-	"github.com/forgego/forge/schema"
-	validation "github.com/forgego/forge/validate"
 	"github.com/go-viper/mapstructure/v2"
+	apicore "github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/orm"
+	"github.com/gosaz-dev/gosaz/schema"
+	validation "github.com/gosaz-dev/gosaz/validate"
 )
 
 // SaveModel saves a model instance

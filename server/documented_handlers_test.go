@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/stores/storestest"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/stores/storestest"
 	"github.com/spf13/viper"
 )
 

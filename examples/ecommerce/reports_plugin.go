@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/forgego/forge/admin/components"
-	"github.com/forgego/forge/admin/core"
+	"github.com/gosaz-dev/gosaz/admin/components"
+	"github.com/gosaz-dev/gosaz/admin/core"
 )
 
 // ReportsPlugin is a custom plugin for the ecommerce admin

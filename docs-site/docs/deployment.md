@@ -42,7 +42,7 @@ A deployable release of your application is:
    applied by the code that generated them:
 
    ```bash
-   go install github.com/forgego/forge/cmd/forge@$(go list -m -f '{{.Version}}' github.com/forgego/forge)
+   go install github.com/gosaz-dev/gosaz/cmd/forge@$(go list -m -f '{{.Version}}' github.com/gosaz-dev/gosaz)
    ```
 
 `forge new --docker` writes a `Dockerfile` and `compose.yaml` you can start

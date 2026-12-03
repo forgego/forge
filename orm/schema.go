@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // ModelSchema contains metadata about a model

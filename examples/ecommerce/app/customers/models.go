@@ -3,8 +3,8 @@ package customers
 import (
 	"context"
 
-	"github.com/forgego/forge/registry"
-	"github.com/forgego/forge/schema"
+	"github.com/gosaz-dev/gosaz/registry"
+	"github.com/gosaz-dev/gosaz/schema"
 )
 
 // CustomerGroup represents customer segmentation for pricing/promotions

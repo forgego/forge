@@ -13,14 +13,14 @@ import (
     "io"
     "net/http"
 
-    "github.com/forgego/forge/admin"
-    admincore "github.com/forgego/forge/admin/core"
-    "github.com/forgego/forge/api"
-    "github.com/forgego/forge/api/authentication"
-    "github.com/forgego/forge/api/permissions"
-    "github.com/forgego/forge/api/throttling"
-    "github.com/forgego/forge/db"
-    "github.com/forgego/forge/server"
+    "github.com/gosaz-dev/gosaz/admin"
+    admincore "github.com/gosaz-dev/gosaz/admin/core"
+    "github.com/gosaz-dev/gosaz/api"
+    "github.com/gosaz-dev/gosaz/api/authentication"
+    "github.com/gosaz-dev/gosaz/api/permissions"
+    "github.com/gosaz-dev/gosaz/api/throttling"
+    "github.com/gosaz-dev/gosaz/db"
+    "github.com/gosaz-dev/gosaz/server"
 )
 
 // ownerPolicy adds the application's create/transfer rule to Gosaz's object
@@ -104,9 +104,9 @@ import (
     "fmt"
     "testing"
 
-    "github.com/forgego/forge/config"
-    "github.com/forgego/forge/db"
-    "github.com/forgego/forge/orm"
+    "github.com/gosaz-dev/gosaz/config"
+    "github.com/gosaz-dev/gosaz/db"
+    "github.com/gosaz-dev/gosaz/orm"
 )
 
 func TestConsumerManagerContract(t *testing.T) {

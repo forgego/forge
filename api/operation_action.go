@@ -6,8 +6,8 @@ import (
 	"io"
 	"net/http"
 
-	apierrors "github.com/forgego/forge/api/errors"
-	"github.com/forgego/forge/operation"
+	apierrors "github.com/gosaz-dev/gosaz/api/errors"
+	"github.com/gosaz-dev/gosaz/operation"
 )
 
 // OperationActorResolver adapts the authenticated principal stored in a request

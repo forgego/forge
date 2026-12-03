@@ -10,9 +10,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/db/migrate"
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/db/migrate"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 // TestMigrationApplySQLite tests migrations against SQLite using the migration system
@@ -39,7 +39,7 @@ func TestMigrationApplySQLite(t *testing.T) {
 	// Create User model
 	userModel := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type User struct {
 	schema.BaseSchema
@@ -68,7 +68,7 @@ func (User) Relations() []schema.Relation {
 	// Create Post model with FK
 	postModel := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Post struct {
 	schema.BaseSchema
@@ -156,7 +156,7 @@ func TestMigrationApplyPostgres(t *testing.T) {
 	// Create User model
 	userModel := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type User struct {
 	schema.BaseSchema
@@ -185,7 +185,7 @@ func (User) Relations() []schema.Relation {
 	// Create Post model with FK
 	postModel := `package models
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Post struct {
 	schema.BaseSchema

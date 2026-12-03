@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	gosazhttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 type publicServiceError struct {

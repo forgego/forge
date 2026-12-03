@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
-	"github.com/forgego/forge/db/migrate/sqlfile"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
 func sqliteColumnExists(t *testing.T, path, table, column string) bool {
@@ -112,7 +112,7 @@ func TestMakeMigrationsWarnsOnGeneratedDropColumn(t *testing.T) {
 	writeModel := func(field string) {
 		t.Helper()
 		source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 type Widget struct { schema.BaseSchema; ID int64 }
 func (Widget) Fields() []schema.Field { return []schema.Field{schema.Int64Field("id",schema.Primary(),schema.AutoIncrement())` + field + `} }
 func (Widget) Meta() schema.Meta { return schema.Meta{TableName:"widgets"} }

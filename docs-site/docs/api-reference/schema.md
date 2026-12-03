@@ -5,7 +5,7 @@ description: API Reference for the schema package.
 
 # Schema API Reference
 
-The `github.com/forgego/forge/schema` package contains the core types and interfaces used to declare models, fields, relations, metadata, and lifecycle hooks.
+The `github.com/gosaz-dev/gosaz/schema` package contains the core types and interfaces used to declare models, fields, relations, metadata, and lifecycle hooks.
 
 ---
 

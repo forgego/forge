@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/forgego/forge/admin/core"
+	"github.com/gosaz-dev/gosaz/admin/core"
 )
 
 func respondJSON(w http.ResponseWriter, status int, data interface{}) {

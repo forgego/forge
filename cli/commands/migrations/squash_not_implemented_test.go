@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/forgego/forge/cli/core"
-	gosazerrors "github.com/forgego/forge/errors"
+	"github.com/gosaz-dev/gosaz/cli/core"
+	gosazerrors "github.com/gosaz-dev/gosaz/errors"
 )
 
 func TestSquashCommand_Execute_NotImplemented(t *testing.T) {

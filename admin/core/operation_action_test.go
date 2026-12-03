@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/audit"
-	"github.com/forgego/forge/db"
-	"github.com/forgego/forge/identity/principal"
-	"github.com/forgego/forge/operation"
+	"github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/audit"
+	"github.com/gosaz-dev/gosaz/db"
+	"github.com/gosaz-dev/gosaz/identity/principal"
+	"github.com/gosaz-dev/gosaz/operation"
 	_ "github.com/mattn/go-sqlite3"
 )
 

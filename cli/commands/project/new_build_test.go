@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/forgego/forge/cli/templates"
-	"github.com/forgego/forge/config"
+	"github.com/gosaz-dev/gosaz/cli/templates"
+	"github.com/gosaz-dev/gosaz/config"
 	"github.com/stretchr/testify/require"
 )
 
@@ -52,7 +52,7 @@ func TestNewProjectCompiles(t *testing.T) {
 				out, err := cmd.CombinedOutput()
 				require.NoError(t, err, "go %v failed:\n%s", args, out)
 			}
-			run("mod", "edit", "-replace", "github.com/forgego/forge="+root)
+			run("mod", "edit", "-replace", "github.com/gosaz-dev/gosaz="+root)
 			run("build", "./...")
 			run("vet", "./...")
 		})

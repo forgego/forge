@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/api/permissions"
-	"github.com/forgego/forge/api/throttling"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api/permissions"
+	"github.com/gosaz-dev/gosaz/api/throttling"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

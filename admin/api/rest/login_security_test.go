@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forgego/forge/admin/core"
-	"github.com/forgego/forge/netutil"
+	"github.com/gosaz-dev/gosaz/admin/core"
+	"github.com/gosaz-dev/gosaz/netutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

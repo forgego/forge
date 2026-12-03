@@ -4,12 +4,12 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/identity/backends"
-	"github.com/forgego/forge/identity/models"
-	"github.com/forgego/forge/identity/serializers"
-	"github.com/forgego/forge/identity/service"
-	gosazhttp "github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/identity/backends"
+	"github.com/gosaz-dev/gosaz/identity/models"
+	"github.com/gosaz-dev/gosaz/identity/serializers"
+	"github.com/gosaz-dev/gosaz/identity/service"
+	gosazhttp "github.com/gosaz-dev/gosaz/server"
 )
 
 // AuthHandler handles authentication endpoints

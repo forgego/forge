@@ -5,7 +5,7 @@ description: API Reference for model fields, options, and constraints.
 
 # Fields API Reference
 
-The `github.com/forgego/forge/schema` package provides constructor functions and options for defining typed model fields.
+The `github.com/gosaz-dev/gosaz/schema` package provides constructor functions and options for defining typed model fields.
 
 ---
 

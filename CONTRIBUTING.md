@@ -50,7 +50,7 @@ git clone https://github.com/YOUR_USERNAME/forge.git
 cd forge
 
 # Add upstream remote
-git remote add upstream https://github.com/forgego/forge.git
+git remote add upstream https://github.com/gosaz-dev/gosaz.git
 ```
 
 ## Development Setup
@@ -486,9 +486,9 @@ See [SECURITY.md](SECURITY.md) for security reporting.
 
 ## Getting Help
 
-- **Documentation**: https://forgego.github.io/forge/
-- **Discussions**: [GitHub Discussions](https://github.com/forgego/forge/discussions)
-- **Issues**: [GitHub Issues](https://github.com/forgego/forge/issues)
+- **Documentation**: https://gosaz-dev.github.io/gosaz/
+- **Discussions**: [GitHub Discussions](https://github.com/gosaz-dev/gosaz/discussions)
+- **Issues**: [GitHub Issues](https://github.com/gosaz-dev/gosaz/issues)
 
 ## Recognition
 
@@ -538,6 +538,6 @@ cd docs-site && npm start
 
 **Thank you for contributing to Forge.**
 
-[Documentation](https://forgego.github.io/forge/) · [Issues](https://github.com/forgego/forge/issues)
+[Documentation](https://gosaz-dev.github.io/gosaz/) · [Issues](https://github.com/gosaz-dev/gosaz/issues)
 
 </div>

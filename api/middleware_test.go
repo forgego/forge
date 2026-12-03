@@ -5,9 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/forgego/forge/api/authentication"
-	"github.com/forgego/forge/api/core"
-	"github.com/forgego/forge/api/exceptions"
+	"github.com/gosaz-dev/gosaz/api/authentication"
+	"github.com/gosaz-dev/gosaz/api/core"
+	"github.com/gosaz-dev/gosaz/api/exceptions"
 	"github.com/stretchr/testify/assert"
 )
 

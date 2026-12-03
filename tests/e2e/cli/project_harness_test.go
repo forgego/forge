@@ -20,7 +20,7 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/stretchr/testify/require"
 
-	"github.com/forgego/forge/tests/testhelpers"
+	"github.com/gosaz-dev/gosaz/tests/testhelpers"
 )
 
 func TestCLIProjectHarness(t *testing.T) {
@@ -89,8 +89,8 @@ func patchGeneratedProject(projectDir string) error {
 		return err
 	}
 
-	replaceLine := fmt.Sprintf("\nreplace github.com/forgego/forge => %s\n", repoRoot)
-	if strings.Contains(string(content), "replace github.com/forgego/forge =>") {
+	replaceLine := fmt.Sprintf("\nreplace github.com/gosaz-dev/gosaz => %s\n", repoRoot)
+	if strings.Contains(string(content), "replace github.com/gosaz-dev/gosaz =>") {
 		return nil
 	}
 	if err := os.WriteFile(goModPath, append(content, []byte(replaceLine)...), 0644); err != nil {
@@ -171,11 +171,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/forgego/forge/admin"
-	"github.com/forgego/forge/config"
-	"github.com/forgego/forge/db"
-	gosazlog "github.com/forgego/forge/log"
-	"github.com/forgego/forge/server"
+	"github.com/gosaz-dev/gosaz/admin"
+	"github.com/gosaz-dev/gosaz/config"
+	"github.com/gosaz-dev/gosaz/db"
+	gosazlog "github.com/gosaz-dev/gosaz/log"
+	"github.com/gosaz-dev/gosaz/server"
 	stdlog "log"
 )
 

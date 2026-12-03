@@ -11,7 +11,7 @@ func TestMetaConstraintConstantsPreservePublicSchemaValues(t *testing.T) {
 		t.Run(qualifier, func(t *testing.T) {
 			filename := filepath.Join(t.TempDir(), "models.go")
 			source := `package models
-import ` + qualifier + ` "github.com/forgego/forge/schema"
+import ` + qualifier + ` "github.com/gosaz-dev/gosaz/schema"
 type Reservation struct { ` + qualifier + `.BaseSchema }
 func (Reservation) Fields() []` + qualifier + `.Field { return []` + qualifier + `.Field{` + qualifier + `.Int64Field("id", ` + qualifier + `.Primary())} }
 func (Reservation) Meta() ` + qualifier + `.Meta {
@@ -45,7 +45,7 @@ func (Reservation) Meta() ` + qualifier + `.Meta {
 func TestUnrelatedPackageConstantIsNotTreatedAsGosazSchema(t *testing.T) {
 	filename := filepath.Join(t.TempDir(), "models.go")
 	source := `package models
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 import other "example.com/unrelated"
 type Reservation struct { schema.BaseSchema }
 func (Reservation) Fields() []schema.Field { return nil }
