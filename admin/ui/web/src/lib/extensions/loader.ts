@@ -1,4 +1,4 @@
-import { ForgeAdmin, FORGE_ADMIN_API_VERSION, setCurrentExtensionContext } from "./api";
+import { GosazAdmin, GOSAZ_ADMIN_API_VERSION, setCurrentExtensionContext } from "./api";
 import type { MetadataResponse, ExtensionMetadata } from "../../api/types";
 
 export interface ExtensionFailure {
@@ -22,7 +22,7 @@ export function clearExtensionFailures(): void {
 
 /**
  * Loads registered admin extensions from metadata.
- * Executes module.default(ForgeAdmin) for each valid extension.
+ * Executes module.default(GosazAdmin) for each valid extension.
  * Fails safely: records and logs failures, never throws.
  */
 export async function loadExtensions(
@@ -39,9 +39,9 @@ export async function loadExtensions(
     if (loadedExtensions.has(ext.name)) continue;
 
     // Check version compatibility
-    if (ext.version !== FORGE_ADMIN_API_VERSION) {
+    if (ext.version !== GOSAZ_ADMIN_API_VERSION) {
       const err = new Error(
-        `Extension "${ext.name}" specifies unsupported API version ${ext.version} (supported version: ${FORGE_ADMIN_API_VERSION})`
+        `Extension "${ext.name}" specifies unsupported API version ${ext.version} (supported version: ${GOSAZ_ADMIN_API_VERSION})`
       );
       console.warn(`[ExtensionLoader] ${err.message}`);
       extensionFailures.push({
@@ -58,10 +58,10 @@ export async function loadExtensions(
     try {
       const mod = await import(/* @vite-ignore */ ext.entry);
       if (typeof mod?.default === "function") {
-        await mod.default(ForgeAdmin);
+        await mod.default(GosazAdmin);
         loadedExtensions.add(ext.name);
       } else if (mod && typeof mod === "object" && typeof (mod as any).init === "function") {
-        await (mod as any).init(ForgeAdmin);
+        await (mod as any).init(GosazAdmin);
         loadedExtensions.add(ext.name);
       } else {
         throw new Error(

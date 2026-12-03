@@ -16,10 +16,10 @@ func TestGeneratedAuthProjectRotatesJWTKeys(t *testing.T) {
 		t.Skip("skipping generated-project runtime test in short mode")
 	}
 
-	forgePath, err := filepath.Abs("../../..")
+	gosazPath, err := filepath.Abs("../../..")
 	require.NoError(t, err)
 	projectPath := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "go.mod"), []byte("module example.com/authrotation\n\ngo 1.26.0\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+forgePath+"\n"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "go.mod"), []byte("module example.com/authrotation\n\ngo 1.26.0\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"), 0644))
 
 	originalWD, err := os.Getwd()
 	require.NoError(t, err)

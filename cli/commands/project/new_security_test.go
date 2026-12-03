@@ -63,7 +63,7 @@ func TestCreateConfigFileGeneratesIndependentSecretsPerProject(t *testing.T) {
 }
 
 func TestCreateConfigFileKeepsSecretsOutOfCommittedConfig(t *testing.T) {
-	// Exercise the full `forge new` project creation path.
+	// Exercise the full `saz new` project creation path.
 	projectPath := filepath.Join(t.TempDir(), "project")
 	require.NoError(t, createProjectStructure(projectPath, "project", templates.TemplateSimple, "sqlite", false))
 
@@ -100,7 +100,7 @@ func TestCreateConfigFileKeepsSecretsOutOfCommittedConfig(t *testing.T) {
 	require.Contains(t, string(gitignoreBytes), ".env")
 }
 
-// app.debug defaults to false (#290); forge new keeps it on for local
+// app.debug defaults to false (#290); saz new keeps it on for local
 // development through the uncommitted .env, never through config.yaml.
 func TestCreateConfigFileEnablesDebugOnlyInLocalEnv(t *testing.T) {
 	projectPath := filepath.Join(t.TempDir(), "project")

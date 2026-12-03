@@ -538,7 +538,7 @@ This appendix is a practical snapshot of the command surface. It intentionally m
 
 This appendix ties acceptance gates to packages.
 
-- CLI e2e: `tests/cmd_forge/cli_e2e_test.go`, `tests/e2e/cli/cli_e2e_test.go`
+- CLI e2e: `tests/cmd_saz/cli_e2e_test.go`, `tests/e2e/cli/cli_e2e_test.go`
 - Migrations integration: `tests/integration/migrate/*`
 - Schema integration: `tests/integration/schema/*`
 - ORM integration: `tests/integration/orm/*`

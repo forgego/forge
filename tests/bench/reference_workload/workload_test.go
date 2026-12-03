@@ -104,7 +104,7 @@ func openWorkloadDB(tb testing.TB, customers, orders int) (*db.DB, *countingConn
 
 	var database *db.DB
 	var err error
-	if dsn := os.Getenv("FORGE_TEST_DATABASE_URL"); dsn != "" {
+	if dsn := os.Getenv("GOSAZ_TEST_DATABASE_URL"); dsn != "" {
 		database, err = db.NewDBWithDriver("postgres", dsn)
 		require.NoError(tb, err)
 		_, err = database.Exec(`

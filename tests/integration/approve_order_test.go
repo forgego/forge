@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	admincore "github.com/forgego/forge/admin/core"
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	apicore "github.com/forgego/forge/api/core"
 	"github.com/forgego/forge/audit"
 	"github.com/forgego/forge/cli/core"
@@ -92,7 +92,7 @@ func TestApproveOrderDenialsPreserveBusinessRows(t *testing.T) {
 				t.Fatalf("denied operation changed business rows or success audit: %+v", got)
 			}
 			var denied int
-			if err := fixture.database.QueryRow(`SELECT count(*) FROM forge_audit_events WHERE operation = ? AND outcome = 'denied'`, operations.ApproveOrder.Name).Scan(&denied); err != nil {
+			if err := fixture.database.QueryRow(`SELECT count(*) FROM gosaz_audit_events WHERE operation = ? AND outcome = 'denied'`, operations.ApproveOrder.Name).Scan(&denied); err != nil {
 				t.Fatal(err)
 			}
 			if denied != 1 {
@@ -193,7 +193,7 @@ func (f *approvalFixture) snapshot(t *testing.T) approvalSnapshot {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	auditRows, err := f.database.Query(`SELECT operation, actor_id, actor_kind, model, outcome, source FROM forge_audit_events WHERE outcome = 'success' ORDER BY id`)
+	auditRows, err := f.database.Query(`SELECT operation, actor_id, actor_kind, model, outcome, source FROM gosaz_audit_events WHERE outcome = 'success' ORDER BY id`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func approvalEntryPoint(t *testing.T, name string, runner *operation.Runner) ent
 			return err
 		}}
 	case "rest":
-		handler := forgeapi.OperationAction(runner, operations.ApproveOrder, func(r *http.Request) (operation.Actor, error) {
+		handler := gosazapi.OperationAction(runner, operations.ApproveOrder, func(r *http.Request) (operation.Actor, error) {
 			actor, ok := apicore.PrincipalFromContext(r.Context())
 			if !ok {
 				return nil, nil

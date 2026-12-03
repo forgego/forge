@@ -43,7 +43,7 @@ func TestLoadSettings_AppSettings(t *testing.T) {
 		got      string
 		expected string
 	}{
-		{"Name", settings.App.Name, "forge"},
+		{"Name", settings.App.Name, "gosaz"},
 		{"Env", settings.App.Env, "development"},
 		{"Version", settings.App.Version, "0.1.0"},
 	}
@@ -140,7 +140,7 @@ func TestLoadSettings_DatabaseSettings(t *testing.T) {
 		{"Host", settings.Database.Host, "localhost"},
 		{"User", settings.Database.User, "postgres"},
 		{"Password", settings.Database.Password, ""},
-		{"Name", settings.Database.Name, "forge"},
+		{"Name", settings.Database.Name, "gosaz"},
 		{"SSLMode", settings.Database.SSLMode, "disable"},
 	}
 
@@ -209,9 +209,9 @@ func TestLoadSettings_AdminSettings(t *testing.T) {
 		expected string
 	}{
 		{"Path", settings.Admin.Path, "/admin"},
-		{"Title", settings.Admin.Title, "forge Admin"},
-		{"HeaderTitle", settings.Admin.HeaderTitle, "forge"},
-		{"SiteName", settings.Admin.SiteName, "forge"},
+		{"Title", settings.Admin.Title, "gosaz Admin"},
+		{"HeaderTitle", settings.Admin.HeaderTitle, "gosaz"},
+		{"SiteName", settings.Admin.SiteName, "gosaz"},
 	}
 
 	for _, tt := range tests {
@@ -443,7 +443,7 @@ func TestAdminSettings_Struct(t *testing.T) {
 }
 
 func TestLoadSettings_TrustedProxiesFromEnv(t *testing.T) {
-	t.Setenv("FORGE_SERVER_TRUSTED_PROXIES", "10.0.0.0/8, 127.0.0.1")
+	t.Setenv("GOSAZ_SERVER_TRUSTED_PROXIES", "10.0.0.0/8, 127.0.0.1")
 	settings := LoadSettings(NewConfig())
 	want := []string{"10.0.0.0/8", "127.0.0.1"}
 	if len(settings.Server.TrustedProxies) != len(want) {
@@ -475,7 +475,7 @@ func TestLoadSettings_CSRFTrustedOrigins(t *testing.T) {
 		}
 	})
 	t.Run("environment", func(t *testing.T) {
-		t.Setenv("FORGE_SECURITY_CSRF_TRUSTED_ORIGINS", "https://app.example.com, http://localhost:3000")
+		t.Setenv("GOSAZ_SECURITY_CSRF_TRUSTED_ORIGINS", "https://app.example.com, http://localhost:3000")
 		if got := LoadSettings(NewConfig()).Security.CSRFTrustedOrigins; !slices.Equal(got, want) {
 			t.Fatalf("CSRFTrustedOrigins = %q, want %q", got, want)
 		}

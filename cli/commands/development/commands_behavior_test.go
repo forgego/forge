@@ -85,7 +85,7 @@ func TestShellStartsInteractiveSessionAndExits(t *testing.T) {
 	os.Stdin = in
 	defer func() { os.Stdin = oldIn }()
 	output := captureDevelopmentStdout(t, func() error { return NewShellCommand().Execute(&core.Context{}, nil) })
-	for _, part := range []string{"forge Interactive Shell", "forge> ", "Available commands:", "Goodbye!"} {
+	for _, part := range []string{"Gosaz Interactive Shell", "saz> ", "Available commands:", "Goodbye!"} {
 		if !strings.Contains(output, part) {
 			t.Fatalf("missing %q in %q", part, output)
 		}

@@ -1,6 +1,6 @@
 // Package blog is the supported schema DSL fixture for code generation.
 //
-// Every declaration here uses a form that `forge generate --strict` accepts:
+// Every declaration here uses a form that `saz generate --strict` accepts:
 // functional field constructors with option arguments, relations declared with
 // the functional relation constructors, and Meta values written as literals.
 // codegen/dsl_contract_test.go generates this package twice, compiles it in a

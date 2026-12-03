@@ -35,7 +35,7 @@ func SetupTestDB(t *testing.T) *sql.DB {
 	password := "123"
 	host := "localhost"
 	port := 5432
-	dbname := "forge_test"
+	dbname := "gosaz_test"
 
 	// Allow overriding via env vars
 	if u := os.Getenv("DB_USER"); u != "" {
@@ -54,7 +54,7 @@ func SetupTestDB(t *testing.T) *sql.DB {
 	dsn := testDatabaseURL(postgresURL(host, port, user, password, dbname))
 
 	if config.Getenv("TEST_DATABASE_URL") == "" {
-		// Open connection to 'postgres' db to check/create 'forge_test'
+		// Open connection to 'postgres' db to check/create 'gosaz_test'
 		defaultDSN := postgresURL(host, port, user, password, "postgres")
 		defaultDB, err := sql.Open("postgres", defaultDSN)
 		if err == nil {
@@ -122,7 +122,7 @@ func CleanupDB(t *testing.T, database *sql.DB) {
 		SELECT tablename 
 		FROM pg_tables 
 		WHERE schemaname = 'public' 
-		AND tablename NOT IN ('gosaz_migrations', 'gosaz_migrations_meta', 'forge_migrations', 'forge_migrations_meta')
+		AND tablename NOT IN ('gosaz_migrations', 'gosaz_migrations_meta')
 	`)
 	if err != nil {
 		t.Fatalf("Failed to list tables: %v", err)

@@ -12,10 +12,10 @@ import (
 // statement: it starts a new window when there is no row or the row's
 // window is over, and adds one to the current window otherwise. Concurrent
 // callers on any instance serialize on the row, so no hit is lost.
-const hitStatement = `INSERT INTO forge_rate_limits (bucket, hits, reset_at) VALUES ($1, 1, $2)
+const hitStatement = `INSERT INTO gosaz_rate_limits (bucket, hits, reset_at) VALUES ($1, 1, $2)
 ON CONFLICT (bucket) DO UPDATE SET
-	hits = CASE WHEN forge_rate_limits.reset_at <= $3 THEN 1 ELSE forge_rate_limits.hits + 1 END,
-	reset_at = CASE WHEN forge_rate_limits.reset_at <= $3 THEN $2 ELSE forge_rate_limits.reset_at END
+	hits = CASE WHEN gosaz_rate_limits.reset_at <= $3 THEN 1 ELSE gosaz_rate_limits.hits + 1 END,
+	reset_at = CASE WHEN gosaz_rate_limits.reset_at <= $3 THEN $2 ELSE gosaz_rate_limits.reset_at END
 RETURNING hits, reset_at`
 
 // hit records one hit on bucket and returns the hits in the current window
@@ -36,7 +36,7 @@ func (s *Stores) hit(ctx context.Context, bucket string, window time.Duration) (
 func (s *Stores) current(ctx context.Context, bucket string) (int64, time.Time, error) {
 	var hits, resetAt int64
 	err := s.db.QueryRowContext(ctx,
-		"SELECT hits, reset_at FROM forge_rate_limits WHERE bucket = $1 AND reset_at > $2",
+		"SELECT hits, reset_at FROM gosaz_rate_limits WHERE bucket = $1 AND reset_at > $2",
 		bucket, unixMillis(s.Now()),
 	).Scan(&hits, &resetAt)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -95,7 +95,7 @@ func withTimeout(ctx context.Context, d time.Duration) (context.Context, context
 func (l *RateLimiter) Allow(key string) (bool, time.Duration) {
 	allowed, retryAfter, err := l.AllowContext(context.Background(), key)
 	if err != nil {
-		log.Printf("forge/stores: rate limiter %s: %v", l.name, err)
+		log.Printf("gosaz/stores: rate limiter %s: %v", l.name, err)
 		return true, 0
 	}
 	return allowed, retryAfter
@@ -177,6 +177,6 @@ func (a *LoginAttempts) Failed(ctx context.Context, key string) error {
 func (a *LoginAttempts) Succeeded(ctx context.Context, key string) error {
 	ctx, cancel := withTimeout(ctx, a.timeout)
 	defer cancel()
-	_, err := a.stores.db.ExecContext(ctx, "DELETE FROM forge_rate_limits WHERE bucket = $1", loginBucket(key))
+	_, err := a.stores.db.ExecContext(ctx, "DELETE FROM gosaz_rate_limits WHERE bucket = $1", loginBucket(key))
 	return err
 }

@@ -10,7 +10,7 @@ import (
 func TestScaffoldTemplatesPinSupportedGoVersion(t *testing.T) {
 	goMod, err := RenderTemplate("go_mod.tmpl", TemplateData{
 		ProjectName:  "example",
-		ForgeVersion: "v0.2.0",
+		GosazVersion: "v0.2.0",
 	})
 	require.NoError(t, err)
 	assert.Contains(t, string(goMod), "go 1.26.11\n")

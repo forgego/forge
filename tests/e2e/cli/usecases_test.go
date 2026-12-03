@@ -60,11 +60,11 @@ func TestGeneratedConsumerUseCases(t *testing.T) {
 		t.Run(spec.Name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 			defer cancel()
-			retain := os.Getenv("FORGE_CONSUMER_ARTIFACTS") != ""
+			retain := os.Getenv("GOSAZ_CONSUMER_ARTIFACTS") != ""
 			database, env := journeyPostgres(t, ctx, retain)
 			base := t.TempDir()
 			if retain {
-				base = os.Getenv("FORGE_CONSUMER_ARTIFACTS")
+				base = os.Getenv("GOSAZ_CONSUMER_ARTIFACTS")
 				require.NoError(t, os.MkdirAll(base, 0o700))
 				var err error
 				base, err = os.MkdirTemp(base, spec.Name+"-")
@@ -75,11 +75,11 @@ func TestGeneratedConsumerUseCases(t *testing.T) {
 			// A broken enclosing /tmp/.git must not make temporary consumer
 			// builds fail while Go tries to stamp unrelated VCS metadata.
 			env["GOFLAGS"] = strings.TrimSpace(os.Getenv("GOFLAGS") + " -buildvcs=false")
-			env["FORGE_ADMIN_USERNAME"], env["FORGE_ADMIN_PASSWORD"] = "operator", "local-acceptance-only"
+			env["GOSAZ_ADMIN_USERNAME"], env["GOSAZ_ADMIN_PASSWORD"] = "operator", "local-acceptance-only"
 			t.Logf("Generated project: %s", project)
-			app.forgeIn(base, "new", spec.Name, "--path", project, "--template", "simple", "--database", "postgres", "--docker=false")
+			app.sazIn(base, "new", spec.Name, "--path", project, "--template", "simple", "--database", "postgres", "--docker=false")
 			require.NoError(t, patchGeneratedProject(project))
-			app.forge("add", "app", "work")
+			app.saz("add", "app", "work")
 			models, err := os.ReadFile(filepath.Join("testdata", "usecases", spec.Name, "models.go"))
 			require.NoError(t, err)
 			testhelpers.WriteFileString(t, filepath.Join(project, "app", "work", "models.go"), string(models))
@@ -91,14 +91,14 @@ func TestGeneratedConsumerUseCases(t *testing.T) {
 			port := randomPort(t)
 			updateServerPort(t, filepath.Join(project, "config", "config.yaml"), port)
 			writeConsumerEnvironment(t, project, env)
-			app.forge("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
+			app.saz("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
 			app.goCmd("mod", "tidy")
 			buildConsumerServer(app)
 			app.goCmd("vet", "./...")
-			app.forge("makemigrations", "initial", "--auto", "--models", "./app/work")
-			app.forge("migrate", "up")
-			assert.Contains(t, app.forge("migrate", "status"), "Current Version: 1")
-			assert.Contains(t, app.forge("makemigrations", "unchanged", "--auto", "--models", "./app/work"), "No changes detected")
+			app.saz("makemigrations", "initial", "--auto", "--models", "./app/work")
+			app.saz("migrate", "up")
+			assert.Contains(t, app.saz("migrate", "status"), "Current Version: 1")
+			assert.Contains(t, app.saz("makemigrations", "unchanged", "--auto", "--models", "./app/work"), "No changes detected")
 			assert.Len(t, app.migrationFiles(), 1)
 			for _, member := range []struct {
 				name  string
@@ -131,7 +131,7 @@ func buildConsumerServer(app *journeyApp) {
 	args := []string{"build"}
 	// Browser acceptance needs the separately built admin bundle. Backend CI
 	// deliberately works from a clean checkout without generated frontend assets.
-	if os.Getenv("FORGE_CONSUMER_BROWSER") == "1" {
+	if os.Getenv("GOSAZ_CONSUMER_BROWSER") == "1" {
 		args = append(args, "-tags", "embed")
 	}
 	app.goCmd(append(args, "-o", "bin/server", "./cmd/server")...)
@@ -259,14 +259,14 @@ func checkConsumerEvolution(t *testing.T, app *journeyApp, original, table strin
 	before := app.count("SELECT count(*) FROM " + table)
 	expanded := strings.Replace(original, "// ACCEPTANCE EXTRA FIELD", `schema.StringField("acceptance_note", schema.Default("migrated")),`, 1)
 	testhelpers.WriteFileString(t, filepath.Join(app.dir, "app", "work", "models.go"), expanded)
-	app.forge("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
-	app.forge("makemigrations", "evolve", "--auto", "--with-down", "--models", "./app/work")
-	app.forge("migrate", "up")
+	app.saz("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
+	app.saz("makemigrations", "evolve", "--auto", "--with-down", "--models", "./app/work")
+	app.saz("migrate", "up")
 	assert.Equal(t, before, app.count("SELECT count(*) FROM "+table+" WHERE acceptance_note = 'migrated'"))
-	app.forge("migrate", "recover", "--verify")
-	app.forge("migrate", "rollback")
+	app.saz("migrate", "recover", "--verify")
+	app.saz("migrate", "rollback")
 	assert.Equal(t, before, app.count("SELECT count(*) FROM "+table))
 	assert.Zero(t, app.count(`SELECT count(*) FROM information_schema.columns WHERE table_name=$1 AND column_name='acceptance_note'`, table))
-	app.forge("migrate", "up")
+	app.saz("migrate", "up")
 	assert.Equal(t, before, app.count("SELECT count(*) FROM "+table+" WHERE acceptance_note = 'migrated'"))
 }

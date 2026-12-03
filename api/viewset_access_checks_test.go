@@ -12,8 +12,8 @@ import (
 	"github.com/forgego/forge/api/authentication"
 	"github.com/forgego/forge/api/permissions"
 	"github.com/forgego/forge/api/throttling"
-	forgeerrors "github.com/forgego/forge/errors"
-	forgehttp "github.com/forgego/forge/server"
+	gosazerrors "github.com/forgego/forge/errors"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -61,7 +61,7 @@ func (q *accessCheckQueryset) Get(_ context.Context, id int64) (*accessCheckMode
 			return item, nil
 		}
 	}
-	return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+	return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 }
 
 type accessCheckModel struct {
@@ -298,7 +298,7 @@ func TestViewSetConfigPassesAccessClassesToBaseViewSet(t *testing.T) {
 func serveAccessCheckRequest(viewSet ViewSet, method, path string) *httptest.ResponseRecorder {
 	router := NewRouter("/api")
 	router.Register("items", viewSet)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	response := httptest.NewRecorder()

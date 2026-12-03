@@ -19,7 +19,7 @@ import (
 	"github.com/forgego/forge/api/permissions"
 	"github.com/forgego/forge/cli/core"
 	"github.com/forgego/forge/identity"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -201,7 +201,7 @@ func securePrepareUserWrite(w http.ResponseWriter, r *http.Request) bool {
 
 var secureScaffoldSigningKey = []byte("test-signing-key-must-be-32-bytes!")
 
-func newSecureScaffoldRouter(store *secureScaffoldUserStore) *forgehttp.Router {
+func newSecureScaffoldRouter(store *secureScaffoldUserStore) *gosazhttp.Router {
 	viewset := api.NewBaseViewSet(
 		newSecureScaffoldUserSerializer,
 		store,
@@ -219,7 +219,7 @@ func newSecureScaffoldRouter(store *secureScaffoldUserStore) *forgehttp.Router {
 	}
 	apiRouter := api.NewRouter("/api/v1")
 	apiRouter.Register("users", &secureScaffoldUserViewSet{BaseViewSet: viewset})
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(handler)
 	return handler
 }
@@ -285,7 +285,7 @@ func TestGeneratedUsersAPICreateUpdateDeleteRequireStaff(t *testing.T) {
 	plain.Permissions = []permissions.Permission{permissions.NewIsAuthenticated(), permissions.NewIsStaffUser()}
 	apiRouter := api.NewRouter("/api/v1")
 	apiRouter.Register("users", plain)
-	nonStaffHandler := forgehttp.NewRouter()
+	nonStaffHandler := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(nonStaffHandler)
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"username": "user", "exp": time.Now().Add(time.Hour).Unix()})
 	signed, err := token.SignedString(secureScaffoldSigningKey)

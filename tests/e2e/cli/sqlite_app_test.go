@@ -22,18 +22,18 @@ func TestSQLiteFreshUserCanManageProjectsThroughAdminAndAPI(t *testing.T) {
 
 	app, port := newTrackerJourney(t, ctx, "sqlite", nil)
 	app.generate()
-	assert.Contains(t, app.forge("makemigrations", "initial", "--auto", "--models", "./app/work"), "000001_initial.sql")
-	app.forge("migrate", "up")
-	assert.Contains(t, app.forge("migrate", "status"), "Current Version: 1")
+	assert.Contains(t, app.saz("makemigrations", "initial", "--auto", "--models", "./app/work"), "000001_initial.sql")
+	app.saz("migrate", "up")
+	assert.Contains(t, app.saz("migrate", "status"), "Current Version: 1")
 
-	database, err := sql.Open("sqlite3", filepath.Join(app.dir, "forge.db"))
+	database, err := sql.Open("sqlite3", filepath.Join(app.dir, "gosaz.db"))
 	require.NoError(t, err)
 	defer database.Close()
 	app.db = database
 	_, err = database.ExecContext(ctx, `INSERT INTO members (name, api_token) VALUES (?, ?)`, "alice", "token-alice")
 	require.NoError(t, err)
 
-	app.env = map[string]string{"FORGE_ADMIN_USERNAME": "admin", "FORGE_ADMIN_PASSWORD": "secret"}
+	app.env = map[string]string{"GOSAZ_ADMIN_USERNAME": "admin", "GOSAZ_ADMIN_PASSWORD": "secret"}
 	stop := startSQLiteRunserver(t, app, port)
 	defer stop()
 

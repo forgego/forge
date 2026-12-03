@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	"github.com/forgego/forge/api/authentication"
 	apicore "github.com/forgego/forge/api/core"
 	"github.com/forgego/forge/api/docs"
@@ -20,7 +20,7 @@ import (
 	"github.com/forgego/forge/operation"
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/forgego/forge/tests/testdata/reference_app/operations"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -54,12 +54,12 @@ func (OpenAPIOrderModel) Fields() []schema.Field {
 }
 
 type openAPIOrderSerializer struct {
-	*forgeapi.BaseSerializer
+	*gosazapi.BaseSerializer
 }
 
-func newOpenAPIOrderSerializer() forgeapi.Serializer {
+func newOpenAPIOrderSerializer() gosazapi.Serializer {
 	return &openAPIOrderSerializer{
-		BaseSerializer: forgeapi.NewBaseSerializer(nil),
+		BaseSerializer: gosazapi.NewBaseSerializer(nil),
 	}
 }
 
@@ -133,7 +133,7 @@ func setupOpenAPITestFixture(t *testing.T) (*approvalFixture, *docs.OpenAPISpec,
 	manager, err := orm.NewManagerWithDB[OpenAPIOrderModel]("orders", fixture.database)
 	require.NoError(t, err)
 
-	vs := forgeapi.NewBaseViewSet(
+	vs := gosazapi.NewBaseViewSet(
 		newOpenAPIOrderSerializer,
 		manager,
 		&OpenAPIOrderModel{},
@@ -141,17 +141,17 @@ func setupOpenAPITestFixture(t *testing.T) (*approvalFixture, *docs.OpenAPISpec,
 	vs.Authentication = []authentication.Authentication{&openAPIBearerAuth{}}
 	vs.Permissions = []permissions.Permission{permissions.NewIsAuthenticated()}
 
-	apiRouter := forgeapi.NewRouter("/api")
+	apiRouter := gosazapi.NewRouter("/api")
 	apiRouter.Register("orders", vs)
 
-	approveHandler := forgeapi.OperationAction(fixture.runner, operations.ApproveOrder, resolveOpenAPIActor)
-	apiRouter.Action("orders", "approve", forgeapi.ActionConfig{
+	approveHandler := gosazapi.OperationAction(fixture.runner, operations.ApproveOrder, resolveOpenAPIActor)
+	apiRouter.Action("orders", "approve", gosazapi.ActionConfig{
 		Methods: []string{http.MethodPost},
 		Detail:  false,
 		URLPath: "approve",
 	}, approveHandler)
 
-	routes := forgeapi.DocsRoutes(apiRouter.Routes())
+	routes := gosazapi.DocsRoutes(apiRouter.Routes())
 	for i := range routes {
 		routes[i].Fields = openAPIOrderDocsFields
 		routes[i].Security = []string{"bearerAuth"}
@@ -160,7 +160,7 @@ func setupOpenAPITestFixture(t *testing.T) (*approvalFixture, *docs.OpenAPISpec,
 	generator := docs.NewOpenAPIGenerator("t", "1").WithRoutes(routes)
 	spec := generator.Generate()
 
-	serverRouter := forgehttp.NewRouter()
+	serverRouter := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(serverRouter)
 
 	return fixture, spec, serverRouter

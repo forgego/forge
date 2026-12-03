@@ -33,26 +33,21 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	require.NoError(t, err)
 
 	// Step 1: Find previous tag
-	tag := os.Getenv("FORGE_UPGRADE_FROM")
+	tag := os.Getenv("GOSAZ_UPGRADE_FROM")
 	if tag == "" {
-		cmd := exec.CommandContext(ctx, "git", "-C", root, "tag", "--list", "v0.1.*", "--sort=-v:refname")
-		out, err := cmd.CombinedOutput()
+		var err error
+		tag, err = previousGosazReleaseTag(ctx, root)
 		if err != nil {
-			t.Skipf("git tag list unavailable: %v (%s)", err, strings.TrimSpace(string(out)))
-		}
-		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-		for _, line := range lines {
-			candidate := strings.TrimSpace(line)
-			if candidate != "" && strings.HasPrefix(candidate, "v0.1.") {
-				tag = candidate
-				break
-			}
+			t.Skipf("git tag list unavailable: %v", err)
 		}
 		if tag == "" {
-			t.Skip("no v0.1.* tag found in git repository")
+			t.Skip("no previous Gosaz release with cmd/saz to upgrade from")
 		}
 	}
 	t.Logf("upgrade test using tag: %s", tag)
+	if cmd := exec.CommandContext(ctx, "git", "-C", root, "cat-file", "-e", tag+":cmd/saz/main.go"); cmd.Run() != nil {
+		t.Skipf("previous release %s predates the Gosaz rename (no cmd/saz); upgrades from Forge releases are not supported", tag)
+	}
 
 	// Step 2: Extract tag and build old CLI
 	tmpDir := t.TempDir()
@@ -85,16 +80,16 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	}
 	require.NoError(t, errTar, "tar extraction failed: %s", tarErr.String())
 
-	oldCLIBin := filepath.Join(tmpDir, "forge-old")
+	oldCLIBin := filepath.Join(tmpDir, "saz-old")
 	if runtime.GOOS == "windows" {
 		oldCLIBin += ".exe"
 	}
 
-	buildCmd := exec.CommandContext(ctx, "go", "build", "-o", oldCLIBin, "./cmd/forge")
+	buildCmd := exec.CommandContext(ctx, "go", "build", "-o", oldCLIBin, "./cmd/saz")
 	buildCmd.Dir = oldSrcDir
 	buildCmd.Env = append(os.Environ(), "GOFLAGS=-buildvcs=false")
 	buildOut, err := buildCmd.CombinedOutput()
-	require.NoError(t, err, "failed to build old forge CLI from tag %s:\n%s", tag, string(buildOut))
+	require.NoError(t, err, "failed to build old saz CLI from tag %s:\n%s", tag, string(buildOut))
 
 	// Step 3: Run old CLI new, point replace at old source, write migrations, migrate up, seed data
 	projectDir := filepath.Join(tmpDir, "example")
@@ -102,7 +97,7 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	newCmd.Dir = tmpDir
 	newCmd.Env = os.Environ()
 	newOut, err := newCmd.CombinedOutput()
-	require.NoError(t, err, "old forge new failed:\n%s", string(newOut))
+	require.NoError(t, err, "old saz new failed:\n%s", string(newOut))
 
 	require.NoError(t, patchProjectReplace(projectDir, oldSrcDir))
 
@@ -118,9 +113,9 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	oldMigrateCmd.Dir = projectDir
 	oldMigrateCmd.Env = os.Environ()
 	oldMigrateOut, err := oldMigrateCmd.CombinedOutput()
-	require.NoError(t, err, "old forge migrate up failed:\n%s", string(oldMigrateOut))
+	require.NoError(t, err, "old saz migrate up failed:\n%s", string(oldMigrateOut))
 
-	dbPath := filepath.Join(projectDir, "forge.db")
+	dbPath := filepath.Join(projectDir, "gosaz.db")
 	seedDatabase(t, dbPath)
 
 	dbBefore, err := sql.Open("sqlite3", dbPath)
@@ -168,6 +163,35 @@ func TestUpgradeFromPreviousRelease(t *testing.T) {
 	runOpenAPIDiff(t, ctx, oldCLIBin, projectDir)
 }
 
+func previousGosazReleaseTag(ctx context.Context, root string) (string, error) {
+	tagsCmd := exec.CommandContext(ctx, "git", "-C", root, "tag", "--list", "v*", "--sort=-v:refname")
+	tagsOut, err := tagsCmd.Output()
+	if err != nil {
+		return "", err
+	}
+
+	headTagsCmd := exec.CommandContext(ctx, "git", "-C", root, "tag", "--points-at", "HEAD")
+	headTagsOut, err := headTagsCmd.Output()
+	if err != nil {
+		return "", err
+	}
+	headTags := make(map[string]struct{})
+	for _, tag := range strings.Fields(string(headTagsOut)) {
+		headTags[tag] = struct{}{}
+	}
+
+	for _, candidate := range strings.Fields(string(tagsOut)) {
+		if _, pointsAtHead := headTags[candidate]; pointsAtHead {
+			continue
+		}
+		if err := exec.CommandContext(ctx, "git", "-C", root, "cat-file", "-e", candidate+":cmd/saz/main.go").Run(); err == nil {
+			return candidate, nil
+		}
+	}
+
+	return "", nil
+}
+
 func patchProjectReplace(projectDir, targetPath string) error {
 	goModPath := filepath.Join(projectDir, "go.mod")
 	content, err := os.ReadFile(goModPath)
@@ -208,14 +232,14 @@ func patchProjectReplace(projectDir, targetPath string) error {
 func runOpenAPIDiff(t *testing.T, ctx context.Context, oldCLIBin, projectDir string) {
 	t.Helper()
 
-	// Check if current CLI supports forge generate --api
+	// Check if current CLI supports saz generate --api
 	currentHelp, _, err := testhelpers.RunCLI(ctx, projectDir, nil, []string{"generate", "--help"}, 15*time.Second)
 	if err != nil || !strings.Contains(currentHelp, "--api") {
-		t.Log("current CLI does not support 'forge generate --api'; skipping OpenAPI diff")
+		t.Log("current CLI does not support 'saz generate --api'; skipping OpenAPI diff")
 		return
 	}
 
-	// Check if old CLI supports forge generate --api
+	// Check if old CLI supports saz generate --api
 	oldHelpCmd := exec.CommandContext(ctx, oldCLIBin, "generate", "--help")
 	oldHelpCmd.Dir = projectDir
 	oldHelpCmd.Env = os.Environ()
@@ -225,8 +249,8 @@ func runOpenAPIDiff(t *testing.T, ctx context.Context, oldCLIBin, projectDir str
 		return
 	}
 
-	// Both CLIs support forge generate --api; attempt generation and compare specs
-	t.Log("both CLIs support 'forge generate --api'; running OpenAPI comparison")
+	// Both CLIs support saz generate --api; attempt generation and compare specs
+	t.Log("both CLIs support 'saz generate --api'; running OpenAPI comparison")
 
 	// Ensure models dir exists so old CLI (which defaults to ./models) can run without directory missing error
 	modelsDir := filepath.Join(projectDir, "models")

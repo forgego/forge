@@ -16,7 +16,7 @@ import (
 
 	"github.com/forgego/forge/admin"
 	admincore "github.com/forgego/forge/admin/core"
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/identity"
@@ -128,7 +128,7 @@ type testServerInstance struct {
 	server    *server.Server
 	settings  *config.Settings
 	adminSite *admin.Site
-	apiRouter *forgeapi.Router
+	apiRouter *gosazapi.Router
 	client    *http.Client
 	listener  net.Listener
 	serveErr  chan error
@@ -229,7 +229,7 @@ func newTestServerInstance(t *testing.T, name string, registerExclusive bool) *t
 	_, err = admin.RegisterWithSite(site, &admincore.Config[product]{})
 	require.NoError(t, err)
 
-	apiRouter := forgeapi.NewRouter("/api/v1")
+	apiRouter := gosazapi.NewRouter("/api/v1")
 	apiRouter.Register("products", &stubProductViewSet{serverName: name})
 
 	if registerExclusive {

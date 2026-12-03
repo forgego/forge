@@ -13,8 +13,8 @@ func TestBaselineVerifiesOnlyRecordedUpChecksums(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "app.db")
 	writeTableMigration(t, dir, "000001", "widgets")
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", dbPath)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", dbPath)
 
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
 	require.NoError(t, err, out)

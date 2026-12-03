@@ -27,7 +27,7 @@ func TestCLIProjectHarness(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 
-	workdir, cleanup := testhelpers.TempWorkdir(t, "forge-e2e-project-")
+	workdir, cleanup := testhelpers.TempWorkdir(t, "gosaz-e2e-project-")
 	defer cleanup()
 
 	projectDir := filepath.Join(workdir, "example")
@@ -42,7 +42,7 @@ func TestCLIProjectHarness(t *testing.T) {
 		"sqlite",
 		"--docker",
 	}, 30*time.Second)
-	require.NoError(t, err, "forge new output: %s", stdout)
+	require.NoError(t, err, "saz new output: %s", stdout)
 
 	require.NoError(t, patchGeneratedProject(projectDir))
 
@@ -50,9 +50,9 @@ func TestCLIProjectHarness(t *testing.T) {
 	writeMigrationFiles(t, migrationsDir)
 
 	stdout, _, err = testhelpers.RunCLI(ctx, projectDir, nil, []string{"migrate", "up"}, 30*time.Second)
-	require.NoError(t, err, "forge migrate output: %s", stdout)
+	require.NoError(t, err, "saz migrate output: %s", stdout)
 
-	seedPath := filepath.Join(projectDir, "forge.db")
+	seedPath := filepath.Join(projectDir, "gosaz.db")
 	seedDatabase(t, seedPath)
 
 	port := randomPort(t)
@@ -67,13 +67,13 @@ func TestCLIProjectHarness(t *testing.T) {
 	waitForHealthy(t, port)
 	checkAdmin(t, port)
 
-	// forge new sets server.stores: database, so forge migrate up created
+	// saz new sets server.stores: database, so saz migrate up created
 	// the framework store tables and the admin token lives in the database.
 	stored, err := sql.Open("sqlite3", seedPath)
 	require.NoError(t, err)
 	defer stored.Close()
 	var tokens int
-	require.NoError(t, stored.QueryRow(`SELECT count(*) FROM forge_admin_tokens`).Scan(&tokens))
+	require.NoError(t, stored.QueryRow(`SELECT count(*) FROM gosaz_admin_tokens`).Scan(&tokens))
 	require.Equal(t, 1, tokens, "the admin login token is stored in the database")
 }
 
@@ -174,7 +174,7 @@ import (
 	"github.com/forgego/forge/admin"
 	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/db"
-	forgelog "github.com/forgego/forge/log"
+	gosazlog "github.com/forgego/forge/log"
 	"github.com/forgego/forge/server"
 	stdlog "log"
 )
@@ -183,7 +183,7 @@ func main() {
 	cfg := config.NewConfig()
 	settings := config.LoadSettings(cfg)
 
-	logger, err := forgelog.NewLogger(settings.App.Debug)
+	logger, err := gosazlog.NewLogger(settings.App.Debug)
 	if err != nil {
 		stdlog.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func main() {
 	}
 	defer database.Close()
 
-	// forge new sets server.stores: database, which needs the database.
+	// saz new sets server.stores: database, which needs the database.
 	srv, err := server.NewServer(cfg, settings, logger, server.WithDatabase(database))
 	if err != nil {
 		stdlog.Fatal(err)
@@ -248,8 +248,8 @@ func startServer(t *testing.T, ctx context.Context, projectDir string) (*exec.Cm
 	cmd.Dir = projectDir
 	cmd.WaitDelay = 10 * time.Second
 	cmd.Env = append(os.Environ(),
-		"FORGE_ADMIN_USERNAME=admin",
-		"FORGE_ADMIN_PASSWORD=secret",
+		"GOSAZ_ADMIN_USERNAME=admin",
+		"GOSAZ_ADMIN_PASSWORD=secret",
 	)
 
 	var logs bytes.Buffer

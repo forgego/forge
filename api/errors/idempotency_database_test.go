@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	forgedb "github.com/forgego/forge/db"
+	gosazdb "github.com/forgego/forge/db"
 	"github.com/forgego/forge/stores"
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -108,7 +108,7 @@ func TestDatabaseStoreGetReturnsExpiredCleanupError(t *testing.T) {
 }
 
 func TestDatabaseStoreFrameworkMigrationsSQLite(t *testing.T) {
-	database, err := forgedb.NewDBWithDriver("sqlite3", "file:"+t.Name()+"?mode=memory&cache=shared")
+	database, err := gosazdb.NewDBWithDriver("sqlite3", "file:"+t.Name()+"?mode=memory&cache=shared")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestDatabaseStoreFrameworkMigrationsSQLite(t *testing.T) {
 		t.Fatalf("stores.Migrate: %v", err)
 	}
 
-	// Create store from *forgedb.DB without calling EnsureSchema
+	// Create store from *gosazdb.DB without calling EnsureSchema
 	store, err := NewDatabaseStore(database, "")
 	if err != nil {
 		t.Fatalf("NewDatabaseStore: %v", err)

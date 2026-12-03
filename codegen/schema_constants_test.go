@@ -42,7 +42,7 @@ func (Reservation) Meta() ` + qualifier + `.Meta {
 	}
 }
 
-func TestUnrelatedPackageConstantIsNotTreatedAsForgeSchema(t *testing.T) {
+func TestUnrelatedPackageConstantIsNotTreatedAsGosazSchema(t *testing.T) {
 	filename := filepath.Join(t.TempDir(), "models.go")
 	source := `package models
 import "github.com/forgego/forge/schema"

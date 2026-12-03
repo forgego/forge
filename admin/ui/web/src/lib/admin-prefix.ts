@@ -2,7 +2,7 @@ export const DEFAULT_PREFIX = "/admin";
 
 declare global {
   interface Window {
-    __forgeAssetUrl?: (filename: string) => string;
+    __gosazAssetUrl?: (filename: string) => string;
   }
 }
 
@@ -30,7 +30,7 @@ export function normalizePrefix(p: string | null | undefined): string {
 }
 
 /**
- * Reads meta[name="forge-admin-prefix"]; if the tag exists use its content (even ""),
+ * Reads meta[name="gosaz-admin-prefix"]; if the tag exists use its content (even ""),
  * otherwise DEFAULT_PREFIX; always normalizePrefix.
  */
 export function getAdminPrefix(
@@ -39,7 +39,7 @@ export function getAdminPrefix(
   if (!doc) {
     return DEFAULT_PREFIX;
   }
-  const meta = doc.querySelector('meta[name="forge-admin-prefix"]');
+  const meta = doc.querySelector('meta[name="gosaz-admin-prefix"]');
   if (meta) {
     const content = meta.getAttribute("content");
     return normalizePrefix(content ?? "");
@@ -81,5 +81,5 @@ export function assetUrl(filename: string): string {
 }
 
 if (typeof window !== "undefined") {
-  (window as unknown as { __forgeAssetUrl?: (f: string) => string }).__forgeAssetUrl = assetUrl;
+  (window as unknown as { __gosazAssetUrl?: (f: string) => string }).__gosazAssetUrl = assetUrl;
 }

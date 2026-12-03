@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	apitesting "github.com/forgego/forge/api/testing"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -189,7 +189,7 @@ func (vs *sampleViewSet) List(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	page, pageSize, offset := forgeapi.ParsePaginationParams(r, 2)
+	page, pageSize, offset := gosazapi.ParsePaginationParams(r, 2)
 	totalCount := len(items)
 	if offset > totalCount {
 		offset = totalCount
@@ -200,7 +200,7 @@ func (vs *sampleViewSet) List(w http.ResponseWriter, r *http.Request) {
 	}
 	items = items[offset:end]
 
-	_ = forgeapi.SendPaginatedResponse(w, r, items, totalCount, page, pageSize)
+	_ = gosazapi.SendPaginatedResponse(w, r, items, totalCount, page, pageSize)
 }
 
 func (vs *sampleViewSet) Create(w http.ResponseWriter, r *http.Request) {
@@ -211,12 +211,12 @@ func (vs *sampleViewSet) Create(w http.ResponseWriter, r *http.Request) {
 
 	item, ok := buildItemFromPayload(payload, true)
 	if !ok {
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Missing required fields")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Missing required fields")
 		return
 	}
 
 	created := vs.store.create(item)
-	_ = forgehttp.SendJSON(w, http.StatusCreated, created)
+	_ = gosazhttp.SendJSON(w, http.StatusCreated, created)
 }
 
 func (vs *sampleViewSet) Retrieve(w http.ResponseWriter, r *http.Request) {
@@ -227,11 +227,11 @@ func (vs *sampleViewSet) Retrieve(w http.ResponseWriter, r *http.Request) {
 
 	item, found := vs.store.find(id)
 	if !found {
-		_ = forgehttp.SendError(w, http.StatusNotFound, "Item not found")
+		_ = gosazhttp.SendError(w, http.StatusNotFound, "Item not found")
 		return
 	}
 
-	_ = forgehttp.SendJSON(w, http.StatusOK, item)
+	_ = gosazhttp.SendJSON(w, http.StatusOK, item)
 }
 
 func (vs *sampleViewSet) Update(w http.ResponseWriter, r *http.Request) {
@@ -247,17 +247,17 @@ func (vs *sampleViewSet) Update(w http.ResponseWriter, r *http.Request) {
 
 	item, ok := buildItemFromPayload(payload, true)
 	if !ok {
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Missing required fields")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Missing required fields")
 		return
 	}
 
 	updated, found := vs.store.update(id, item)
 	if !found {
-		_ = forgehttp.SendError(w, http.StatusNotFound, "Item not found")
+		_ = gosazhttp.SendError(w, http.StatusNotFound, "Item not found")
 		return
 	}
 
-	_ = forgehttp.SendJSON(w, http.StatusOK, updated)
+	_ = gosazhttp.SendJSON(w, http.StatusOK, updated)
 }
 
 func (vs *sampleViewSet) PartialUpdate(w http.ResponseWriter, r *http.Request) {
@@ -272,17 +272,17 @@ func (vs *sampleViewSet) PartialUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !hasAnyField(payload) {
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "No fields to update")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "No fields to update")
 		return
 	}
 
 	patched, found := vs.store.patch(id, payload)
 	if !found {
-		_ = forgehttp.SendError(w, http.StatusNotFound, "Item not found")
+		_ = gosazhttp.SendError(w, http.StatusNotFound, "Item not found")
 		return
 	}
 
-	_ = forgehttp.SendJSON(w, http.StatusOK, patched)
+	_ = gosazhttp.SendJSON(w, http.StatusOK, patched)
 }
 
 func (vs *sampleViewSet) Destroy(w http.ResponseWriter, r *http.Request) {
@@ -292,7 +292,7 @@ func (vs *sampleViewSet) Destroy(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !vs.store.delete(id) {
-		_ = forgehttp.SendError(w, http.StatusNotFound, "Item not found")
+		_ = gosazhttp.SendError(w, http.StatusNotFound, "Item not found")
 		return
 	}
 
@@ -300,10 +300,10 @@ func (vs *sampleViewSet) Destroy(w http.ResponseWriter, r *http.Request) {
 }
 
 func parseID(w http.ResponseWriter, r *http.Request) (int, bool) {
-	idRaw := forgehttp.GetParam(r, "id")
+	idRaw := gosazhttp.GetParam(r, "id")
 	id, err := strconv.Atoi(idRaw)
 	if err != nil {
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid id")
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Invalid id")
 		return 0, false
 	}
 	return id, true
@@ -311,8 +311,8 @@ func parseID(w http.ResponseWriter, r *http.Request) (int, bool) {
 
 func decodePayload(w http.ResponseWriter, r *http.Request) (itemPayload, bool) {
 	var payload itemPayload
-	if err := forgehttp.GetJSON(r, &payload); err != nil {
-		_ = forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+	if err := gosazhttp.GetJSON(r, &payload); err != nil {
+		_ = gosazhttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
 		return itemPayload{}, false
 	}
 	return payload, true
@@ -362,10 +362,10 @@ func newSampleApp() *sampleApp {
 	store := newSampleStore(seed)
 	viewset := &sampleViewSet{store: store}
 
-	apiRouter := forgeapi.NewRouter("/api/v1")
+	apiRouter := gosazapi.NewRouter("/api/v1")
 	apiRouter.Register("items", viewset)
 
-	httpRouter := forgehttp.NewRouter()
+	httpRouter := gosazhttp.NewRouter()
 	apiRouter.RegisterRoutes(httpRouter)
 
 	return &sampleApp{

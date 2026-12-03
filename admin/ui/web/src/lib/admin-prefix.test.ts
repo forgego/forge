@@ -58,7 +58,7 @@ describe("admin-prefix", () => {
 
     it('returns "/backoffice" when meta tag is "/backoffice"', () => {
       const meta = document.createElement("meta");
-      meta.name = "forge-admin-prefix";
+      meta.name = "gosaz-admin-prefix";
       meta.content = "/backoffice";
       document.head.appendChild(meta);
 
@@ -68,7 +68,7 @@ describe("admin-prefix", () => {
 
     it('returns "" when meta tag is empty', () => {
       const meta = document.createElement("meta");
-      meta.name = "forge-admin-prefix";
+      meta.name = "gosaz-admin-prefix";
       meta.content = "";
       document.head.appendChild(meta);
 
@@ -127,9 +127,9 @@ describe("admin-prefix", () => {
       expect(assetUrl("/assets/app.js")).toBe(withAdminPrefix("/assets/app.js"));
     });
 
-    it("registers __forgeAssetUrl on window", () => {
-      expect(window.__forgeAssetUrl).toBeDefined();
-      expect(window.__forgeAssetUrl?.("assets/test.js")).toBe(assetUrl("assets/test.js"));
+    it("registers __gosazAssetUrl on window", () => {
+      expect(window.__gosazAssetUrl).toBeDefined();
+      expect(window.__gosazAssetUrl?.("assets/test.js")).toBe(assetUrl("assets/test.js"));
     });
   });
 });

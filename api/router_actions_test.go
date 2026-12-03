@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -77,7 +77,7 @@ func TestRouter_Actions_ReachableAndParams(t *testing.T) {
 	var capturedID string
 	detailHandler := func(w http.ResponseWriter, r *http.Request) {
 		detailActionCalled = true
-		capturedID = forgehttp.URLParam(r, "id")
+		capturedID = gosazhttp.URLParam(r, "id")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"status":"detail_published"}`))
 	}
@@ -92,7 +92,7 @@ func TestRouter_Actions_ReachableAndParams(t *testing.T) {
 		Detail:  true,
 	}, detailHandler)
 
-	httpRouter := forgehttp.NewRouter()
+	httpRouter := gosazhttp.NewRouter()
 	router.RegisterRoutes(httpRouter)
 
 	// 1. List action with POST is reachable
@@ -150,7 +150,7 @@ func TestRouter_Action_UnregisteredResource(t *testing.T) {
 		Methods: []string{http.MethodGet},
 	}, handler)
 
-	httpRouter := forgehttp.NewRouter()
+	httpRouter := gosazhttp.NewRouter()
 	router.RegisterRoutes(httpRouter)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/unregistered/custom", nil)
@@ -173,7 +173,7 @@ func TestRouter_Action_DefaultValues(t *testing.T) {
 	// Empty methods defaults to GET, empty URLPath defaults to name
 	router.Action("items", "status", ActionConfig{}, handler)
 
-	httpRouter := forgehttp.NewRouter()
+	httpRouter := gosazhttp.NewRouter()
 	router.RegisterRoutes(httpRouter)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/items/status", nil)

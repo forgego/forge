@@ -56,7 +56,7 @@ func (l *Linter) lintFile(path string, file sqlfile.ParsedFile) ([]LintResult, e
 		}
 		if file.TxMode == sqlfile.TxModeFile {
 			if _, found := sqlfile.ContainsNonTxDDL(statements); found {
-				results = append(results, LintResult{File: path, Level: "error", Message: direction.name + " SQL requires -- forge:txmode none"})
+				results = append(results, LintResult{File: path, Level: "error", Message: direction.name + " SQL requires -- gosaz:txmode none"})
 			}
 		}
 	}

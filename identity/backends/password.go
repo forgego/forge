@@ -19,7 +19,7 @@ var (
 	ErrUserLocked         = models.ErrUserLocked
 )
 
-var dummyPasswordHash = mustHash("forge-dummy-password")
+var dummyPasswordHash = mustHash("gosaz-dummy-password")
 
 var comparePassword = utils.CheckPassword
 

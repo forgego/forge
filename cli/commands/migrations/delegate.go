@@ -17,7 +17,7 @@ import (
 
 const (
 	// ProtocolBanner is printed by `appcli.Handle` for `migrate __protocol`.
-	ProtocolBanner   = "forge-migrate-protocol=1"
+	ProtocolBanner   = "gosaz-migrate-protocol=1"
 	handshakeTimeout = 120 * time.Second
 )
 

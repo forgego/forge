@@ -4,11 +4,11 @@
     "expected_trigger": true
   },
   {
-    "query": "How do I wire server.WithDatabase and trusted proxies for multi-instance Forge deployments?",
+    "query": "How do I wire server.WithDatabase and trusted proxies for multi-instance Gosaz deployments?",
     "expected_trigger": true
   },
   {
-    "query": "What FORGE_* environment variables override config.yaml and how does production secret validation work?",
+    "query": "What GOSAZ_* environment variables override config.yaml and how does production secret validation work?",
     "expected_trigger": true
   },
   {
@@ -16,7 +16,7 @@
     "expected_trigger": false
   },
   {
-    "query": "How do I run forge makemigrations and migrate up?",
+    "query": "How do I run saz makemigrations and migrate up?",
     "expected_trigger": false
   }
 ]

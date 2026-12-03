@@ -11,7 +11,7 @@ import (
 	"github.com/forgego/forge/api/parsers"
 	"github.com/forgego/forge/api/permissions"
 	"github.com/forgego/forge/api/renderers"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 func TestRequestHeadersSelectParserAndRenderer(t *testing.T) {
@@ -24,12 +24,12 @@ func TestRequestHeadersSelectParserAndRenderer(t *testing.T) {
 	}
 }
 
-func newDocumentedItemsRouter(items []listPaginationTestItem) (*forgehttp.Router, *spyPaginatedManager) {
+func newDocumentedItemsRouter(items []listPaginationTestItem) (*gosazhttp.Router, *spyPaginatedManager) {
 	mgr := &spyPaginatedManager{items: items}
 	vs := NewBaseViewSet(newListPaginationSerializer, mgr, &listPaginationTestItem{})
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return handler, mgr
 }
@@ -92,7 +92,7 @@ func TestCustomActionBypassesViewSetAccessChecks(t *testing.T) {
 	vs.Permissions = []permissions.Permission{denyDocumentedAction{}}
 	router.Register("items", vs)
 	router.Action("items", "ping", ActionConfig{}, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusAccepted) })
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	custom := httptest.NewRecorder()
 	handler.ServeHTTP(custom, httptest.NewRequest(http.MethodGet, "/api/items/ping", nil))
@@ -122,7 +122,7 @@ func TestBaseViewSetResponsesContainOnlyModelFields(t *testing.T) {
 	vs := NewBaseViewSet(func() Serializer { return &computedTestSerializer{NewBaseSerializer(nil)} }, &routerTestQueryset{items: []*routerTestModel{{ID: 42}}}, &routerTestModel{})
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	w := httptest.NewRecorder()
 	handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/items/42", nil))

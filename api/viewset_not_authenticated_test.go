@@ -7,7 +7,7 @@ import (
 
 	"github.com/forgego/forge/api/authentication"
 	"github.com/forgego/forge/api/permissions"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -66,7 +66,7 @@ func TestBaseViewSetUnauthenticatedPermissionFailure(t *testing.T) {
 			vs.Permissions = tc.perms
 			router := NewRouter("/api")
 			router.Register("items", vs)
-			handler := forgehttp.NewRouter()
+			handler := gosazhttp.NewRouter()
 			router.RegisterRoutes(handler)
 			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
 			if tc.token != "" {

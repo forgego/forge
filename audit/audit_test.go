@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	forgeDB "github.com/forgego/forge/db"
+	gosazDB "github.com/forgego/forge/db"
 	_ "github.com/mattn/go-sqlite3"
 )
 
 func TestSQLSinkWritesWithCallerTransaction(t *testing.T) {
 	ctx := context.Background()
-	db, err := forgeDB.NewDBWithDriver("sqlite3", ":memory:")
+	db, err := gosazDB.NewDBWithDriver("sqlite3", ":memory:")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestSQLSinkWritesWithCallerTransaction(t *testing.T) {
 		t.Fatal(err)
 	}
 	var count int
-	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM forge_audit_events").Scan(&count); err != nil {
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM gosaz_audit_events").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count != 0 {
@@ -58,7 +58,7 @@ func TestSQLSinkWritesWithCallerTransaction(t *testing.T) {
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM forge_audit_events").Scan(&count); err != nil {
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM gosaz_audit_events").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count != 1 {

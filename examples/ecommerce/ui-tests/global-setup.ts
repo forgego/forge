@@ -1,4 +1,4 @@
-const adminPort = process.env.FORGE_SERVER_PORT || '8020';
+const adminPort = process.env.GOSAZ_SERVER_PORT || '8020';
 const adminApiBase = `http://localhost:${adminPort}/admin/api`;
 
 async function waitForAdminApi(timeoutMs = 2000): Promise<boolean> {
@@ -47,8 +47,8 @@ export default async function globalSetup() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: process.env.FORGE_ADMIN_USERNAME || 'admin',
-          password: process.env.FORGE_ADMIN_PASSWORD || 'admin123',
+          username: process.env.GOSAZ_ADMIN_USERNAME || 'admin',
+          password: process.env.GOSAZ_ADMIN_PASSWORD || 'admin123',
         }),
       });
       if (loginResp.ok) {

@@ -58,7 +58,7 @@ func TestMigrate_CreatesTablesOnceAndKeepsTheConnectionOpen(t *testing.T) {
 		assert.Equal(t, latest, version)
 		assert.False(t, dirty)
 
-		for _, table := range []string{"forge_sessions", "forge_rate_limits", "forge_admin_tokens", "forge_admin_saved_views", "forge_admin_log", "forge_saved_filters", "idempotency_keys"} {
+		for _, table := range []string{"gosaz_sessions", "gosaz_rate_limits", "gosaz_admin_tokens", "gosaz_admin_saved_views", "gosaz_admin_log", "gosaz_saved_filters", "idempotency_keys"} {
 			var count int
 			require.NoError(t, database.QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&count), table)
 		}
@@ -229,7 +229,7 @@ func TestAdminTokens_SharedHashedAndRevocable(t *testing.T) {
 		assert.Equal(t, "alice", username)
 
 		var stored int
-		require.NoError(t, a.DB().QueryRowContext(ctx, "SELECT count(*) FROM forge_admin_tokens WHERE token_hash = $1", token).Scan(&stored))
+		require.NoError(t, a.DB().QueryRowContext(ctx, "SELECT count(*) FROM gosaz_admin_tokens WHERE token_hash = $1", token).Scan(&stored))
 		assert.Zero(t, stored, "the raw token is never stored")
 
 		_, ok, err = b.AdminTokens().ValidateToken(ctx, "not-a-token")
@@ -270,7 +270,7 @@ func TestExpiredRowsAreDeletedWithoutACronJob(t *testing.T) {
 		_, err = a.AdminTokens().IssueToken(ctx, "new", time.Hour)
 		require.NoError(t, err)
 
-		for table, want := range map[string]int{"forge_sessions": 1, "forge_rate_limits": 1, "forge_admin_tokens": 1} {
+		for table, want := range map[string]int{"gosaz_sessions": 1, "gosaz_rate_limits": 1, "gosaz_admin_tokens": 1} {
 			var count int
 			require.NoError(t, a.DB().QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&count))
 			assert.Equal(t, want, count, "%s keeps only the unexpired row", table)

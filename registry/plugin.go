@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sync"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 )
 
 // Plugin is the main interface that all plugins must implement
@@ -124,10 +124,10 @@ var globalPluginRegistry = &PluginRegistry{
 // rejected with an error.
 func RegisterPlugin(plugin Plugin) error {
 	if _, ok := plugin.(AdminPlugin); ok {
-		return forgeerrors.NewNotImplementedError("registry admin plugin extensions")
+		return gosazerrors.NewNotImplementedError("registry admin plugin extensions")
 	}
 	if _, ok := plugin.(APIPlugin); ok {
-		return forgeerrors.NewNotImplementedError("registry API plugin extensions")
+		return gosazerrors.NewNotImplementedError("registry API plugin extensions")
 	}
 
 	globalPluginRegistry.mu.Lock()

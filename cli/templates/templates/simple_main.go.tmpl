@@ -12,7 +12,7 @@ import (
 	"github.com/forgego/forge/config"
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/db/migrate/appcli"
-	forgelog "github.com/forgego/forge/log"
+	gosazlog "github.com/forgego/forge/log"
 	"github.com/forgego/forge/server"
 )
 
@@ -29,7 +29,7 @@ func main() {
 	settings := config.LoadSettings(cfg)
 
 	// Create logger
-	logger, err := forgelog.NewLoggerFromSettings(settings.Logging)
+	logger, err := gosazlog.NewLoggerFromSettings(settings.Logging)
 	if err != nil {
 		stdlog.Fatal(err)
 	}

@@ -52,9 +52,8 @@ func (Item) Meta() schema.Meta {
 	data, err := os.ReadFile(filepath.Join(migrationsDir, "000001_create_items.sql"))
 	require.NoError(t, err)
 	assert.NotContains(t, string(data), "schema_migrations")
-	assert.NotContains(t, string(data), "forge_migrations")
 	assert.NotContains(t, string(data), "gosaz_migrations")
-	assert.Contains(t, string(data), "-- forge:down")
+	assert.Contains(t, string(data), "-- gosaz:down")
 }
 
 func TestGenerateMigrationsSetsNonTransactionalMode(t *testing.T) {

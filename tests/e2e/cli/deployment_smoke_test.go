@@ -26,22 +26,22 @@ func TestDeploymentSmoke(t *testing.T) {
 		"GOSAZ_SECURITY_SESSION_SECRET": "production-session-key-at-least-32-chars-long",
 	}
 
-	app.forge("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
+	app.saz("generate", "--api", "--strict", "--models", "./app/work", "--output", "./app/work")
 	app.goCmd("mod", "tidy")
-	app.forge("makemigrations", "initial", "--auto", "--with-down", "--models", "./app/work")
+	app.saz("makemigrations", "initial", "--auto", "--with-down", "--models", "./app/work")
 
 	// 2. Build server binary
 	app.goCmd("build", "-o", filepath.Join("bin", serverBinaryName()), "./cmd/server")
 
 	// 3. Schema changes: integrity check, dry-run preview, and migrate up
-	app.forge("migrate", "recover", "--verify")
-	dryRunOut := app.forge("migrate", "up", "--dry-run")
+	app.saz("migrate", "recover", "--verify")
+	dryRunOut := app.saz("migrate", "up", "--dry-run")
 	assert.Contains(t, dryRunOut, "Dry-run mode: Preview of migrations")
 
-	upOut := app.forge("migrate", "up")
+	upOut := app.saz("migrate", "up")
 	assert.Contains(t, upOut, "Migrations applied successfully")
 
-	statusOut := app.forge("migrate", "status")
+	statusOut := app.saz("migrate", "status")
 	assert.Contains(t, statusOut, "Current Version: 1")
 	assert.Contains(t, statusOut, "Status: OK")
 
@@ -78,9 +78,9 @@ func TestDeploymentSmoke(t *testing.T) {
 	// Stop server before running migration commands so the SQLite database is not locked.
 	stop()
 
-	rollbackOut := app.forge("migrate", "rollback")
+	rollbackOut := app.saz("migrate", "rollback")
 	assert.Contains(t, rollbackOut, "Rollback completed")
 
-	statusAfterRollback := app.forge("migrate", "status")
+	statusAfterRollback := app.saz("migrate", "status")
 	assert.Contains(t, statusAfterRollback, "Current Version: 0")
 }

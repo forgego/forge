@@ -19,7 +19,7 @@ func TestSingleFileMigrationExample(t *testing.T) {
 
 	const migration = `CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL);
 
--- forge:down
+-- gosaz:down
 DROP TABLE books;
 `
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "000001_create_books.sql"), []byte(migration), 0o644))

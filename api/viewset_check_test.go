@@ -11,7 +11,7 @@ import (
 
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -219,7 +219,7 @@ func TestRouterRegister_ReadOnlyNeedsOnlyReadOperations(t *testing.T) {
 	vs.ReadOnly = true
 	router := NewRouter("/api")
 	router.Register("widgets", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	for _, path := range []string{"/api/widgets/", "/api/widgets/1"} {
@@ -283,7 +283,7 @@ func TestRouterRegister_CustomViewSetsKeepWorking(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			router := NewRouter("/api")
 			require.NotPanics(t, func() { router.Register("custom", vs) })
-			handler := forgehttp.NewRouter()
+			handler := gosazhttp.NewRouter()
 			require.NotPanics(t, func() { router.RegisterRoutes(handler) })
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/custom/", nil))
@@ -303,7 +303,7 @@ func TestRouterRegisterRoutes_ChecksAgainBeforeMounting(t *testing.T) {
 	router.Register("widgets", vs)
 	vs.Queryset = nil
 
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	assert.PanicsWithValue(t, `api: resource "widgets": Queryset is nil`, func() {
 		router.RegisterRoutes(handler)
 	})
@@ -316,7 +316,7 @@ func TestViewSetConfig_CheckDoesNotFreezeConfiguration(t *testing.T) {
 	assert.Nil(t, config.viewSet, "checking must not build and cache the viewset")
 
 	config.ReadOnly = true
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, "/api/widgets/1", nil))

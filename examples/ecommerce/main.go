@@ -35,11 +35,11 @@ import (
 	"examples/ecommerce/app/users"
 )
 
-//go:generate forge generate
+//go:generate saz generate
 
 func main() {
 	ctx := context.Background()
-	fmt.Println("Forge Ecommerce System")
+	fmt.Println("Gosaz Ecommerce System")
 	fmt.Println("=" + string(make([]byte, 50)))
 
 	cfg := config.NewConfig()
@@ -50,7 +50,7 @@ func main() {
 	dbSSLMode := cfg.GetString("database.sslmode", "disable")
 	dbName := cfg.GetString("database.name", "")
 	if dbName == "" {
-		dbName = cfg.GetString("database.dbname", "forge_ecommerce")
+		dbName = cfg.GetString("database.dbname", "gosaz_ecommerce")
 	}
 
 	// Initialize Database. If postgres is unavailable, fall back to sqlite.
@@ -124,7 +124,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	fmt.Printf("\nForge Ecommerce is alive\n")
+	fmt.Printf("\nGosaz Ecommerce is alive\n")
 	fmt.Printf("------------------------------\n")
 	fmt.Printf("Homepage: http://%s\n", srv.Addr)
 	fmt.Printf("Admin: http://%s%s/\n", srv.Addr, adminPath)
@@ -138,7 +138,7 @@ func main() {
 	}
 }
 
-// newEcommerceServer wraps handler in a Forge server configured from cfg, so
+// newEcommerceServer wraps handler in a Gosaz server configured from cfg, so
 // the example gets StartWithGracefulShutdown. The example builds its own
 // router and middleware stack, so it replaces the server's default handler.
 func newEcommerceServer(cfg *config.Config, handler http.Handler, opts ...server.Option) (*server.Server, error) {
@@ -177,7 +177,7 @@ func buildEcommerceRouter(ctx context.Context, cfg *config.Config, database *db.
 	users.Init(database)
 
 	adminSite := admin.DefaultSite
-	adminSite.Title = "Forge Ecommerce Admin"
+	adminSite.Title = "Gosaz Ecommerce Admin"
 	uiConfig := adminSite.GetUIConfig()
 	uiConfig.Prefix = adminPath
 
@@ -268,7 +268,7 @@ func buildEcommerceRouter(ctx context.Context, cfg *config.Config, database *db.
 
 	r.Get("/health", func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"status":"healthy","message":"Forge Ecommerce Example is running"}`)
+		fmt.Fprintf(w, `{"status":"healthy","message":"Gosaz Ecommerce Example is running"}`)
 	})
 
 	r.Get("/api/openapi.json", func(w http.ResponseWriter, req *http.Request) {
@@ -276,9 +276,9 @@ func buildEcommerceRouter(ctx context.Context, cfg *config.Config, database *db.
 		spec := map[string]any{
 			"openapi": "3.0.3",
 			"info": map[string]any{
-				"title":       "Forge Ecommerce Reference API",
+				"title":       "Gosaz Ecommerce Reference API",
 				"version":     "1.0.0",
-				"description": "Auto-generated REST API powered by Forge ModelViewSets, QuerySet, and cross-origin request protection.",
+				"description": "Auto-generated REST API powered by Gosaz ModelViewSets, QuerySet, and cross-origin request protection.",
 			},
 			"servers": []map[string]any{
 				{"url": "/", "description": "Current Server"},
@@ -296,7 +296,7 @@ func buildEcommerceRouter(ctx context.Context, cfg *config.Config, database *db.
 				"/api/v1/catalog/stats": map[string]any{
 					"get": map[string]any{
 						"summary":     "Catalog Aggregated Statistics",
-						"description": "Aggregations computed via Forge ORM (Count, Avg, Min, Max)",
+						"description": "Aggregations computed via Gosaz ORM (Count, Avg, Min, Max)",
 						"responses": map[string]any{
 							"200": map[string]any{"description": "Catalog statistics JSON"},
 						},
@@ -321,7 +321,7 @@ func buildEcommerceRouter(ctx context.Context, cfg *config.Config, database *db.
 				"/api/v1/products/": map[string]any{
 					"get": map[string]any{
 						"summary":     "List Products",
-						"description": "Paginated product listings from Forge ModelViewSet",
+						"description": "Paginated product listings from Gosaz ModelViewSet",
 						"responses": map[string]any{
 							"200": map[string]any{"description": "Paginated products list"},
 						},
@@ -389,7 +389,7 @@ const storefrontHTML = `<!DOCTYPE html>
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Forge ecommerce example</title>
+	<title>Gosaz ecommerce example</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -905,7 +905,7 @@ const storefrontHTML = `<!DOCTYPE html>
 	<header>
 		<div class="container nav-content">
 			<div class="brand">
-				<span>Forge</span>
+				<span>Gosaz</span>
 				<span class="brand-badge">Ecommerce</span>
 			</div>
 			<nav class="nav-links">
@@ -922,9 +922,9 @@ const storefrontHTML = `<!DOCTYPE html>
 		<section class="hero">
 			<div class="hero-badge">
 				<div class="dot"></div>
-				<span>Forge example application</span>
+				<span>Gosaz example application</span>
 			</div>
-			<h1>An ecommerce app<br>built with Forge</h1>
+			<h1>An ecommerce app<br>built with Gosaz</h1>
 			<p>
 				Models defined with the schema DSL, typed ORM queries, the built-in admin and REST ViewSets, all running against one database.
 			</p>
@@ -957,7 +957,7 @@ const storefrontHTML = `<!DOCTYPE html>
 
 		<!-- Framework Pillars -->
 		<div class="section-title">What this example uses</div>
-		<div class="section-desc">Four parts of Forge, wired together in this app.</div>
+		<div class="section-desc">Four parts of Gosaz, wired together in this app.</div>
 		<section class="pillars-grid">
 			<div class="pillar-card">
 				<h3>Schema DSL & Hooks</h3>
@@ -980,7 +980,7 @@ const storefrontHTML = `<!DOCTYPE html>
 		<!-- Live Catalog Section -->
 		<section class="catalog-section" id="catalog">
 			<div class="section-title">Storefront</div>
-			<div class="section-desc">Products loaded from the database through the Forge ORM.</div>
+			<div class="section-desc">Products loaded from the database through the Gosaz ORM.</div>
 
 			<div class="catalog-controls">
 				<div class="search-box">
@@ -1036,7 +1036,7 @@ const storefrontHTML = `<!DOCTYPE html>
 
 	<footer>
 		<div class="container">
-			<p>Built with Forge, the batteries-included web framework for Go. MIT License.</p>
+			<p>Built with Gosaz, the batteries-included web framework for Go. MIT License.</p>
 			<p style="margin-top: 8px;">Explore the full documentation on our <a href="{{ADMIN_PATH}}/">Admin Console</a> or read the guides on the docs site.</p>
 		</div>
 	</footer>
@@ -1151,7 +1151,7 @@ const storefrontHTML = `<!DOCTYPE html>
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({
-						customer_email: 'customer@forgego.dev',
+						customer_email: 'customer@gosaz.dev',
 						customer_first_name: 'Alex',
 						customer_last_name: 'Dev',
 						customer_phone: '+1-555-0199',

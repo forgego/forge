@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRootCommandScaffoldsWithoutPrompts runs `forge new` with every choice
-// given as a flag, then `forge add app`, the way scripts and CI invoke them.
+// TestRootCommandScaffoldsWithoutPrompts runs `saz new` with every choice
+// given as a flag, then `saz add app`, the way scripts and CI invoke them.
 func TestRootCommandScaffoldsWithoutPrompts(t *testing.T) {
 	root := BuildRootCommand()
 	root.SetOut(io.Discard)
@@ -48,11 +48,11 @@ func (Warehouse) Fields() []schema.Field {
 }
 func (Warehouse) Meta() schema.Meta { return schema.Meta{TableName: "warehouses"} }
 `), 0o644))
-	t.Setenv("FORGE_DATABASE_DRIVER", "postgres")
-	t.Setenv("FORGE_DATABASE_NAME", "inventory")
-	t.Setenv("FORGE_DATABASE_HOST", "db.example")
-	t.Setenv("FORGE_DATABASE_PORT", "5433")
-	t.Setenv("FORGE_DATABASE_PASSWORD", "private-password")
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "postgres")
+	t.Setenv("GOSAZ_DATABASE_NAME", "inventory")
+	t.Setenv("GOSAZ_DATABASE_HOST", "db.example")
+	t.Setenv("GOSAZ_DATABASE_PORT", "5433")
+	t.Setenv("GOSAZ_DATABASE_PASSWORD", "private-password")
 
 	root := BuildRootCommand()
 	var out bytes.Buffer
@@ -71,8 +71,8 @@ func (Warehouse) Meta() schema.Meta { return schema.Meta{TableName: "warehouses"
 func TestRootMigrateToAppliesOnlyThroughTarget(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "app.db")
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", dbPath)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", dbPath)
 	migrations := filepath.Join(dir, "sql")
 	require.NoError(t, os.Mkdir(migrations, 0o755))
 	for name, query := range map[string]string{

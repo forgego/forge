@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
-const serverBaseUrl = process.env.FORGE_SERVER_BASE_URL || `http://localhost:${process.env.FORGE_SERVER_PORT || '8020'}`;
+const serverBaseUrl = process.env.GOSAZ_SERVER_BASE_URL || `http://localhost:${process.env.GOSAZ_SERVER_PORT || '8020'}`;
 
 export default defineConfig({
   testDir: './tests',

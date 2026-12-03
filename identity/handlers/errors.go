@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 type publicServiceError struct {
@@ -17,9 +17,9 @@ type publicServiceError struct {
 func sendServiceError(w http.ResponseWriter, err error, known ...publicServiceError) {
 	for _, item := range known {
 		if errors.Is(err, item.err) {
-			forgehttp.SendError(w, item.status, item.message)
+			gosazhttp.SendError(w, item.status, item.message)
 			return
 		}
 	}
-	forgehttp.SendError(w, http.StatusInternalServerError, "Internal server error")
+	gosazhttp.SendError(w, http.StatusInternalServerError, "Internal server error")
 }

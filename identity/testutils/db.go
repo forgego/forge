@@ -85,10 +85,9 @@ func SetupTestDB(t *testing.T) *db.DB {
 	// Apply the embedded identity migrations (using identity/migrations directly
 	// to avoid a Go test import cycle with identity subpackages).
 	err = embeddedmigrate.Migrate(context.Background(), testDB, embeddedmigrate.Set{
-		Name:        "identity",
-		FS:          migrations.FS,
-		Table:       migrations.Table,
-		LegacyTable: migrations.LegacyTable,
+		Name:  "identity",
+		FS:    migrations.FS,
+		Table: migrations.Table,
 	})
 	require.NoError(t, err)
 

@@ -1,4 +1,4 @@
-# Forge Ecommerce Makefile
+# Gosaz Ecommerce Makefile
 
 .PHONY: help install generate makemigrations migrate migrate-down migrate-status run test clean docker-up docker-down seed admin-ui run-go build-embed ui-test demo
 
@@ -6,7 +6,7 @@ ADMIN_UI_DIR := ../../admin/ui/web
 
 # Default target
 help:
-	@echo "Forge Ecommerce - Available Commands:"
+	@echo "Gosaz Ecommerce - Available Commands:"
 	@echo ""
 	@echo "  make install       - Install dependencies and setup project"
 	@echo "  make generate      - Generate code from models"
@@ -38,34 +38,34 @@ install:
 # Generate code from models
 generate:
 	@echo "Generating code..."
-	forge generate
+	saz generate
 	@echo "Code generated"
 
 makemigrations:
 	@echo "Generating migrations..."
-	forge migrate makemigrations initial --auto --with-down --models ./app
+	saz migrate makemigrations initial --auto --with-down --models ./app
 
 # Run migrations
 migrate:
 	@echo "Running migrations..."
-	forge migrate up
+	saz migrate up
 	@echo "Migrations applied"
 
 # Rollback migrations
 migrate-down:
 	@echo "Rolling back migration..."
-	forge migrate rollback
+	saz migrate rollback
 	@echo "Migration rolled back"
 
 # Show migration status
 migrate-status:
 	@echo "Migration status:"
-	forge migrate status
+	saz migrate status
 
 # Start development server
 run:
 	@echo "Starting server..."
-	forge runserver
+	saz runserver
 
 # Run tests
 test:
@@ -123,7 +123,7 @@ seed:
 
 # The example admin login is configured through admin.username/admin.password.
 superuser:
-	@echo "This example uses the configured admin login; forge createsuperuser manages a separate identity user table."
+	@echo "This example uses the configured admin login; saz createsuperuser manages a separate identity user table."
 
 # Build for production
 build:
@@ -160,7 +160,7 @@ all: setup seed run
 # Development workflow (watch for changes)
 dev:
 	@echo "Starting development mode..."
-	forge runserver --reload
+	saz runserver --reload
 
 # Lint code
 lint:
@@ -178,7 +178,7 @@ fmt:
 # Check code
 check:
 	@echo "Running checks..."
-	forge check
+	saz check
 	go vet ./...
 	@echo "Checks complete"
 

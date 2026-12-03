@@ -25,7 +25,7 @@ func TestMigrationApplySQLite(t *testing.T) {
 		"DRIVER": "sqlite",
 		"NAME":   dbPath,
 	} {
-		t.Setenv("FORGE_DATABASE_"+key, value)
+		t.Setenv("GOSAZ_DATABASE_"+key, value)
 	}
 
 	// Create temporary directories

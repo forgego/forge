@@ -32,21 +32,21 @@ func TestPostgresKeywordDSN_QuotesValues(t *testing.T) {
 }
 
 func TestPostgresKeywordDSN_EmptyPasswordOmitted(t *testing.T) {
-	dsn := PostgresKeywordDSN("localhost", 5432, "postgres", "", "forge", "disable")
+	dsn := PostgresKeywordDSN("localhost", 5432, "postgres", "", "gosaz", "disable")
 	require.NotContains(t, dsn, "password=")
 
 	cfg, err := pq.NewConfig(dsn)
 	require.NoError(t, err)
-	require.Equal(t, "forge", cfg.Database, "an empty password must not swallow the next key")
+	require.Equal(t, "gosaz", cfg.Database, "an empty password must not swallow the next key")
 	require.Equal(t, "postgres", cfg.User)
 }
 
 // TestNewDBFromConfig_PasswordWithSpecialCharacters logs in to the local test
 // PostgreSQL as a scratch role whose password needs quoting.
 func TestNewDBFromConfig_PasswordWithSpecialCharacters(t *testing.T) {
-	rawURL := os.Getenv("FORGE_TEST_DATABASE_URL")
+	rawURL := os.Getenv("GOSAZ_TEST_DATABASE_URL")
 	if rawURL == "" {
-		t.Skip("FORGE_TEST_DATABASE_URL not set")
+		t.Skip("GOSAZ_TEST_DATABASE_URL not set")
 	}
 	u, err := url.Parse(rawURL)
 	require.NoError(t, err)
@@ -58,7 +58,7 @@ func TestNewDBFromConfig_PasswordWithSpecialCharacters(t *testing.T) {
 		t.Skipf("test database unreachable: %v", err)
 	}
 
-	role := fmt.Sprintf("forge_dsn_test_%d", os.Getpid())
+	role := fmt.Sprintf("gosaz_dsn_test_%d", os.Getpid())
 	_, _ = admin.Exec("DROP ROLE IF EXISTS " + pq.QuoteIdentifier(role))
 	if _, err := admin.Exec(fmt.Sprintf("CREATE ROLE %s LOGIN PASSWORD %s",
 		pq.QuoteIdentifier(role), pq.QuoteLiteral(awkwardPassword))); err != nil {

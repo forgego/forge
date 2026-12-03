@@ -7,9 +7,9 @@ async function chooseRadixOption(page, triggerTestId: string, optionName: string
 
 // Comprehensive verification for the admin redesign. Runs against the live
 // ecommerce reference server (seeded sqlite) serving the production bundle.
-const username = process.env.FORGE_ADMIN_USERNAME || 'admin';
-const password = process.env.FORGE_ADMIN_PASSWORD || 'admin123';
-const adminApi = `${process.env.FORGE_SERVER_BASE_URL || `http://localhost:${process.env.FORGE_SERVER_PORT || '8020'}`}/admin/api`;
+const username = process.env.GOSAZ_ADMIN_USERNAME || 'admin';
+const password = process.env.GOSAZ_ADMIN_PASSWORD || 'admin123';
+const adminApi = `${process.env.GOSAZ_SERVER_BASE_URL || `http://localhost:${process.env.GOSAZ_SERVER_PORT || '8020'}`}/admin/api`;
 
 async function login(page) {
   await page.goto('login');
@@ -46,7 +46,7 @@ async function createCategory(request: APIRequestContext, name: string, slug: st
 test.describe('Admin redesign', () => {
   test('login shows brand, toggles password, and surfaces errors accessibly', async ({ page }) => {
     await page.goto('login');
-    await expect(page.getByText('Forge Admin')).toBeVisible();
+    await expect(page.getByText('Gosaz Admin')).toBeVisible();
 
     const pw = page.getByTestId('password-input');
     await expect(pw).toHaveAttribute('type', 'password');

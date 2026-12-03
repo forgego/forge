@@ -19,50 +19,50 @@ func TestAdminIndexTransform(t *testing.T) {
 		{
 			name:     "prefix /admin: meta content /admin injected; asset URLs unchanged",
 			prefix:   "/admin",
-			input:    `<!DOCTYPE html><html><head><title>Forge Admin</title><script src="/admin/assets/index-x.js"></script><link rel="stylesheet" href="/admin/assets/a.css"></head><body><div id="root"></div></body></html>`,
-			expected: `<!DOCTYPE html><html><head><meta name="forge-admin-prefix" content="/admin"><title>Forge Admin</title><script src="/admin/assets/index-x.js"></script><link rel="stylesheet" href="/admin/assets/a.css"></head><body><div id="root"></div></body></html>`,
+			input:    `<!DOCTYPE html><html><head><title>Gosaz Admin</title><script src="/admin/assets/index-x.js"></script><link rel="stylesheet" href="/admin/assets/a.css"></head><body><div id="root"></div></body></html>`,
+			expected: `<!DOCTYPE html><html><head><meta name="gosaz-admin-prefix" content="/admin"><title>Gosaz Admin</title><script src="/admin/assets/index-x.js"></script><link rel="stylesheet" href="/admin/assets/a.css"></head><body><div id="root"></div></body></html>`,
 		},
 		{
 			name:     "prefix /backoffice: asset URLs rewritten; meta content /backoffice",
 			prefix:   "/backoffice",
-			input:    `<!DOCTYPE html><html><head><title>Forge Admin</title><script src="/admin/assets/index-x.js"></script><link rel="stylesheet" href="/admin/assets/a.css"></head><body><div id="root"></div></body></html>`,
-			expected: `<!DOCTYPE html><html><head><meta name="forge-admin-prefix" content="/backoffice"><title>Forge Admin</title><script src="/backoffice/assets/index-x.js"></script><link rel="stylesheet" href="/backoffice/assets/a.css"></head><body><div id="root"></div></body></html>`,
+			input:    `<!DOCTYPE html><html><head><title>Gosaz Admin</title><script src="/admin/assets/index-x.js"></script><link rel="stylesheet" href="/admin/assets/a.css"></head><body><div id="root"></div></body></html>`,
+			expected: `<!DOCTYPE html><html><head><meta name="gosaz-admin-prefix" content="/backoffice"><title>Gosaz Admin</title><script src="/backoffice/assets/index-x.js"></script><link rel="stylesheet" href="/backoffice/assets/a.css"></head><body><div id="root"></div></body></html>`,
 		},
 		{
 			name:     "prefix /backoffice: single quotes rewritten",
 			prefix:   "/backoffice",
 			input:    `<!DOCTYPE html><html><head><script src='/admin/assets/index-x.js'></script></head><body></body></html>`,
-			expected: `<!DOCTYPE html><html><head><meta name="forge-admin-prefix" content="/backoffice"><script src='/backoffice/assets/index-x.js'></script></head><body></body></html>`,
+			expected: `<!DOCTYPE html><html><head><meta name="gosaz-admin-prefix" content="/backoffice"><script src='/backoffice/assets/index-x.js'></script></head><body></body></html>`,
 		},
 		{
 			name:     "prefix empty: asset rewritten to /assets/...; meta content empty",
 			prefix:   "",
-			input:    `<!DOCTYPE html><html><head><title>Forge Admin</title><script src="/admin/assets/index-x.js"></script><link rel="stylesheet" href="/admin/assets/a.css"></head><body><div id="root"></div></body></html>`,
-			expected: `<!DOCTYPE html><html><head><meta name="forge-admin-prefix" content=""><title>Forge Admin</title><script src="/assets/index-x.js"></script><link rel="stylesheet" href="/assets/a.css"></head><body><div id="root"></div></body></html>`,
+			input:    `<!DOCTYPE html><html><head><title>Gosaz Admin</title><script src="/admin/assets/index-x.js"></script><link rel="stylesheet" href="/admin/assets/a.css"></head><body><div id="root"></div></body></html>`,
+			expected: `<!DOCTYPE html><html><head><meta name="gosaz-admin-prefix" content=""><title>Gosaz Admin</title><script src="/assets/index-x.js"></script><link rel="stylesheet" href="/assets/a.css"></head><body><div id="root"></div></body></html>`,
 		},
 		{
 			name:     "prefix with a quote character is escaped in the meta tag",
 			prefix:   `/custom"prefix`,
-			input:    `<!DOCTYPE html><html><head><title>Forge Admin</title></head><body></body></html>`,
-			expected: `<!DOCTYPE html><html><head><meta name="forge-admin-prefix" content="/custom&#34;prefix"><title>Forge Admin</title></head><body></body></html>`,
+			input:    `<!DOCTYPE html><html><head><title>Gosaz Admin</title></head><body></body></html>`,
+			expected: `<!DOCTYPE html><html><head><meta name="gosaz-admin-prefix" content="/custom&#34;prefix"><title>Gosaz Admin</title></head><body></body></html>`,
 		},
 		{
 			name:     "document without <head> still gets the meta tag",
 			prefix:   "/admin",
 			input:    `<div>Hello world</div>`,
-			expected: `<meta name="forge-admin-prefix" content="/admin"><div>Hello world</div>`,
+			expected: `<meta name="gosaz-admin-prefix" content="/admin"><div>Hello world</div>`,
 		},
 		{
 			name:     "head tag case-insensitive (HEAD)",
 			prefix:   "/backoffice",
 			input:    `<HTML><HEAD><TITLE>Test</TITLE></HEAD><BODY></BODY></HTML>`,
-			expected: `<HTML><HEAD><meta name="forge-admin-prefix" content="/backoffice"><TITLE>Test</TITLE></HEAD><BODY></BODY></HTML>`,
+			expected: `<HTML><HEAD><meta name="gosaz-admin-prefix" content="/backoffice"><TITLE>Test</TITLE></HEAD><BODY></BODY></HTML>`,
 		},
 		{
 			name:     "head tag with attributes (<head lang=\"en\">)",
 			prefix:   "/backoffice",
 			input:    `<html><head lang="en"><title>Test</title></head><body></body></html>`,
-			expected: `<html><head lang="en"><meta name="forge-admin-prefix" content="/backoffice"><title>Test</title></head><body></body></html>`,
+			expected: `<html><head lang="en"><meta name="gosaz-admin-prefix" content="/backoffice"><title>Test</title></head><body></body></html>`,
 		},
 	}
 
@@ -126,7 +126,7 @@ func TestSite_Handler_CustomPrefixServing(t *testing.T) {
 
 		assert.Equal(t, http.StatusOK, rec.Code)
 		assert.Equal(t, "text/html; charset=utf-8", rec.Header().Get("Content-Type"))
-		assert.Contains(t, rec.Body.String(), `<meta name="forge-admin-prefix" content="/backoffice">`)
+		assert.Contains(t, rec.Body.String(), `<meta name="gosaz-admin-prefix" content="/backoffice">`)
 		assert.Contains(t, rec.Body.String(), `src="/backoffice/assets/main.js"`)
 		assert.NotContains(t, rec.Body.String(), `src="/admin/assets/main.js"`)
 		assert.Equal(t, "no-store, no-cache, must-revalidate, private", rec.Header().Get("Cache-Control"))
@@ -151,7 +151,7 @@ func TestSite_Handler_CustomPrefixServing(t *testing.T) {
 
 		assert.Equal(t, http.StatusOK, rec.Code)
 		assert.Equal(t, "text/html; charset=utf-8", rec.Header().Get("Content-Type"))
-		assert.Contains(t, rec.Body.String(), `<meta name="forge-admin-prefix" content="/backoffice">`)
+		assert.Contains(t, rec.Body.String(), `<meta name="gosaz-admin-prefix" content="/backoffice">`)
 		assert.Contains(t, rec.Body.String(), `src="/backoffice/assets/main.js"`)
 	}
 }

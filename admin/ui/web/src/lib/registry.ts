@@ -33,17 +33,17 @@ export const componentRegistry = new UIComponentRegistry();
 // Standard unique names for core admin components
 export const CORE_COMPONENTS = {
   PAGES: {
-    LIST: 'forge.pages.list',
-    DETAIL: 'forge.pages.detail',
-    FORM: 'forge.pages.form',
-    DASHBOARD: 'forge.pages.dashboard',
+    LIST: 'gosaz.pages.list',
+    DETAIL: 'gosaz.pages.detail',
+    FORM: 'gosaz.pages.form',
+    DASHBOARD: 'gosaz.pages.dashboard',
   },
   LAYOUT: {
-    SIDEBAR: 'forge.layout.sidebar',
-    HEADER: 'forge.layout.header',
-    TABS: 'forge.layout.tabs',
+    SIDEBAR: 'gosaz.layout.sidebar',
+    HEADER: 'gosaz.layout.header',
+    TABS: 'gosaz.layout.tabs',
   },
   WIDGETS: {
-    BASE: 'forge.widgets.base',
+    BASE: 'gosaz.widgets.base',
   },
 } as const;

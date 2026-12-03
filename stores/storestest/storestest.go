@@ -67,7 +67,7 @@ func PostgresDSN(t testing.TB) string {
 		t.Skipf("PostgreSQL not reachable: %v (set GOSAZ_REQUIRE_DB=1 to turn into failure)", err)
 	}
 
-	schema := fmt.Sprintf("forge_stores_test_%d_%d_%d", os.Getpid(), time.Now().UnixNano(), schemaCounter.Add(1))
+	schema := fmt.Sprintf("gosaz_stores_test_%d_%d_%d", os.Getpid(), time.Now().UnixNano(), schemaCounter.Add(1))
 	if _, err := admin.ExecContext(ctx, "CREATE SCHEMA "+pq.QuoteIdentifier(schema)); err != nil {
 		t.Fatalf("creating schema: %v", err)
 	}

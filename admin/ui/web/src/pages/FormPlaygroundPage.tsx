@@ -45,7 +45,7 @@ export default function FormPlaygroundPage() {
                 <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Email
                 </label>
-                <Input type="email" placeholder="team@forge.dev" />
+                <Input type="email" placeholder="team@gosaz.dev" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">

@@ -8,15 +8,15 @@
     "expected_trigger": true
   },
   {
-    "query": "How do I configure TokenAuthentication, IsAuthenticated, and throttling on a Forge ViewSet?",
+    "query": "How do I configure TokenAuthentication, IsAuthenticated, and throttling on a Gosaz ViewSet?",
     "expected_trigger": true
   },
   {
-    "query": "How do I configure ListDisplay and Fieldsets in the Forge admin UI?",
+    "query": "How do I configure ListDisplay and Fieldsets in the Gosaz admin UI?",
     "expected_trigger": false
   },
   {
-    "query": "How do I write a BeforeCreate hook on a Forge schema model?",
+    "query": "How do I write a BeforeCreate hook on a Gosaz schema model?",
     "expected_trigger": false
   }
 ]

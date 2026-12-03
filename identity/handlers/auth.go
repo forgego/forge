@@ -9,7 +9,7 @@ import (
 	"github.com/forgego/forge/identity/models"
 	"github.com/forgego/forge/identity/serializers"
 	"github.com/forgego/forge/identity/service"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 // AuthHandler handles authentication endpoints
@@ -38,15 +38,15 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	// Parse request
 	var data map[string]interface{}
-	if err := forgehttp.GetJSON(r, &data); err != nil {
-		forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+	if err := gosazhttp.GetJSON(r, &data); err != nil {
+		gosazhttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 
 	// Deserialize and validate
 	serializer := serializers.NewRegisterSerializer(data)
 	if err := serializer.Validate(); err != nil {
-		forgehttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
+		gosazhttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
 			"errors": serializer.Errors(),
 		})
 		return
@@ -69,7 +69,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	// Serialize response
 	response := serializers.FromUser(user).ToJSONMap()
-	forgehttp.SendJSON(w, http.StatusCreated, response)
+	gosazhttp.SendJSON(w, http.StatusCreated, response)
 }
 
 // Login handles POST /auth/login
@@ -78,15 +78,15 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	// Parse request
 	var data map[string]interface{}
-	if err := forgehttp.GetJSON(r, &data); err != nil {
-		forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+	if err := gosazhttp.GetJSON(r, &data); err != nil {
+		gosazhttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 
 	// Deserialize and validate
 	serializer := serializers.NewLoginSerializer(data)
 	if err := serializer.Validate(); err != nil {
-		forgehttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
+		gosazhttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
 			"errors": serializer.Errors(),
 		})
 		return
@@ -120,14 +120,14 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	session, err := h.authService.CreateSession(ctx, user.ID, sessionReq)
 	if err != nil {
-		forgehttp.SendError(w, http.StatusInternalServerError, "Failed to create session")
+		gosazhttp.SendError(w, http.StatusInternalServerError, "Failed to create session")
 		return
 	}
 
 	// Serialize response
 	response := serializers.FromUser(user).ToJSONMap()
 	response["session_key"] = session.SessionKey
-	forgehttp.SendJSON(w, http.StatusOK, response)
+	gosazhttp.SendJSON(w, http.StatusOK, response)
 }
 
 // Logout handles POST /auth/logout
@@ -138,7 +138,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	sessionKey := r.Header.Get("X-Session-Key")
 	if sessionKey == "" {
 		var data map[string]interface{}
-		if err := forgehttp.GetJSON(r, &data); err == nil {
+		if err := gosazhttp.GetJSON(r, &data); err == nil {
 			if key, ok := data["session_key"].(string); ok {
 				sessionKey = key
 			}
@@ -146,7 +146,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if sessionKey == "" {
-		forgehttp.SendError(w, http.StatusBadRequest, "Session key required")
+		gosazhttp.SendError(w, http.StatusBadRequest, "Session key required")
 		return
 	}
 	session, err := h.authService.GetSession(ctx, sessionKey)
@@ -174,7 +174,7 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 	// Get user from context (set by middleware)
 	user, ok := GetUserFromContext(ctx)
 	if !ok {
-		forgehttp.SendError(w, http.StatusUnauthorized, "Not authenticated")
+		gosazhttp.SendError(w, http.StatusUnauthorized, "Not authenticated")
 		return
 	}
 	if !authorizeUser(w, r, user.ID, accessSelf) {
@@ -183,7 +183,7 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 
 	// Serialize response
 	response := serializers.FromUser(user).ToJSONMap()
-	forgehttp.SendJSON(w, http.StatusOK, response)
+	gosazhttp.SendJSON(w, http.StatusOK, response)
 }
 
 // GetUserFromContext retrieves user from context

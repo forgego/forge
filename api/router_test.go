@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -34,7 +34,7 @@ func TestRouter_RegisterRoutes(t *testing.T) {
 
 	router.Register("items", viewset)
 
-	httpRouter := forgehttp.NewRouter()
+	httpRouter := gosazhttp.NewRouter()
 	router.RegisterRoutes(httpRouter)
 
 	// Test that routes are registered

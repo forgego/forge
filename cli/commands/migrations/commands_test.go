@@ -53,9 +53,9 @@ func TestMigrateRollbackRevertsLatestMigration(t *testing.T) {
 	dbPath := filepath.Join(dir, "app.db")
 	writeTableMigration(t, dir, "000001", "first")
 	writeTableMigration(t, dir, "000002", "second")
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", dbPath)
-	t.Setenv("FORGE_SERVER_STORES", "memory")
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", dbPath)
+	t.Setenv("GOSAZ_SERVER_STORES", "memory")
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", dir)
 	if err != nil {
 		t.Fatalf("up: %v: %s", err, out)
@@ -159,7 +159,7 @@ func TestRollbackRefusesForwardOnlyMigration(t *testing.T) {
 	require.NoError(t, err, out)
 	err = executeMigration(t, NewRollbackCommand(), dbPath, []string{"--path", dir})
 	require.ErrorIs(t, err, runner.ErrForwardOnly)
-	require.ErrorContains(t, err, "-- forge:down")
+	require.ErrorContains(t, err, "-- gosaz:down")
 	require.True(t, sqliteTableExists(t, dbPath, "widgets"))
 }
 

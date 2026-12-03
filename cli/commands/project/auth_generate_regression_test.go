@@ -49,16 +49,16 @@ func countUserObjectsDecls(t *testing.T, dir string) int {
 }
 
 // TestAuthScaffoldGenerateProducesCompilablePackage ensures the documented
-// workflow `forge auth` + `forge generate --models app --output app` leaves a
+// workflow `saz auth` + `saz generate --models app --output app` leaves a
 // compilable package with exactly one UserObjects declaration owned by the
 // generated code.
 func TestAuthScaffoldGenerateProducesCompilablePackage(t *testing.T) {
-	forgePath, err := filepath.Abs("../../..")
+	gosazPath, err := filepath.Abs("../../..")
 	require.NoError(t, err)
 	projectPath := t.TempDir()
 	require.NoError(t, os.WriteFile(
 		filepath.Join(projectPath, "go.mod"),
-		[]byte("module example.com/authregen\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+forgePath+"\n"),
+		[]byte("module example.com/authregen\n\ngo 1.23\n\nrequire github.com/forgego/forge v0.0.0\n\nreplace github.com/forgego/forge => "+gosazPath+"\n"),
 		0644,
 	))
 

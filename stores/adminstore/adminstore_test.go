@@ -130,12 +130,12 @@ func TestSavedViews_UpgradePreservesExistingViews(t *testing.T) {
 			ctx := context.Background()
 			database, _ := backend.OpenMigrated(t)
 			// Recreate the saved-view schema and version immediately before search.
-			_, err := database.ExecContext(ctx, `ALTER TABLE forge_admin_saved_views DROP COLUMN search`)
+			_, err := database.ExecContext(ctx, `ALTER TABLE gosaz_admin_saved_views DROP COLUMN search`)
 			require.NoError(t, err)
 			_, err = database.ExecContext(ctx, `DELETE FROM gosaz_framework_migrations WHERE version = 3`)
 			require.NoError(t, err)
 			_, err = database.ExecContext(ctx, `
-				INSERT INTO forge_admin_saved_views
+				INSERT INTO gosaz_admin_saved_views
 					(id, user_key, model, name, name_key, filters, ordering, display, created_at, updated_at)
 				VALUES ('legacy', 'alice', 'products', 'Cheap', 'cheap',
 					'{"price__lt":10}', '["-price"]', '["name","price"]', $1, $1)

@@ -53,7 +53,7 @@ describe("useListState", () => {
     expect(({} as Record<string, unknown>).x).toBeUndefined();
   });
 
-  it("syncs density via forge.density, documentElement.dataset.density, and forge:density-change", () => {
+  it("syncs density via gosaz.density, documentElement.dataset.density, and gosaz:density-change", () => {
     const events: string[] = [];
     const listener = (e: Event) => {
       events.push((e as CustomEvent<string>).detail);

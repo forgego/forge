@@ -31,6 +31,9 @@ func TestNewSQLiteSimpleProjectWithoutDocker(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(path, "go.mod")); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := os.Stat(filepath.Join(path, ".gosaz", "config.yaml")); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := os.Stat(filepath.Join(path, "Dockerfile")); !os.IsNotExist(err) {
 		t.Fatalf("unexpected Dockerfile: %v", err)
 	}
@@ -41,6 +44,26 @@ func TestNewSQLiteSimpleProjectWithoutDocker(t *testing.T) {
 	}
 	if got := v.GetString("database.driver"); got != "sqlite3" {
 		t.Fatalf("driver = %q", got)
+	}
+}
+
+func TestNewProjectUsesPrivateCLIConfigPermissions(t *testing.T) {
+	path := newDocumentedProject(t, false)
+
+	dirInfo, err := os.Stat(filepath.Join(path, ".gosaz"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := dirInfo.Mode().Perm(); got != 0750 {
+		t.Fatalf(".gosaz mode = %04o, want 0750", got)
+	}
+
+	configInfo, err := os.Stat(filepath.Join(path, ".gosaz", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := configInfo.Mode().Perm(); got != 0600 {
+		t.Fatalf(".gosaz/config.yaml mode = %04o, want 0600", got)
 	}
 }
 

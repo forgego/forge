@@ -65,7 +65,7 @@ describe("Default dashboard", () => {
 
   it("opens the command palette from the Create action and filters models", () => {
     const openSearch = vi.fn();
-    (window as Window & { __forgeOpenSearch?: () => void }).__forgeOpenSearch =
+    (window as Window & { __gosazOpenSearch?: () => void }).__gosazOpenSearch =
       openSearch;
 
     render(<DashboardPage />);
@@ -77,7 +77,7 @@ describe("Default dashboard", () => {
     fireEvent.change(filterInput, { target: { value: "nonexistent" } });
     expect(screen.getByText("No matching models")).toBeInTheDocument();
 
-    delete (window as Window & { __forgeOpenSearch?: () => void })
-      .__forgeOpenSearch;
+    delete (window as Window & { __gosazOpenSearch?: () => void })
+      .__gosazOpenSearch;
   });
 });

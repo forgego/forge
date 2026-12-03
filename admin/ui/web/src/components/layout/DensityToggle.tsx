@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Rows2, Rows3 } from "lucide-react";
 import { cn } from "../../lib/utils";
 
-export const DENSITY_STORAGE_KEY = "forge.density";
-export const DENSITY_EVENT = "forge:density-change";
+export const DENSITY_STORAGE_KEY = "gosaz.density";
+export const DENSITY_EVENT = "gosaz:density-change";
 
 export type Density = "comfortable" | "compact";
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -91,7 +91,7 @@ func newFieldFilterViewSet(qs *fieldFilterQueryset) *BaseViewSet {
 func serveFieldFilterRequest(vs ViewSet, method, path, body string) *httptest.ResponseRecorder {
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	var req *http.Request

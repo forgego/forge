@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/forgego/forge/identity/models"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 type userAccess int
@@ -21,13 +21,13 @@ const (
 func authorizeUser(w http.ResponseWriter, r *http.Request, targetID int64, access userAccess) bool {
 	actor, ok := GetUserFromContext(r.Context())
 	if !ok || actor == nil || actor.ID == 0 {
-		forgehttp.SendError(w, http.StatusUnauthorized, "Authentication required")
+		gosazhttp.SendError(w, http.StatusUnauthorized, "Authentication required")
 		return false
 	}
 	if canAccessUser(actor, targetID, access) {
 		return true
 	}
-	forgehttp.SendError(w, http.StatusForbidden, "Permission denied")
+	gosazhttp.SendError(w, http.StatusForbidden, "Permission denied")
 	return false
 }
 

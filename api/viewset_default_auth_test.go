@@ -9,7 +9,7 @@ import (
 
 	"github.com/forgego/forge/api/authentication"
 	"github.com/forgego/forge/api/permissions"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -45,7 +45,7 @@ func TestBaseViewSetDefaultAccess(t *testing.T) {
 			tc.configure()
 			router := NewRouter("/api")
 			router.Register("items", vs)
-			handler := forgehttp.NewRouter()
+			handler := gosazhttp.NewRouter()
 			router.RegisterRoutes(handler)
 			for _, request := range []struct {
 				method, path string

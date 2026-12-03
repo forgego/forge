@@ -240,7 +240,7 @@ func TestGenerateCommand_APIFlag(t *testing.T) {
 				require.NoError(t, err)
 				assert.Contains(t, string(apiBytes), "type ProductSerializer struct")
 				assert.Contains(t, string(apiBytes), "type ProductViewSet struct")
-				assert.Contains(t, string(apiBytes), "RegisterAPIRoutes(router *forgehttp.Router)")
+				assert.Contains(t, string(apiBytes), "RegisterAPIRoutes(router *gosazhttp.Router)")
 			} else {
 				assert.NoFileExists(t, apiFile)
 			}

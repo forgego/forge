@@ -12,7 +12,7 @@ import (
 
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -135,7 +135,7 @@ func setupCollBoundsHandler(qs *collBoundsQuerySet) http.Handler {
 	vs := NewBaseViewSet(newCollBoundsSerializer, qs, &collBoundsItem{})
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	h := forgehttp.NewRouter()
+	h := gosazhttp.NewRouter()
 	router.RegisterRoutes(h)
 	return h
 }

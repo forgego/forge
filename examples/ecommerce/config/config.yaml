@@ -4,8 +4,8 @@ database:
   port: 5432
   user: postgres
   password: 123
-  name: forge_ecommerce
-  dbname: forge_ecommerce
+  name: gosaz_ecommerce
+  dbname: gosaz_ecommerce
   sqlite_path: ./ecommerce.sqlite
   sslmode: disable
   max_open_conns: 25
@@ -23,7 +23,7 @@ server:
 admin:
   enabled: true
   path: /admin/
-  title: Forge Ecommerce Admin
+  title: Gosaz Ecommerce Admin
   items_per_page: 20
   username: admin
   password: admin123
@@ -39,7 +39,7 @@ security:
   # Security secrets.
   # In development, leave empty or omit to use auto-generated ephemeral secrets.
   # For production deployments, supply random 64-char strings via environment:
-  #   FORGE_SECURITY_SECRET_KEY and FORGE_SECURITY_SESSION_SECRET
+  #   GOSAZ_SECURITY_SECRET_KEY and GOSAZ_SECURITY_SESSION_SECRET
   session_secret: ""
   session_lifetime: 86400 # 24 hours
 

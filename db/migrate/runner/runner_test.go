@@ -79,55 +79,11 @@ func TestSQLiteCompetingWriters(t *testing.T) {
 	testCompetingWriters(t, sqliteDB(t, path), sqliteDB(t, path), Config{Driver: "sqlite3"})
 }
 
-func TestSQLiteAdoptsDefaultLegacyLedger(t *testing.T) {
-	db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
-	ctx := t.Context()
-	first := Migration{Version: 1, Name: "first", UpSQL: "CREATE TABLE first(id INTEGER);"}
-	second := Migration{Version: 2, Name: "second", UpSQL: "CREATE TABLE second(id INTEGER);"}
-
-	legacy := newRunner(t, db, Config{Driver: DriverSQLite, Table: "forge_migrations"}, SliceSource([]Migration{first}))
-	must(t, legacy.Apply(ctx))
-
-	current := newRunner(t, db, Config{Driver: DriverSQLite}, SliceSource([]Migration{first, second}))
-	status, err := current.Status(ctx)
-	must(t, err)
-	if len(status.Applied) != 1 || status.Applied[0].Version != 1 || len(status.Pending) != 1 || status.Pending[0].Version != 2 {
-		t.Fatalf("status before adoption = %+v", status)
-	}
-	if count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='forge_migrations'") != 1 ||
-		count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='gosaz_migrations'") != 0 {
-		t.Fatal("read-only status renamed the legacy ledger")
-	}
-
-	must(t, current.Apply(ctx))
-	if count(t, db, "SELECT count(*) FROM sqlite_master WHERE name IN ('gosaz_migrations', 'gosaz_migrations_meta')") != 2 ||
-		count(t, db, "SELECT count(*) FROM sqlite_master WHERE name IN ('forge_migrations', 'forge_migrations_meta')") != 0 {
-		t.Fatal("apply did not rename the legacy ledger and metadata")
-	}
-	if count(t, db, "SELECT count(*) FROM gosaz_migrations") != 2 || count(t, db, "SELECT count(*) FROM first") != 0 || count(t, db, "SELECT count(*) FROM second") != 0 {
-		t.Fatal("apply did not preserve the ledger rows and apply only the pending migration")
-	}
-}
-
-func TestSQLiteRejectsBothDefaultLedgers(t *testing.T) {
-	db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
-	ctx := t.Context()
-	migration := Migration{Version: 1, UpSQL: "SELECT 1;"}
-	must(t, newRunner(t, db, Config{Driver: DriverSQLite, Table: LegacyDefaultTable}, SliceSource([]Migration{migration})).Apply(ctx))
-	must(t, newRunner(t, db, Config{Driver: DriverSQLite, Table: DefaultTable}, SliceSource([]Migration{migration})).Apply(ctx))
-
-	err := newRunner(t, db, Config{Driver: DriverSQLite}, SliceSource([]Migration{migration})).Apply(ctx)
-	if err == nil || !strings.Contains(err.Error(), "both gosaz_migrations and forge_migrations exist; keep the one in use and drop the other") {
-		t.Fatalf("got %v, want both-ledgers error", err)
-	}
-}
-
 func TestSQLiteFreshDefaultLedger(t *testing.T) {
 	db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
 	must(t, newRunner(t, db, Config{Driver: DriverSQLite}, SliceSource([]Migration{{Version: 1, UpSQL: "SELECT 1;"}})).Apply(t.Context()))
-	if count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='gosaz_migrations'") != 1 ||
-		count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='forge_migrations'") != 0 {
-		t.Fatal("fresh apply did not create only gosaz_migrations")
+	if count(t, db, "SELECT count(*) FROM sqlite_master WHERE name='gosaz_migrations'") != 1 {
+		t.Fatal("fresh apply did not create gosaz_migrations")
 	}
 }
 
@@ -207,7 +163,7 @@ func TestLateDownAndForwardOnlyPreflight(t *testing.T) {
 	cfg := Config{Driver: "sqlite"}
 	files := fstest.MapFS{
 		"1_base.sql": {Data: []byte("CREATE TABLE base(id);")},
-		"2_next.sql": {Data: []byte("CREATE TABLE next(id);\n-- forge:down\nDROP TABLE next;")},
+		"2_next.sql": {Data: []byte("CREATE TABLE next(id);\n-- gosaz:down\nDROP TABLE next;")},
 	}
 	r := newRunner(t, db, cfg, FSSource(files, "."))
 	must(t, r.Apply(t.Context()))
@@ -215,7 +171,7 @@ func TestLateDownAndForwardOnlyPreflight(t *testing.T) {
 	if count(t, db, "SELECT count(*) FROM next") != 0 || count(t, db, "SELECT count(*) FROM gosaz_migrations") != 2 {
 		t.Fatal("forward-only preflight changed the database")
 	}
-	files["1_base.sql"].Data = []byte("CREATE TABLE base(id);\n-- forge:down\nDROP TABLE base;")
+	files["1_base.sql"].Data = []byte("CREATE TABLE base(id);\n-- gosaz:down\nDROP TABLE base;")
 	_, err := r.Plan(t.Context())
 	must(t, err)
 	must(t, r.RollbackTo(t.Context(), 0))
@@ -230,8 +186,8 @@ func TestRejectedMigrationSQL(t *testing.T) {
 		mode               sqlfile.TxMode
 	}{
 		{"none", "SELECT 1", "SQLite", sqlfile.TxModeNone},
-		{"begin", "BEGIN; SELECT 1; COMMIT;", "forge:txmode none", sqlfile.TxModeFile},
-		{"concurrent index", "CREATE INDEX CONCURRENTLY ix ON widgets(id)", "forge:txmode none", sqlfile.TxModeFile},
+		{"begin", "BEGIN; SELECT 1; COMMIT;", "gosaz:txmode none", sqlfile.TxModeFile},
+		{"concurrent index", "CREATE INDEX CONCURRENTLY ix ON widgets(id)", "gosaz:txmode none", sqlfile.TxModeFile},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
@@ -246,12 +202,12 @@ func TestRejectedMigrationSQL(t *testing.T) {
 }
 
 func TestLegacyLedger(t *testing.T) {
-	for _, legacy := range []string{"schema_migrations", "forge_migration_checksums", "forge_framework_migrations"} {
+	for _, legacy := range []string{"schema_migrations", "gosaz_migration_checksums", "gosaz_framework_migrations"} {
 		t.Run(legacy, func(t *testing.T) {
 			db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
 			execSQL(t, db, "CREATE TABLE "+legacy+"(version INTEGER, dirty INTEGER)")
 			cfg := Config{Driver: "sqlite"}
-			if legacy == "forge_framework_migrations" {
+			if legacy == "gosaz_framework_migrations" {
 				cfg.Table = legacy
 			}
 			r := newRunner(t, db, cfg, SliceSource(nil))
@@ -364,17 +320,11 @@ func TestSQLiteDownFailurePreservesAppliedMigration(t *testing.T) {
 	if _, err := New(db, Config{Driver: "sqlite", Table: "invalid table"}, SliceSource(nil)); err == nil {
 		t.Fatal("expected unsafe ledger name to be rejected")
 	}
-	if _, err := New(db, Config{Driver: "sqlite", LegacyTable: "invalid table"}, SliceSource(nil)); err == nil {
-		t.Fatal("expected unsafe legacy ledger name to be rejected")
-	}
-	if _, err := New(db, Config{Driver: "sqlite", Table: "same", LegacyTable: "same"}, SliceSource(nil)); err == nil {
-		t.Fatal("expected identical current and legacy ledger names to be rejected")
-	}
 }
 
 func TestLedgerFormatVersionAndSharedSchemaMigrations(t *testing.T) {
 	db := sqliteDB(t, filepath.Join(t.TempDir(), "migrations.db"))
-	// A non-golang-migrate schema_migrations table (no dirty column) must not block Forge.
+	// A non-golang-migrate schema_migrations table (no dirty column) must not block Gosaz.
 	execSQL(t, db, "CREATE TABLE schema_migrations(version TEXT PRIMARY KEY)")
 	r := newRunner(t, db, Config{Driver: "sqlite"}, SliceSource([]Migration{{Version: 1, UpSQL: "CREATE TABLE widgets(id);"}}))
 	must(t, r.Apply(t.Context()))

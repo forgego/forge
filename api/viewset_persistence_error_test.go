@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
-	forgehttp "github.com/forgego/forge/server"
+	gosazerrors "github.com/forgego/forge/errors"
+	gosazhttp "github.com/forgego/forge/server"
 	validate "github.com/forgego/forge/validate"
 	"github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
@@ -78,7 +78,7 @@ func (m *persistenceTestManager) Get(ctx context.Context, id int64) (interface{}
 		cp := *item
 		return &cp, nil
 	}
-	return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+	return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 }
 
 func (m *persistenceTestManager) Update(ctx context.Context, model interface{}) error {
@@ -118,11 +118,11 @@ func (qs *persistenceErrorQuerySet) Get(context.Context, int64) (interface{}, er
 	return nil, qs.err
 }
 
-func newPersistenceRouter(mgr *persistenceTestManager) *forgehttp.Router {
+func newPersistenceRouter(mgr *persistenceTestManager) *gosazhttp.Router {
 	vs := NewBaseViewSet(newPersistenceTestSerializer, mgr, &persistenceTestItem{})
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return handler
 }
@@ -166,7 +166,7 @@ func TestBaseViewSet_PersistenceError_DoesNotLeakMessage(t *testing.T) {
 	vs.ReadOnly = true
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	listHandler := forgehttp.NewRouter()
+	listHandler := gosazhttp.NewRouter()
 	router.RegisterRoutes(listHandler)
 	req = httptest.NewRequest(http.MethodGet, "/api/items/", nil)
 	rec = httptest.NewRecorder()
@@ -193,7 +193,7 @@ func TestBaseViewSet_PersistenceError_UsesErrorWriter(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/items/", bytes.NewBufferString(`{"title":"x"}`))
@@ -209,7 +209,7 @@ func TestBaseViewSet_PersistenceError_UsesErrorWriter(t *testing.T) {
 func TestBaseViewSet_InvalidInputError_Returns400(t *testing.T) {
 	mgr := &persistenceTestManager{
 		items:     map[int64]*persistenceTestItem{},
-		createErr: forgeerrors.NewInvalidInputError("title", "is required"),
+		createErr: gosazerrors.NewInvalidInputError("title", "is required"),
 	}
 	handler := newPersistenceRouter(mgr)
 	req := httptest.NewRequest(http.MethodPost, "/api/items/", bytes.NewBufferString(`{"title":""}`))
@@ -271,7 +271,7 @@ func TestBaseViewSet_LookupOperationalError_Returns500WithoutDetail(t *testing.T
 func TestBaseViewSet_LookupNotFound_Returns404(t *testing.T) {
 	mgr := &persistenceTestManager{
 		items:  map[int64]*persistenceTestItem{},
-		getErr: forgeerrors.NewNotFoundErrorWithMessage("items matching query does not exist"),
+		getErr: gosazerrors.NewNotFoundErrorWithMessage("items matching query does not exist"),
 	}
 	handler := newPersistenceRouter(mgr)
 	for _, method := range []string{http.MethodGet, http.MethodPatch, http.MethodDelete} {

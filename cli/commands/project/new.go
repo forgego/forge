@@ -161,7 +161,7 @@ func createProjectStructure(projectPath, projectName string, template templates.
 	templateData := templates.TemplateData{
 		ProjectName:  projectName,
 		DatabaseType: databaseType,
-		ForgeVersion: core.Version(),
+		GosazVersion: core.Version(),
 	}
 
 	// Render and write files from structure
@@ -192,19 +192,19 @@ func createProjectStructure(projectPath, projectName string, template templates.
 		}
 	}
 
-	// Create .forge directory for CLI config
-	forgeDir := filepath.Join(projectPath, ".forge")
-	if err := os.MkdirAll(forgeDir, 0755); err != nil {
-		return fmt.Errorf("failed to create .forge directory: %w", err)
+	// Create .gosaz directory for CLI config
+	gosazDir := filepath.Join(projectPath, ".gosaz")
+	if err := os.MkdirAll(gosazDir, 0750); err != nil {
+		return fmt.Errorf("failed to create .gosaz directory: %w", err)
 	}
 
-	// Create .forge/config.yaml
-	forgeConfig := fmt.Sprintf(`# Gosaz CLI Configuration
+	// Create .gosaz/config.yaml
+	gosazConfig := fmt.Sprintf(`# Gosaz CLI Configuration
 default_database: %s
 default_template: %s
 `, databaseType, template)
-	if err := os.WriteFile(filepath.Join(forgeDir, "config.yaml"), []byte(forgeConfig), 0644); err != nil {
-		return fmt.Errorf("failed to create .forge/config.yaml: %w", err)
+	if err := os.WriteFile(filepath.Join(gosazDir, "config.yaml"), []byte(gosazConfig), 0600); err != nil {
+		return fmt.Errorf("failed to create .gosaz/config.yaml: %w", err)
 	}
 
 	return nil
@@ -214,14 +214,14 @@ default_template: %s
 // Secret values are never written to config.yaml: three fresh secrets are
 // generated into a local .env file (excluded from git via .gitignore) and
 // config.yaml references them through environment variables, which
-// forge/config binds (GOSAZ_SECURITY_SECRET_KEY and friends).
+// gosaz/config binds (GOSAZ_SECURITY_SECRET_KEY and friends).
 func createConfigFile(projectPath, databaseType string) error {
 	var dbConfig string
 	switch databaseType {
 	case "sqlite", "sqlite3":
 		dbConfig = `database:
   driver: sqlite3
-  name: ./forge.db
+  name: ./gosaz.db
 `
 	case "postgres", "postgresql", "":
 		dbConfig = `database:
@@ -230,7 +230,7 @@ func createConfigFile(projectPath, databaseType string) error {
   port: 5432
   user: postgres
   password: postgres
-  name: forge_db
+  name: gosaz_db
   sslmode: disable
 `
 	default:

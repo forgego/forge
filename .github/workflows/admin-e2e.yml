@@ -54,33 +54,33 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: forge_e2e
-          POSTGRES_PASSWORD: forge_e2e
+          POSTGRES_USER: gosaz_e2e
+          POSTGRES_PASSWORD: gosaz_e2e
           POSTGRES_DB: postgres
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U forge_e2e -d postgres"
+          --health-cmd="pg_isready -U gosaz_e2e -d postgres"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
 
     env:
-      # The ecommerce example reads FORGE_* over config/config.yaml; it
+      # The ecommerce example reads GOSAZ_* over config/config.yaml; it
       # creates the database on start-up and seeds the admin superuser from
-      # FORGE_ADMIN_USERNAME/FORGE_ADMIN_PASSWORD.
-      FORGE_DATABASE_DRIVER: postgres
-      FORGE_DATABASE_HOST: 127.0.0.1
-      FORGE_DATABASE_PORT: '5432'
-      FORGE_DATABASE_USER: forge_e2e
-      FORGE_DATABASE_PASSWORD: forge_e2e
-      FORGE_DATABASE_NAME: admin_e2e
-      FORGE_SERVER_HOST: 127.0.0.1
-      FORGE_SERVER_PORT: '8020'
+      # GOSAZ_ADMIN_USERNAME/GOSAZ_ADMIN_PASSWORD.
+      GOSAZ_DATABASE_DRIVER: postgres
+      GOSAZ_DATABASE_HOST: 127.0.0.1
+      GOSAZ_DATABASE_PORT: '5432'
+      GOSAZ_DATABASE_USER: gosaz_e2e
+      GOSAZ_DATABASE_PASSWORD: gosaz_e2e
+      GOSAZ_DATABASE_NAME: admin_e2e
+      GOSAZ_SERVER_HOST: 127.0.0.1
+      GOSAZ_SERVER_PORT: '8020'
       # A non-default mount so every journey also exercises prefix handling.
-      FORGE_ADMIN_PATH: /ops/admin
-      FORGE_ADMIN_USERNAME: e2e-operator
-      FORGE_ADMIN_PASSWORD: e2e-${{ github.run_id }}-${{ github.run_attempt }}
+      GOSAZ_ADMIN_PATH: /ops/admin
+      GOSAZ_ADMIN_USERNAME: e2e-operator
+      GOSAZ_ADMIN_PASSWORD: e2e-${{ github.run_id }}-${{ github.run_attempt }}
       ADMIN_E2E_BASE_URL: http://127.0.0.1:8020
       ADMIN_E2E_PATH: /ops/admin
       ADMIN_E2E_USERNAME: e2e-operator
@@ -139,10 +139,10 @@ jobs:
             cat server.log
             exit 1
           fi
-          PGPASSWORD="$FORGE_DATABASE_PASSWORD" psql -w -h 127.0.0.1 -U "$FORGE_DATABASE_USER" -d "$FORGE_DATABASE_NAME" \
+          PGPASSWORD="$GOSAZ_DATABASE_PASSWORD" psql -w -h 127.0.0.1 -U "$GOSAZ_DATABASE_USER" -d "$GOSAZ_DATABASE_NAME" \
             -c "SELECT count(*) AS categories FROM categories;"
           # The admin shell and its assets are served under the custom prefix.
-          curl -fsS "$ADMIN_E2E_BASE_URL$ADMIN_E2E_PATH/categories" | grep -q "forge-admin-prefix\" content=\"$ADMIN_E2E_PATH\""
+          curl -fsS "$ADMIN_E2E_BASE_URL$ADMIN_E2E_PATH/categories" | grep -q "gosaz-admin-prefix\" content=\"$ADMIN_E2E_PATH\""
 
       - name: Run admin browser journeys
         working-directory: tests/e2e/admin

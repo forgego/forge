@@ -126,8 +126,8 @@ func TestLoadRetriesChangesOnLaterTables(t *testing.T) {
 
 func TestLoadReplaysOnlyUpInNumericOrder(t *testing.T) {
 	dir := writeMigrations(t, map[string]string{
-		"2_init.sql":   "CREATE TABLE books (id INTEGER PRIMARY KEY);\n-- forge:down\nDROP TABLE books;",
-		"10_title.sql": "ALTER TABLE books ADD COLUMN title TEXT;\n-- forge:down\nCREATE TABLE rollback_only (id INTEGER);",
+		"2_init.sql":   "CREATE TABLE books (id INTEGER PRIMARY KEY);\n-- gosaz:down\nDROP TABLE books;",
+		"10_title.sql": "ALTER TABLE books ADD COLUMN title TEXT;\n-- gosaz:down\nCREATE TABLE rollback_only (id INTEGER);",
 	})
 	schema, err := LoadStateFromFiles(dir)
 	if err != nil {

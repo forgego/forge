@@ -62,20 +62,20 @@ func (r *Router) handleConfig(w http.ResponseWriter, req *http.Request) {
 	respondJSON(w, http.StatusOK, config)
 }
 
-const forgeModulePath = "github.com/forgego/forge"
+const gosazModulePath = "github.com/forgego/forge"
 
 func defaultAdminVersion() string {
 	info, ok := debug.ReadBuildInfo()
 	if !ok || info == nil {
 		return "dev"
 	}
-	if info.Main.Path == forgeModulePath {
+	if info.Main.Path == gosazModulePath {
 		if v := cleanModuleVersion(info.Main.Version); v != "" {
 			return v
 		}
 	}
 	for _, dep := range info.Deps {
-		if dep == nil || dep.Path != forgeModulePath {
+		if dep == nil || dep.Path != gosazModulePath {
 			continue
 		}
 		if dep.Replace != nil {

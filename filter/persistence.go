@@ -132,7 +132,7 @@ func (s *InMemoryFilterStorage) Update(filter *SavedFilter) error {
 	return nil
 }
 
-// DatabaseFilterStorage is a database-backed FilterStorage using the forge_saved_filters table.
+// DatabaseFilterStorage is a database-backed FilterStorage using the gosaz_saved_filters table.
 type DatabaseFilterStorage struct {
 	db *db.DB
 }
@@ -211,7 +211,7 @@ func (s *DatabaseFilterStorage) Save(filter *SavedFilter) error {
 		astJSON = string(data)
 	}
 
-	query := `INSERT INTO forge_saved_filters (
+	query := `INSERT INTO gosaz_saved_filters (
 		id, owner_id, name, description, ast, dialect_hint,
 		schema_version, public, version, created_at, updated_at,
 		sample_count, estimated_cost
@@ -256,7 +256,7 @@ func (s *DatabaseFilterStorage) Load(id string) (*SavedFilter, error) {
 	query := `SELECT id, owner_id, name, description, ast, dialect_hint,
 		schema_version, public, version, created_at, updated_at,
 		sample_count, estimated_cost
-	FROM forge_saved_filters
+	FROM gosaz_saved_filters
 	WHERE id = $1`
 
 	var f SavedFilter
@@ -300,7 +300,7 @@ func (s *DatabaseFilterStorage) Delete(id string) error {
 		return fmt.Errorf("database is not configured")
 	}
 
-	query := `DELETE FROM forge_saved_filters WHERE id = $1`
+	query := `DELETE FROM gosaz_saved_filters WHERE id = $1`
 	_, err := s.db.ExecContext(context.Background(), query, id)
 	return err
 }
@@ -314,7 +314,7 @@ func (s *DatabaseFilterStorage) List(ownerID string) ([]*SavedFilter, error) {
 	query := `SELECT id, owner_id, name, description, ast, dialect_hint,
 		schema_version, public, version, created_at, updated_at,
 		sample_count, estimated_cost
-	FROM forge_saved_filters
+	FROM gosaz_saved_filters
 	WHERE (owner_id = $1 OR public = true)
 	ORDER BY created_at, id`
 
@@ -386,7 +386,7 @@ func (s *DatabaseFilterStorage) Update(filter *SavedFilter) error {
 		astJSON = string(data)
 	}
 
-	query := `UPDATE forge_saved_filters SET
+	query := `UPDATE gosaz_saved_filters SET
 		owner_id = $2,
 		name = $3,
 		description = $4,

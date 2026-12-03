@@ -6,7 +6,7 @@ import (
 	"sort"
 	"testing"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,7 +17,7 @@ type mountedRoute struct {
 	Path   string
 }
 
-func recordMountedRoutes(r *forgehttp.Router) []mountedRoute {
+func recordMountedRoutes(r *gosazhttp.Router) []mountedRoute {
 	var routes []mountedRoute
 	_ = chi.Walk(r, func(method, route string, handler http.Handler, middlewares ...func(http.Handler) http.Handler) error {
 		routes = append(routes, mountedRoute{
@@ -45,7 +45,7 @@ func TestRouteDescriptors(t *testing.T) {
 		Detail:  true,
 	}, func(w http.ResponseWriter, r *http.Request) {})
 
-	httpRouter := forgehttp.NewRouter()
+	httpRouter := gosazhttp.NewRouter()
 	router.RegisterRoutes(httpRouter)
 
 	mounted := recordMountedRoutes(httpRouter)
@@ -128,7 +128,7 @@ func TestRouteDescriptors_CollectionActionAndCustomRoute(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	httpRouter := forgehttp.NewRouter()
+	httpRouter := gosazhttp.NewRouter()
 	router.RegisterRoutes(httpRouter)
 
 	mounted := recordMountedRoutes(httpRouter)

@@ -3,7 +3,7 @@ package log
 import (
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 )
 
 func TestRemoteLogOutput_NotImplemented(t *testing.T) {
@@ -26,7 +26,7 @@ func TestRemoteLogOutput_NotImplemented(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error when building logger with OutputRemote, got nil")
 	}
-	if !forgeerrors.IsNotImplemented(err) {
+	if !gosazerrors.IsNotImplemented(err) {
 		t.Fatalf("expected NotImplementedError, got: %v", err)
 	}
 	if logger != nil {

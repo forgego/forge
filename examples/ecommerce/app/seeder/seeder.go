@@ -609,7 +609,7 @@ func seedCouponsAndPromotions(ctx context.Context, database *db.DB) error {
 		code, name, desc, discType string
 		discVal, minPurchase       float64
 	}{
-		{"FORGE2026", "20% Framework Launch Discount", "20% off entire store catalog", "percentage", 20.0, 50.0},
+		{"GOSAZ2026", "20% Framework Launch Discount", "20% off entire store catalog", "percentage", 20.0, 50.0},
 		{"SAVE50", "$50 Off Executive Cart", "Flat $50 off orders exceeding $250", "fixed", 50.0, 250.0},
 		{"FREESHIP", "Complimentary Express Delivery", "100% shipping waiver on all items", "shipping", 10.0, 0.0},
 		{"VIPCLUB", "VIP Exclusive 15% Reward", "Member reward for loyalty circle", "percentage", 15.0, 75.0},
@@ -917,9 +917,9 @@ func seedUsersAndGroups(ctx context.Context, database *db.DB) error {
 		username, email, first, last string
 		isStaff, isSuper             bool
 	}{
-		{"admin", "admin@forge-ecommerce.local", "System", "Administrator", true, true},
-		{"store_manager", "manager@forge-ecommerce.local", "Jordan", "RetailOps", true, false},
-		{"support_lead", "support@forge-ecommerce.local", "Devon", "CustomerCare", true, false},
+		{"admin", "admin@gosaz-ecommerce.local", "System", "Administrator", true, true},
+		{"store_manager", "manager@gosaz-ecommerce.local", "Jordan", "RetailOps", true, false},
+		{"support_lead", "support@gosaz-ecommerce.local", "Devon", "CustomerCare", true, false},
 	}
 
 	for _, u := range users {

@@ -2,13 +2,13 @@ package log
 
 import (
 	"github.com/forgego/forge/config"
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"testing"
 )
 
 func TestRemoteOutputFailsWithNotImplemented(t *testing.T) {
 	logger, err := NewBuilder().AddRemoteOutput("http://example.invalid/logs", LevelInfo, 5).Build()
-	if logger != nil || !forgeerrors.IsNotImplemented(err) {
+	if logger != nil || !gosazerrors.IsNotImplemented(err) {
 		t.Fatalf("logger = %v, err = %v", logger, err)
 	}
 }

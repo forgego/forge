@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 )
 
 func TestSquashMigrations_NotImplemented(t *testing.T) {
@@ -14,7 +14,7 @@ func TestSquashMigrations_NotImplemented(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error from SquashMigrations, got nil")
 	}
-	if !forgeerrors.IsNotImplemented(err) {
+	if !gosazerrors.IsNotImplemented(err) {
 		t.Fatalf("expected NotImplementedError, got: %v", err)
 	}
 

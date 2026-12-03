@@ -14,8 +14,8 @@ import (
 func TestMigrateIdentity_AppliesTablesAndReportsStatus(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "app.db")
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", dbPath)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", dbPath)
 
 	out, err := runMigrateCommand(t, NewIdentityCommand().Definition())
 	require.NoError(t, err, out)
@@ -54,8 +54,8 @@ func TestMigrateIdentity_AppliesTablesAndReportsStatus(t *testing.T) {
 func TestMigrateStatus_DoesNotCreateIdentityMigrationsTable(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "app.db")
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", dbPath)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", dbPath)
 
 	out, err := runMigrateCommand(t, NewStatusCommand().Definition(), "--path", dir)
 	require.NoError(t, err, out)
@@ -70,8 +70,8 @@ func TestMigrateUp_DoesNotApplyIdentityMigrations(t *testing.T) {
 	migrationsDir := filepath.Join(dir, "migrations")
 	require.NoError(t, os.MkdirAll(migrationsDir, 0o755))
 	writeTableMigration(t, migrationsDir, "000001", "widgets")
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite")
-	t.Setenv("FORGE_DATABASE_NAME", dbPath)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite")
+	t.Setenv("GOSAZ_DATABASE_NAME", dbPath)
 
 	out, err := runMigrateCommand(t, NewUpCommand().Definition(), "--path", migrationsDir)
 	require.NoError(t, err, out)
@@ -100,11 +100,11 @@ func TestMigrateUpPreflightsAppBeforeBuiltInStreams(t *testing.T) {
 	require.NoError(t, os.Mkdir(dir, 0755))
 	dbPath := filepath.Join(root, "app.db")
 	configureMigrationDB(t, dbPath)
-	t.Setenv("FORGE_IDENTITY_ENABLED", "true")
+	t.Setenv("GOSAZ_IDENTITY_ENABLED", "true")
 
 	writeSQLMigration(t, dir, "000001_init", `
 CREATE TABLE widgets (id INTEGER PRIMARY KEY);
-INSERT INTO widgets SELECT users.id FROM users CROSS JOIN forge_sessions;
+INSERT INTO widgets SELECT users.id FROM users CROSS JOIN gosaz_sessions;
 DROP TABLE IF EXISTS old_widgets;
 `, "DROP TABLE widgets;")
 

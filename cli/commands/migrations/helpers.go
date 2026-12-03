@@ -81,7 +81,7 @@ func openLedgerDB(ctx *core.Context, cmd *cobra.Command, dryRun bool) (*db.DB, e
 	}
 	driver := ctx.Config.GetDriver()
 	if dryRun && (driver == "sqlite3" || driver == "sqlite") {
-		name := ctx.Config.GetString("database.name", "forge")
+		name := ctx.Config.GetString("database.name", "gosaz")
 		if name == ":memory:" {
 			return db.NewDBWithDriver(driver, name)
 		}

@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -109,11 +109,11 @@ func (m *jsonRoundTripManager) Delete(ctx context.Context, model interface{}) er
 	return nil
 }
 
-func newJSONRoundTripHandler(mgr *jsonRoundTripManager) *forgehttp.Router {
+func newJSONRoundTripHandler(mgr *jsonRoundTripManager) *gosazhttp.Router {
 	vs := NewBaseViewSet(newJSONRoundTripSerializer, mgr, &jsonRoundTripModel{})
 	router := NewRouter("/api")
 	router.Register("docs", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return handler
 }

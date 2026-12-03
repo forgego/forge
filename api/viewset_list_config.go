@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"sync"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"go.uber.org/zap"
 )
 
@@ -73,7 +73,7 @@ var errViewSetMisconfigured = errors.New("viewset is misconfigured")
 // a value List cannot use. It is a configuration error, not a client error:
 // it logs the resource and the problem and responds 500.
 func (vs *BaseViewSet) listConfigurationError(w http.ResponseWriter, r *http.Request, err error) {
-	logger, ok := forgehttp.GetLogger(r).(interface {
+	logger, ok := gosazhttp.GetLogger(r).(interface {
 		Error(string, ...zap.Field)
 	})
 	if !ok {

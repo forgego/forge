@@ -1,5 +1,5 @@
-// Entry point for Forge Admin extension.
-// The default export function is called with the host admin's ForgeAdminAPI instance.
+// Entry point for Gosaz Admin extension.
+// The default export function is called with the host admin's GosazAdminAPI instance.
 export default function (api: any) {
   const React = api.react;
   const { Card, CardHeader, CardTitle, CardContent, Button } = api.ui;

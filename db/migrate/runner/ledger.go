@@ -21,7 +21,7 @@ const (
 		'applied_statements', 'total_statements', 'error_message', 'execution_ms', 'applied_at')`
 )
 
-var legacyTables = [...]string{"schema_migrations", "forge_migration_checksums"}
+var legacyTables = [...]string{"schema_migrations", "gosaz_migration_checksums"}
 
 type ledger struct {
 	driver string
@@ -103,7 +103,7 @@ func (l ledger) inspect(ctx context.Context, q DBTX) (bool, error) {
 		return false, err
 	}
 	if kind == "" {
-		// Only treat schema_migrations as legacy if Forge's ledger doesn't exist yet
+		// Only treat schema_migrations as legacy if Gosaz's ledger doesn't exist yet
 		// AND schema_migrations has golang-migrate's (version, dirty) columns.
 		smKind, err := l.tableKind(ctx, q, "schema_migrations")
 		if err != nil {
@@ -118,12 +118,12 @@ func (l ledger) inspect(ctx context.Context, q DBTX) (bool, error) {
 				return false, l.legacyError("schema_migrations")
 			}
 		}
-		csKind, err := l.tableKind(ctx, q, "forge_migration_checksums")
+		csKind, err := l.tableKind(ctx, q, "gosaz_migration_checksums")
 		if err != nil {
 			return false, err
 		}
 		if csKind != "" {
-			return false, l.legacyError("forge_migration_checksums")
+			return false, l.legacyError("gosaz_migration_checksums")
 		}
 		return false, nil
 	}

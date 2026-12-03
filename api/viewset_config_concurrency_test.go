@@ -12,8 +12,8 @@ import (
 	"github.com/forgego/forge/api/authentication"
 	"github.com/forgego/forge/api/permissions"
 	"github.com/forgego/forge/api/throttling"
-	forgeerrors "github.com/forgego/forge/errors"
-	forgehttp "github.com/forgego/forge/server"
+	gosazerrors "github.com/forgego/forge/errors"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/require"
 )
 
@@ -80,7 +80,7 @@ func (q *configConcurrencyQueryset) Get(_ context.Context, id int64) (*configCon
 	if id == 2 {
 		return &configConcurrencyModel{ID: 2, Name: "second"}, nil
 	}
-	return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+	return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 }
 
 func (q *configConcurrencyQueryset) Create(context.Context, *configConcurrencyModel) error {
@@ -113,7 +113,7 @@ func TestViewSetConfigConcurrency(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("items", viewSet)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	const (

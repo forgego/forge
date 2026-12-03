@@ -212,10 +212,10 @@ export function GlobalSearch({
   // Expose an imperative opener so other pages (dashboard Quick Find)
   // can launch the palette without synthesizing keyboard events.
   React.useEffect(() => {
-    (window as any).__forgeOpenSearch = openPalette;
+    (window as any).__gosazOpenSearch = openPalette;
     return () => {
-      if ((window as any).__forgeOpenSearch === openPalette) {
-        delete (window as any).__forgeOpenSearch;
+      if ((window as any).__gosazOpenSearch === openPalette) {
+        delete (window as any).__gosazOpenSearch;
       }
     };
   }, [openPalette]);

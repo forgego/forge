@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	apierrors "github.com/forgego/forge/api/errors"
 	"github.com/forgego/forge/api/permissions"
 	"github.com/forgego/forge/db"
@@ -104,15 +104,15 @@ func newSemanticsFixture(t *testing.T) *semanticsFixture {
 	manager, err := orm.NewManagerWithDB[RESTSemanticsModel]("rest_semantics_models", database)
 	require.NoError(t, err)
 
-	vs := forgeapi.NewBaseViewSet(
-		func() forgeapi.Serializer { return forgeapi.NewBaseSerializer(nil) },
+	vs := gosazapi.NewBaseViewSet(
+		func() gosazapi.Serializer { return gosazapi.NewBaseSerializer(nil) },
 		manager,
 		&RESTSemanticsModel{},
 	)
 	vs.Authentication = nil
 	vs.Permissions = []permissions.Permission{restSemanticsPermission{}}
 
-	apiRouter := forgeapi.NewRouter("/api/v1")
+	apiRouter := gosazapi.NewRouter("/api/v1")
 	apiRouter.Register("items", vs)
 
 	mux := server.NewRouter()

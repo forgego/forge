@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/cli/core"
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 )
 
 func TestRollbackUsesSelectedMigrationDirectory(t *testing.T) {
@@ -139,7 +139,7 @@ func TestSquashReportsUnavailableForSelectedDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = command.Execute(&core.Context{Cmd: def}, []string{"000001", "000002", "combined"})
-	if !forgeerrors.IsNotImplemented(err) {
+	if !gosazerrors.IsNotImplemented(err) {
 		t.Fatalf("expected unavailable squash, got %v", err)
 	}
 	if !strings.Contains(def.Flags().Lookup("path").Usage, "not implemented") {

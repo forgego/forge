@@ -20,7 +20,7 @@ func TestCLIMakemigrations(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	workdir, cleanup := testhelpers.TempWorkdir(t, "forge-e2e-")
+	workdir, cleanup := testhelpers.TempWorkdir(t, "gosaz-e2e-")
 	defer cleanup()
 
 	// Create a sample models directory
@@ -92,7 +92,7 @@ func TestCLIApplyMigration(t *testing.T) {
 	defer cleanup()
 	defer db.Close()
 
-	workdir, cleanupWd := testhelpers.TempWorkdir(t, "forge-e2e-apply-")
+	workdir, cleanupWd := testhelpers.TempWorkdir(t, "gosaz-e2e-apply-")
 	defer cleanupWd()
 
 	// Create migrations directory with sample migration
@@ -116,13 +116,13 @@ func TestCLIApplyMigration(t *testing.T) {
 	require.NoError(t, err)
 	password, _ := databaseURL.User.Password()
 	env := map[string]string{
-		"FORGE_DATABASE_DRIVER":   "postgres",
-		"FORGE_DATABASE_HOST":     databaseURL.Hostname(),
-		"FORGE_DATABASE_PORT":     databaseURL.Port(),
-		"FORGE_DATABASE_USER":     databaseURL.User.Username(),
-		"FORGE_DATABASE_PASSWORD": password,
-		"FORGE_DATABASE_NAME":     strings.TrimPrefix(databaseURL.Path, "/"),
-		"FORGE_DATABASE_SSLMODE":  databaseURL.Query().Get("sslmode"),
+		"GOSAZ_DATABASE_DRIVER":   "postgres",
+		"GOSAZ_DATABASE_HOST":     databaseURL.Hostname(),
+		"GOSAZ_DATABASE_PORT":     databaseURL.Port(),
+		"GOSAZ_DATABASE_USER":     databaseURL.User.Username(),
+		"GOSAZ_DATABASE_PASSWORD": password,
+		"GOSAZ_DATABASE_NAME":     strings.TrimPrefix(databaseURL.Path, "/"),
+		"GOSAZ_DATABASE_SSLMODE":  databaseURL.Query().Get("sslmode"),
 	}
 	stdout, stderr, err := testhelpers.RunCLI(ctx, workdir, env, []string{"migrate", "up"}, 15*time.Second)
 
@@ -149,20 +149,20 @@ func TestCLIStatus(t *testing.T) {
 	}
 	defer cleanup()
 
-	workdir, cleanupWd := testhelpers.TempWorkdir(t, "forge-e2e-status-")
+	workdir, cleanupWd := testhelpers.TempWorkdir(t, "gosaz-e2e-status-")
 	defer cleanupWd()
 
 	databaseURL, err := url.Parse(dsn)
 	require.NoError(t, err)
 	password, _ := databaseURL.User.Password()
 	env := map[string]string{
-		"FORGE_DATABASE_DRIVER":   "postgres",
-		"FORGE_DATABASE_HOST":     databaseURL.Hostname(),
-		"FORGE_DATABASE_PORT":     databaseURL.Port(),
-		"FORGE_DATABASE_USER":     databaseURL.User.Username(),
-		"FORGE_DATABASE_PASSWORD": password,
-		"FORGE_DATABASE_NAME":     strings.TrimPrefix(databaseURL.Path, "/"),
-		"FORGE_DATABASE_SSLMODE":  databaseURL.Query().Get("sslmode"),
+		"GOSAZ_DATABASE_DRIVER":   "postgres",
+		"GOSAZ_DATABASE_HOST":     databaseURL.Hostname(),
+		"GOSAZ_DATABASE_PORT":     databaseURL.Port(),
+		"GOSAZ_DATABASE_USER":     databaseURL.User.Username(),
+		"GOSAZ_DATABASE_PASSWORD": password,
+		"GOSAZ_DATABASE_NAME":     strings.TrimPrefix(databaseURL.Path, "/"),
+		"GOSAZ_DATABASE_SSLMODE":  databaseURL.Query().Get("sslmode"),
 	}
 	stdout, _, err := testhelpers.RunCLI(ctx, workdir, env, []string{"migrate", "status"}, 10*time.Second)
 

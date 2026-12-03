@@ -12,8 +12,8 @@ import (
 // NewConfig must not print the ephemeral-secret warnings: every CLI command
 // loads the config, and only server startup reports them (#294).
 func TestNewConfigDoesNotLogSecretWarnings(t *testing.T) {
-	t.Setenv("FORGE_SECURITY_SECRET_KEY", "")
-	t.Setenv("FORGE_SECURITY_SESSION_SECRET", "change-me")
+	t.Setenv("GOSAZ_SECURITY_SECRET_KEY", "")
+	t.Setenv("GOSAZ_SECURITY_SESSION_SECRET", "change-me")
 	var buf bytes.Buffer
 	prev := log.Writer()
 	log.SetOutput(&buf)

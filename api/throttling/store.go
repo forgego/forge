@@ -40,7 +40,7 @@ func allow(store Store, r *http.Request, key string) (bool, time.Duration) {
 			// logging or letting through uncounted.
 			return false, 0
 		}
-		stdlog.Printf("forge/throttling: store error, allowing request: %v", err)
+		stdlog.Printf("gosaz/throttling: store error, allowing request: %v", err)
 		return true, 0
 	}
 	return allowed, retryAfter

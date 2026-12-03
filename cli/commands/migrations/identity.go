@@ -79,9 +79,8 @@ func applyIdentityMigrations(ctx context.Context, database *db.DB, out io.Writer
 	return nil
 }
 
-// renderIdentityStatus prints the built-in identity migration state when
-// either gosaz_identity_migrations or its legacy name exists. It never creates
-// the tracking table.
+// renderIdentityStatus prints the built-in identity migration state when its
+// tracking table exists. It never creates the tracking table.
 func renderIdentityStatus(ctx context.Context, database *db.DB, out io.Writer) {
 	exists, err := embeddedmigrate.TableExists(ctx, database, identity.MigrationsTable)
 	if err != nil {
@@ -89,14 +88,7 @@ func renderIdentityStatus(ctx context.Context, database *db.DB, out io.Writer) {
 		return
 	}
 	if !exists {
-		exists, err = embeddedmigrate.TableExists(ctx, database, identity.LegacyMigrationsTable)
-		if err != nil {
-			fmt.Fprintf(out, "\n[WARN] Identity tables: %v\n", err)
-			return
-		}
-		if !exists {
-			return
-		}
+		return
 	}
 	latest, err := identity.LatestVersion(database.Driver)
 	if err != nil {

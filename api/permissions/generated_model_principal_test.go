@@ -10,7 +10,7 @@ import (
 	"github.com/forgego/forge/identity/principal"
 )
 
-// generatedMember mirrors the primary key spelling produced by Forge's model
+// generatedMember mirrors the primary key spelling produced by Gosaz's model
 // generator and the active-account field used by generated auth models.
 type generatedMember struct {
 	Id       int64

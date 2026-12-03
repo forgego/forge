@@ -29,7 +29,7 @@ func TestConsumerJourney(t *testing.T) {
 
 	projectDir := filepath.Join(workdir, "consumer")
 	app := &journeyApp{t: t, ctx: ctx, dir: projectDir, env: dbEnv, db: database}
-	app.forgeIn(workdir, "new", "consumer", "--path", projectDir,
+	app.sazIn(workdir, "new", "consumer", "--path", projectDir,
 		"--template", "simple", "--database", "postgres", "--docker=false")
 	require.NoError(t, patchGeneratedProject(projectDir))
 	discloseLocalReplace(t, projectDir)
@@ -57,11 +57,11 @@ func TestConsumerJourney(t *testing.T) {
 
 	port := randomPort(t)
 	updateServerPort(t, filepath.Join(projectDir, "config", "config.yaml"), port)
-	app.forge("generate", "--api", "--models", "./app/work", "--output", "./app/work")
+	app.saz("generate", "--api", "--models", "./app/work", "--output", "./app/work")
 	app.goCmd("mod", "tidy")
 	generatedHashes := hashConsumerGeneratedFiles(t, projectDir)
-	app.forge("makemigrations", "initial", "--auto", "--models", "./app/work")
-	app.forge("migrate", "up")
+	app.saz("makemigrations", "initial", "--auto", "--models", "./app/work")
+	app.saz("migrate", "up")
 	app.goCmd("build", "./...")
 	app.goCmd("build", "-o", filepath.Join("bin", serverBinaryName()), "./cmd/server")
 

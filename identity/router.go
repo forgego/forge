@@ -5,11 +5,11 @@ import (
 
 	"github.com/forgego/forge/identity/handlers"
 	"github.com/forgego/forge/identity/middleware"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 // RegisterRoutes registers all user system routes
-func (us *IdentitySystem) RegisterRoutes(router *forgehttp.Router) {
+func (us *IdentitySystem) RegisterRoutes(router *gosazhttp.Router) {
 	// Create handlers
 	userHandler := handlers.NewUserHandler(us.UserService)
 	authHandler := handlers.NewAuthHandler(us.AuthService, us.UserService, us.BackendRegistry)
@@ -21,7 +21,7 @@ func (us *IdentitySystem) RegisterRoutes(router *forgehttp.Router) {
 	)
 
 	// Auth routes (public)
-	router.Route("/api/auth", func(sub *forgehttp.Router) {
+	router.Route("/api/auth", func(sub *gosazhttp.Router) {
 		sub.Post("/register", authHandler.Register)
 		sub.Post("/login", authHandler.Login)
 		// Wrap handler with middleware
@@ -34,7 +34,7 @@ func (us *IdentitySystem) RegisterRoutes(router *forgehttp.Router) {
 	})
 
 	// User routes (protected)
-	router.Route("/api/users", func(sub *forgehttp.Router) {
+	router.Route("/api/users", func(sub *gosazhttp.Router) {
 		// Apply authentication middleware to all user routes
 		sub.Use(authMiddleware.RequireAuth)
 

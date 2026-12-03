@@ -2,10 +2,10 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
 import fs from 'node:fs';
 import path from 'node:path';
 
-const adminUser = process.env.FORGE_ADMIN_USERNAME || 'admin';
-const adminPass = process.env.FORGE_ADMIN_PASSWORD || 'admin123';
+const adminUser = process.env.GOSAZ_ADMIN_USERNAME || 'admin';
+const adminPass = process.env.GOSAZ_ADMIN_PASSWORD || 'admin123';
 const rootDir = path.resolve(process.cwd(), '..');
-const serverBaseUrl = process.env.FORGE_SERVER_BASE_URL || `http://localhost:${process.env.FORGE_SERVER_PORT || '8020'}`;
+const serverBaseUrl = process.env.GOSAZ_SERVER_BASE_URL || `http://localhost:${process.env.GOSAZ_SERVER_PORT || '8020'}`;
 
 test.describe('Ecommerce Framework Features', () => {
   test('REST API resources are reachable', async ({ request }) => {
@@ -130,7 +130,7 @@ test.describe('Ecommerce Framework Features', () => {
     expect(openapiResp.ok()).toBeTruthy();
     const openapi = await openapiResp.json();
     expect(openapi.openapi).toBe('3.0.3');
-    expect(openapi.info.title).toContain('Forge Ecommerce Reference API');
+    expect(openapi.info.title).toContain('Gosaz Ecommerce Reference API');
     expect(openapi.paths['/api/v1/catalog/search']).toBeDefined();
     expect(openapi.paths['/api/v1/orders/checkout']).toBeDefined();
 
@@ -178,7 +178,7 @@ test.describe('Ecommerce Framework Features', () => {
     // 5. Storefront UI in browser
     await page.goto(`${serverBaseUrl}/`);
     await expect(page.locator('h1')).toContainText('An ecommerce app');
-    await expect(page.locator('.brand')).toContainText('Forge');
+    await expect(page.locator('.brand')).toContainText('Gosaz');
     await expect(page.locator('#productGrid')).toBeVisible();
     await expect(page.locator('#api-console')).toBeVisible();
 

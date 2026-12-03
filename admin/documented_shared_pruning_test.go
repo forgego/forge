@@ -17,7 +17,7 @@ func TestAdminSharedTokenWritesPruneExpiredRows(t *testing.T) {
 	if err := site.UseDatabaseStores(ctx); err != nil {
 		t.Fatal(err)
 	}
-	_, err := database.ExecContext(ctx, "INSERT INTO forge_admin_tokens (token_hash, username, created_at, expires_at) VALUES ($1,$2,$3,$4)", "expired", "old", time.Now().Add(-2*time.Hour).UTC(), time.Now().Add(-time.Hour).UnixMilli())
+	_, err := database.ExecContext(ctx, "INSERT INTO gosaz_admin_tokens (token_hash, username, created_at, expires_at) VALUES ($1,$2,$3,$4)", "expired", "old", time.Now().Add(-2*time.Hour).UTC(), time.Now().Add(-time.Hour).UnixMilli())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func TestAdminSharedTokenWritesPruneExpiredRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	var count int
-	if err := database.QueryRowContext(ctx, "SELECT count(*) FROM forge_admin_tokens WHERE token_hash='expired'").Scan(&count); err != nil {
+	if err := database.QueryRowContext(ctx, "SELECT count(*) FROM gosaz_admin_tokens WHERE token_hash='expired'").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count != 0 {

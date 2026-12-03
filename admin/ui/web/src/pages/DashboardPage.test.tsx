@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { ForgeAdmin } from "../lib/extensions/api";
+import { GosazAdmin } from "../lib/extensions/api";
 import DashboardPage from "./DashboardPage";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -53,7 +53,7 @@ vi.mock("recharts", async (importOriginal) => {
 
 describe("DashboardPage", () => {
   it("renders a registered widget in a nested dashboard layout", async () => {
-    ForgeAdmin.registerWidget("plugin-inventory", ({ config, data }) => (
+    GosazAdmin.registerWidget("plugin-inventory", ({ config, data }) => (
       <p>{config.title}: {data}</p>
     ));
 

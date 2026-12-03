@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 
 // Opt-in: the Go CLI journey creates real apps/databases and consumer.json.
-const artifacts = process.env.FORGE_CONSUMER_ARTIFACTS;
+const artifacts = process.env.GOSAZ_CONSUMER_ARTIFACTS;
 const consumers = artifacts ? readdirSync(artifacts).flatMap(dir => {
   const file = join(artifacts, dir, 'consumer.json');
   return existsSync(file) ? [JSON.parse(readFileSync(file, 'utf8'))] : [];

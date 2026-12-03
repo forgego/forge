@@ -105,7 +105,7 @@ func TestUpAppliesAdditiveMigrationWithoutConfirmation(t *testing.T) {
 	}
 }
 
-func TestMakeMigrationsWarnsForGeneratedDropColumn(t *testing.T) {
+func TestMakeMigrationsWarnsOnGeneratedDropColumn(t *testing.T) {
 	models := t.TempDir()
 	dir := t.TempDir()
 	modelPath := filepath.Join(models, "models.go")

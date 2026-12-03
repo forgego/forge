@@ -12,7 +12,7 @@ import (
 
 	"github.com/forgego/forge/admin/api/rest"
 	admincore "github.com/forgego/forge/admin/core"
-	forgeapi "github.com/forgego/forge/api"
+	gosazapi "github.com/forgego/forge/api"
 	apicore "github.com/forgego/forge/api/core"
 	"github.com/forgego/forge/audit"
 	"github.com/forgego/forge/db"
@@ -156,8 +156,8 @@ func TestOperationOnlyFieldsBlocked_GenericPatchRejected(t *testing.T) {
 	})
 
 	t.Run("viewset generic PATCH rejected and row unchanged", func(t *testing.T) {
-		vs := forgeapi.NewBaseViewSet(
-			func() forgeapi.Serializer { return forgeapi.NewBaseSerializer(nil) },
+		vs := gosazapi.NewBaseViewSet(
+			func() gosazapi.Serializer { return gosazapi.NewBaseSerializer(nil) },
 			manager,
 			&TestOrderModel{},
 		)
@@ -165,7 +165,7 @@ func TestOperationOnlyFieldsBlocked_GenericPatchRejected(t *testing.T) {
 		vs.Authentication = nil
 		vs.Permissions = nil
 
-		apiRouter := forgeapi.NewRouter("/api/v1")
+		apiRouter := gosazapi.NewRouter("/api/v1")
 		apiRouter.Register("orders", vs)
 		mux := server.NewRouter()
 		apiRouter.RegisterRoutes(mux)
@@ -191,8 +191,8 @@ func TestOperationOnlyFieldsBlocked_GenericPatchRejected(t *testing.T) {
 	})
 
 	t.Run("viewset generic PUT rejected and row unchanged", func(t *testing.T) {
-		vs := forgeapi.NewBaseViewSet(
-			func() forgeapi.Serializer { return forgeapi.NewBaseSerializer(nil) },
+		vs := gosazapi.NewBaseViewSet(
+			func() gosazapi.Serializer { return gosazapi.NewBaseSerializer(nil) },
 			manager,
 			&TestOrderModel{},
 		)
@@ -200,7 +200,7 @@ func TestOperationOnlyFieldsBlocked_GenericPatchRejected(t *testing.T) {
 		vs.Authentication = nil
 		vs.Permissions = nil
 
-		apiRouter := forgeapi.NewRouter("/api/v1")
+		apiRouter := gosazapi.NewRouter("/api/v1")
 		apiRouter.Register("orders", vs)
 		mux := server.NewRouter()
 		apiRouter.RegisterRoutes(mux)
@@ -218,8 +218,8 @@ func TestOperationOnlyFieldsBlocked_GenericPatchRejected(t *testing.T) {
 	})
 
 	t.Run("viewset generic update of allowed field succeeds", func(t *testing.T) {
-		vs := forgeapi.NewBaseViewSet(
-			func() forgeapi.Serializer { return forgeapi.NewBaseSerializer(nil) },
+		vs := gosazapi.NewBaseViewSet(
+			func() gosazapi.Serializer { return gosazapi.NewBaseSerializer(nil) },
 			manager,
 			&TestOrderModel{},
 		)
@@ -227,7 +227,7 @@ func TestOperationOnlyFieldsBlocked_GenericPatchRejected(t *testing.T) {
 		vs.Authentication = nil
 		vs.Permissions = nil
 
-		apiRouter := forgeapi.NewRouter("/api/v1")
+		apiRouter := gosazapi.NewRouter("/api/v1")
 		apiRouter.Register("orders", vs)
 		mux := server.NewRouter()
 		apiRouter.RegisterRoutes(mux)

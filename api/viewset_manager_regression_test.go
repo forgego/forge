@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/require"
 )
 
@@ -148,7 +148,7 @@ func TestViewSet_BuiltWithManager_CreateRetrieveListSucceed(t *testing.T) {
 
 	router := NewRouter("/api")
 	router.Register("widgets", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	// Create via the bare manager (exercises getManager needing Create).

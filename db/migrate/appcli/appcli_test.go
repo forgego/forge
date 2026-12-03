@@ -32,7 +32,7 @@ func TestAppCLIProtocolAndPassthrough(t *testing.T) {
 	handled, err = HandleWithIO(nil, nil, []string{"migrate", "__protocol"}, &out, &errOut)
 	require.NoError(t, err)
 	require.True(t, handled)
-	require.Contains(t, out.String(), "forge-migrate-protocol=1")
+	require.Contains(t, out.String(), "gosaz-migrate-protocol=1")
 }
 
 func TestAppCLIRejectsPathFlag(t *testing.T) {
@@ -47,7 +47,7 @@ func TestAppCLIEmbeddedMixedSQLAndGoLifecycle(t *testing.T) {
 	cfg, dbPath := newTestSQLiteConfig(t)
 	sqlFS := fstest.MapFS{
 		"000001_init.sql": &fstest.MapFile{
-			Data: []byte("CREATE TABLE widgets (id INTEGER PRIMARY KEY, label TEXT NOT NULL);\n-- forge:down\nDROP TABLE widgets;\n"),
+			Data: []byte("CREATE TABLE widgets (id INTEGER PRIMARY KEY, label TEXT NOT NULL);\n-- gosaz:down\nDROP TABLE widgets;\n"),
 		},
 	}
 	goSrc := runner.SliceSource([]runner.Migration{

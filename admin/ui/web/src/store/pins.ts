@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export const PINS_STORAGE_KEY = "forge.admin.pins";
+export const PINS_STORAGE_KEY = "gosaz.admin.pins";
 
 export interface PinsState {
   pins: string[];

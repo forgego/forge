@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-const username = process.env.FORGE_ADMIN_USERNAME || 'admin';
-const password = process.env.FORGE_ADMIN_PASSWORD || 'admin123';
+const username = process.env.GOSAZ_ADMIN_USERNAME || 'admin';
+const password = process.env.GOSAZ_ADMIN_PASSWORD || 'admin123';
 
 async function login(page) {
   await page.goto('login');

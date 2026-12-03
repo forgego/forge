@@ -32,7 +32,7 @@ func TestMalformedLoggingOutputsWarnsOnServerStart(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	require.NoError(t, srv.serveUntil(ctx, nil))
-	assert.Contains(t, logged.String(), "forge/server: WARNING: logging.outputs is malformed and was ignored")
+	assert.Contains(t, logged.String(), "gosaz/server: WARNING: logging.outputs is malformed and was ignored")
 }
 
 func TestValidLoggingOutputsDoNotWarnOnServerStart(t *testing.T) {

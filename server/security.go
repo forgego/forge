@@ -46,7 +46,7 @@ func (c *CSRF) Middleware() func(http.Handler) http.Handler {
 
 type csrfCheckedKey struct{}
 
-// CSRFChecked reports whether Forge's CSRF middleware allowed the request.
+// CSRFChecked reports whether Gosaz's CSRF middleware allowed the request.
 func CSRFChecked(r *http.Request) bool {
 	checked, _ := r.Context().Value(csrfCheckedKey{}).(bool)
 	return checked
@@ -61,7 +61,7 @@ type SessionManager struct {
 func NewSessionManager(secretKey []byte, store ...scs.Store) *SessionManager {
 	sessionManager := scs.New()
 	sessionManager.Lifetime = 24 * time.Hour
-	sessionManager.Cookie.Name = "forge_session"
+	sessionManager.Cookie.Name = "gosaz_session"
 	sessionManager.Cookie.HttpOnly = true
 	sessionManager.Cookie.Secure = false // Set to true in production
 	sessionManager.Cookie.SameSite = http.SameSiteStrictMode

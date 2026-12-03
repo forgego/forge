@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -171,20 +171,20 @@ func TestViewSetSerializerOutput_FieldVisibility(t *testing.T) {
 				Methods: []string{http.MethodGet},
 				Detail:  true,
 			}, func(w http.ResponseWriter, r *http.Request) {
-				id, err := strconv.ParseInt(forgehttp.URLParam(r, "id"), 10, 64)
+				id, err := strconv.ParseInt(gosazhttp.URLParam(r, "id"), 10, 64)
 				if err != nil {
-					_ = forgehttp.SendError(w, http.StatusBadRequest, "invalid id")
+					_ = gosazhttp.SendError(w, http.StatusBadRequest, "invalid id")
 					return
 				}
 				item, err := qs.Get(r.Context(), id)
 				if err != nil {
-					_ = forgehttp.SendError(w, http.StatusNotFound, "not found")
+					_ = gosazhttp.SendError(w, http.StatusNotFound, "not found")
 					return
 				}
-				_ = forgehttp.SendJSON(w, http.StatusOK, vs.serializeResponse(item))
+				_ = gosazhttp.SendJSON(w, http.StatusOK, vs.serializeResponse(item))
 			})
 
-			httpRouter := forgehttp.NewRouter()
+			httpRouter := gosazhttp.NewRouter()
 			apiRouter.RegisterRoutes(httpRouter)
 
 			var req *http.Request

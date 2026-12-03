@@ -25,7 +25,7 @@ func TestProjectTemplateSecurity(t *testing.T) {
 		"new", "fresh-project", "--path", projectDir,
 		"--template", "simple", "--database", "sqlite", "--docker=false",
 	}, 30*time.Second)
-	require.NoError(t, err, "forge new output: %s", stdout)
+	require.NoError(t, err, "saz new output: %s", stdout)
 	requireNoWeakTemplateValues(t, projectDir)
 	generatedSecrets := readGeneratedSecrets(t, filepath.Join(projectDir, ".env"))
 

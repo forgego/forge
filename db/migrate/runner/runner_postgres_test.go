@@ -28,12 +28,12 @@ func postgresDB(t *testing.T, dsn string) *sql.DB {
 
 func testPostgres(t *testing.T) (*sql.DB, string, string) {
 	t.Helper()
-	dsn := os.Getenv("FORGE_TEST_DATABASE_URL")
+	dsn := os.Getenv("GOSAZ_TEST_DATABASE_URL")
 	if dsn == "" {
-		if os.Getenv("FORGE_REQUIRE_DB") == "1" {
-			t.Fatal("FORGE_TEST_DATABASE_URL is required for PostgreSQL migration tests")
+		if os.Getenv("GOSAZ_REQUIRE_DB") == "1" {
+			t.Fatal("GOSAZ_TEST_DATABASE_URL is required for PostgreSQL migration tests")
 		}
-		t.Skip("FORGE_TEST_DATABASE_URL is unset")
+		t.Skip("GOSAZ_TEST_DATABASE_URL is unset")
 	}
 	admin := postgresDB(t, dsn)
 	schema := fmt.Sprintf("runner_test_%d", time.Now().UnixNano())
@@ -66,55 +66,11 @@ func TestPostgresCompetingWriters(t *testing.T) {
 	testCompetingWriters(t, db, postgresDB(t, dsn), Config{Driver: "postgresql", Schema: schema})
 }
 
-func TestPostgresAdoptsDefaultLegacyLedger(t *testing.T) {
-	db, _, schema := testPostgres(t)
-	ctx := t.Context()
-	first := Migration{Version: 1, Name: "first", UpSQL: "CREATE TABLE first(id INTEGER);"}
-	second := Migration{Version: 2, Name: "second", UpSQL: "CREATE TABLE second(id INTEGER);"}
-
-	legacy := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, Table: "forge_migrations"}, SliceSource([]Migration{first}))
-	must(t, legacy.Apply(ctx))
-
-	current := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{first, second}))
-	status, err := current.Status(ctx)
-	must(t, err)
-	if len(status.Applied) != 1 || status.Applied[0].Version != 1 || len(status.Pending) != 1 || status.Pending[0].Version != 2 {
-		t.Fatalf("status before adoption = %+v", status)
-	}
-	if count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename='forge_migrations'") != 1 ||
-		count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename='gosaz_migrations'") != 0 {
-		t.Fatal("read-only status renamed the legacy ledger")
-	}
-
-	must(t, current.Apply(ctx))
-	if count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename IN ('gosaz_migrations', 'gosaz_migrations_meta')") != 2 ||
-		count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename IN ('forge_migrations', 'forge_migrations_meta')") != 0 {
-		t.Fatal("apply did not rename the legacy ledger and metadata")
-	}
-	if count(t, db, "SELECT count(*) FROM gosaz_migrations") != 2 {
-		t.Fatal("apply did not preserve the ledger rows and apply only the pending migration")
-	}
-}
-
-func TestPostgresRejectsBothDefaultLedgers(t *testing.T) {
-	db, _, schema := testPostgres(t)
-	ctx := t.Context()
-	migration := Migration{Version: 1, UpSQL: "SELECT 1;"}
-	must(t, newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, Table: LegacyDefaultTable}, SliceSource([]Migration{migration})).Apply(ctx))
-	must(t, newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema, Table: DefaultTable}, SliceSource([]Migration{migration})).Apply(ctx))
-
-	err := newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{migration})).Apply(ctx)
-	if err == nil || !strings.Contains(err.Error(), "both gosaz_migrations and forge_migrations exist; keep the one in use and drop the other") {
-		t.Fatalf("got %v, want both-ledgers error", err)
-	}
-}
-
 func TestPostgresFreshDefaultLedger(t *testing.T) {
 	db, _, schema := testPostgres(t)
 	must(t, newRunner(t, db, Config{Driver: DriverPostgres, Schema: schema}, SliceSource([]Migration{{Version: 1, UpSQL: "SELECT 1;"}})).Apply(t.Context()))
-	if count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename='gosaz_migrations'") != 1 ||
-		count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename='forge_migrations'") != 0 {
-		t.Fatal("fresh apply did not create only gosaz_migrations")
+	if count(t, db, "SELECT count(*) FROM pg_tables WHERE schemaname=current_schema() AND tablename='gosaz_migrations'") != 1 {
+		t.Fatal("fresh apply did not create gosaz_migrations")
 	}
 }
 
@@ -242,7 +198,7 @@ func TestPostgresReadOnlyGuard(t *testing.T) {
 }
 
 func TestPostgresLegacyLedgers(t *testing.T) {
-	for _, legacy := range []string{"schema_migrations", "forge_identity_migrations"} {
+	for _, legacy := range []string{"schema_migrations", "gosaz_identity_migrations"} {
 		t.Run(legacy, func(t *testing.T) {
 			db, _, schema := testPostgres(t)
 			execSQL(t, db, "CREATE TABLE "+legacy+"(version BIGINT, dirty BOOLEAN)")

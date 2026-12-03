@@ -7,7 +7,7 @@ import (
 	"github.com/forgego/forge/api"
 	"github.com/forgego/forge/identity/serializers"
 	"github.com/forgego/forge/identity/service"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 )
 
 // UserHandler handles user management endpoints
@@ -79,8 +79,8 @@ func (h *UserHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	// Parse request
 	var data map[string]interface{}
-	if err := forgehttp.GetJSON(r, &data); err != nil {
-		forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+	if err := gosazhttp.GetJSON(r, &data); err != nil {
+		gosazhttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 
@@ -88,7 +88,7 @@ func (h *UserHandler) Create(w http.ResponseWriter, r *http.Request) {
 	serializer := serializers.NewUserSerializer()
 	serializer.BaseSerializer = api.NewBaseSerializer(data)
 	if err := serializer.Validate(); err != nil {
-		forgehttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
+		gosazhttp.SendJSON(w, http.StatusBadRequest, map[string]interface{}{
 			"errors": serializer.Errors(),
 		})
 		return
@@ -116,7 +116,7 @@ func (h *UserHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	// Serialize response
 	response := serializers.FromUser(user).ToJSONMap()
-	forgehttp.SendJSON(w, http.StatusCreated, response)
+	gosazhttp.SendJSON(w, http.StatusCreated, response)
 }
 
 // Retrieve handles GET /users/{id}/
@@ -124,10 +124,10 @@ func (h *UserHandler) Retrieve(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	// Get ID from URL
-	idStr := forgehttp.GetParam(r, "id")
+	idStr := gosazhttp.GetParam(r, "id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		forgehttp.SendError(w, http.StatusBadRequest, "Invalid ID")
+		gosazhttp.SendError(w, http.StatusBadRequest, "Invalid ID")
 		return
 	}
 	if !authorizeUser(w, r, id, accessRead) {
@@ -143,7 +143,7 @@ func (h *UserHandler) Retrieve(w http.ResponseWriter, r *http.Request) {
 
 	// Serialize response
 	response := serializers.FromUser(user).ToJSONMap()
-	forgehttp.SendJSON(w, http.StatusOK, response)
+	gosazhttp.SendJSON(w, http.StatusOK, response)
 }
 
 // Update handles PUT /users/{id}/
@@ -151,10 +151,10 @@ func (h *UserHandler) Update(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	// Get ID from URL
-	idStr := forgehttp.GetParam(r, "id")
+	idStr := gosazhttp.GetParam(r, "id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		forgehttp.SendError(w, http.StatusBadRequest, "Invalid ID")
+		gosazhttp.SendError(w, http.StatusBadRequest, "Invalid ID")
 		return
 	}
 	if !authorizeUser(w, r, id, accessUpdate) {
@@ -163,8 +163,8 @@ func (h *UserHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	// Parse request
 	var data map[string]interface{}
-	if err := forgehttp.GetJSON(r, &data); err != nil {
-		forgehttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
+	if err := gosazhttp.GetJSON(r, &data); err != nil {
+		gosazhttp.SendError(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 	if _, active := data["is_active"]; active {
@@ -215,7 +215,7 @@ func (h *UserHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	// Serialize response
 	response := serializers.FromUser(user).ToJSONMap()
-	forgehttp.SendJSON(w, http.StatusOK, response)
+	gosazhttp.SendJSON(w, http.StatusOK, response)
 }
 
 // Delete handles DELETE /users/{id}/
@@ -223,10 +223,10 @@ func (h *UserHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	// Get ID from URL
-	idStr := forgehttp.GetParam(r, "id")
+	idStr := gosazhttp.GetParam(r, "id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		forgehttp.SendError(w, http.StatusBadRequest, "Invalid ID")
+		gosazhttp.SendError(w, http.StatusBadRequest, "Invalid ID")
 		return
 	}
 	if !authorizeUser(w, r, id, accessAdmin) {

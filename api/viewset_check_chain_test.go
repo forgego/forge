@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/forgego/forge/orm"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -86,7 +86,7 @@ func TestBaseViewSetList_DynamicChainResultIsConfigurationError(t *testing.T) {
 			vs := newCheckViewSet(queryset)
 			router := NewRouter("/api")
 			router.Register("widgets", vs) // statically unknowable: must not panic
-			handler := forgehttp.NewRouter()
+			handler := gosazhttp.NewRouter()
 			router.RegisterRoutes(handler)
 
 			unfiltered := httptest.NewRecorder()

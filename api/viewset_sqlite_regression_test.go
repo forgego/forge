@@ -15,7 +15,7 @@ import (
 	"github.com/forgego/forge/db"
 	"github.com/forgego/forge/orm"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -48,7 +48,7 @@ func newAPISQLiteSerializer() Serializer {
 	return &apiSQLiteSerializer{BaseSerializer: NewBaseSerializer(make(map[string]interface{}))}
 }
 
-func setupAPISQLiteViewSet(t *testing.T) (*orm.Manager[apiSQLiteModel], *forgehttp.Router) {
+func setupAPISQLiteViewSet(t *testing.T) (*orm.Manager[apiSQLiteModel], *gosazhttp.Router) {
 	t.Helper()
 	database, err := db.NewDBWithDriver("sqlite3", filepath.Join(t.TempDir(), "api.sqlite"), db.WithMaxOpenConns(1))
 	require.NoError(t, err)
@@ -66,7 +66,7 @@ func setupAPISQLiteViewSet(t *testing.T) (*orm.Manager[apiSQLiteModel], *forgeht
 	vs.ReadOnlyRequestFields = NonEditableFields(&apiSQLiteModel{})
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return manager, handler
 }
@@ -143,7 +143,7 @@ func TestGeneratedShapeViewSet_DestroyProtectedParentReturns400(t *testing.T) {
 	viewset := &generatedShapeViewSet{BaseViewSet: NewBaseViewSet(newAPISQLiteSerializer, manager, &apiSQLiteModel{})}
 	router := NewRouter("/api/v1")
 	router.Register("products", viewset)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	rec := httptest.NewRecorder()

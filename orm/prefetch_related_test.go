@@ -111,11 +111,11 @@ func TestPrefetchRelated_Integration(t *testing.T) {
 	var tag1ID, tag2ID int64
 	err = database.QueryRow(`INSERT INTO tags (name) VALUES ($1) RETURNING id`, "Go").Scan(&tag1ID)
 	require.NoError(t, err)
-	err = database.QueryRow(`INSERT INTO tags (name) VALUES ($1) RETURNING id`, "Forge").Scan(&tag2ID)
+	err = database.QueryRow(`INSERT INTO tags (name) VALUES ($1) RETURNING id`, "Gosaz").Scan(&tag2ID)
 	require.NoError(t, err)
 
 	var articleID int64
-	err = database.QueryRow(`INSERT INTO articles (title, user_id, created_at) VALUES ($1, $2, $3) RETURNING id`, "Intro to Forge", userID, time.Now()).Scan(&articleID)
+	err = database.QueryRow(`INSERT INTO articles (title, user_id, created_at) VALUES ($1, $2, $3) RETURNING id`, "Intro to Gosaz", userID, time.Now()).Scan(&articleID)
 	require.NoError(t, err)
 
 	_, err = database.Exec(`INSERT INTO article_tags (article_id, tag_id) VALUES ($1, $2), ($1, $3)`, articleID, tag1ID, tag2ID)
@@ -151,7 +151,7 @@ func TestPrefetchRelated_Integration(t *testing.T) {
 		tagNames[tag.Name] = true
 	}
 	assert.True(t, tagNames["Go"])
-	assert.True(t, tagNames["Forge"])
+	assert.True(t, tagNames["Gosaz"])
 }
 
 func TestPrefetchRelated_BareSQLTx(t *testing.T) {

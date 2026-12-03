@@ -66,7 +66,7 @@ func (User) Fields() []schema.Field { return []schema.Field{schema.Int64("id").P
 
 func TestDependenciesIgnoreTablesCreatedByDownSQL(t *testing.T) {
 	dir := t.TempDir()
-	content := "CREATE TABLE users (id INTEGER PRIMARY KEY);\n-- forge:down\nCREATE TABLE archived (id INTEGER PRIMARY KEY);"
+	content := "CREATE TABLE users (id INTEGER PRIMARY KEY);\n-- gosaz:down\nCREATE TABLE archived (id INTEGER PRIMARY KEY);"
 	if err := os.WriteFile(filepath.Join(dir, "000001_users.sql"), []byte(content), 0600); err != nil {
 		t.Fatal(err)
 	}

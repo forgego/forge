@@ -119,7 +119,7 @@ import (
 )
 
 // Example represents an example model. Its Go fields come from the embedded
-// ExampleGenerated, which ` + "`forge generate`" + ` writes to gen.go from Fields().
+// ExampleGenerated, which ` + "`saz generate`" + ` writes to gen.go from Fields().
 type Example struct {
 	ExampleGenerated
 }

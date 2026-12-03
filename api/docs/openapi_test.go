@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -33,7 +33,7 @@ func TestOpenAPIHandlerServesInfoOnlyDocument(t *testing.T) {
 func TestOpenAPIRouteServesGeneratedDocument(t *testing.T) {
 	generator := NewOpenAPIGenerator("Shop API", "1.0.0")
 	generator.Description = "Catalog and orders"
-	router := forgehttp.NewRouter()
+	router := gosazhttp.NewRouter()
 	router.Get("/api/openapi.json", generator.Handler())
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/openapi.json", nil))

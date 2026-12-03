@@ -51,7 +51,7 @@ var backtickPathRoots = map[string]bool{
 	"stores":    true,
 	"utils":     true,
 	"validate":  true,
-	"forge":     true,
+	"gosaz":     true,
 	"docs":      true,
 	"docs-site": true,
 	"skills":    true,

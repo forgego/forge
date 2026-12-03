@@ -140,7 +140,7 @@ func Source() runner.Source {
 }
 `
 	require.NoError(t, os.WriteFile(filepath.Join(migDir, "registry.go"), []byte(registryGo), 0600))
-	require.NoError(t, os.WriteFile(filepath.Join(migDir, "000001_create_items.sql"), []byte("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\n-- forge:down\nDROP TABLE items;\n"), 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(migDir, "000001_create_items.sql"), []byte("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\n-- gosaz:down\nDROP TABLE items;\n"), 0600))
 
 	goMig := `package migrations
 
@@ -165,8 +165,8 @@ func init() {
 `
 	require.NoError(t, os.WriteFile(filepath.Join(migDir, "000002_seed_items.go"), []byte(goMig), 0600))
 
-	t.Setenv("FORGE_DATABASE_DRIVER", "sqlite3")
-	t.Setenv("FORGE_DATABASE_NAME", dbPath)
+	t.Setenv("GOSAZ_DATABASE_DRIVER", "sqlite3")
+	t.Setenv("GOSAZ_DATABASE_NAME", dbPath)
 	t.Setenv("GOFLAGS", "-mod=mod")
 
 	cwd, err := os.Getwd()

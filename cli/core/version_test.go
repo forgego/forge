@@ -28,7 +28,7 @@ func TestVersionFromBuildInfo(t *testing.T) {
 			info: &debug.BuildInfo{Main: debug.Module{Path: modulePath, Version: "(devel)"}},
 			want: fallbackVersion,
 		},
-		"forge as a dependency": {
+		"gosaz as a dependency": {
 			info: &debug.BuildInfo{
 				Main: debug.Module{Path: "example.com/app", Version: "(devel)"},
 				Deps: []*debug.Module{{Path: modulePath, Version: "v0.3.0"}},

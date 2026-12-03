@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/forgego/forge/db"
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"github.com/forgego/forge/internal/testutils"
 	"github.com/forgego/forge/schema"
 	"github.com/stretchr/testify/assert"
@@ -132,9 +132,9 @@ func TestAggregateValuesRejectedBeforeSQL(t *testing.T) {
 		assert.NotContains(t, err.Error(), "database is closed")
 	}
 	_, err = base.AggregateValues(context.Background(), Aggregate{Func: "SUM", Field: "unknown"})
-	assert.True(t, forgeerrors.IsInvalidInput(err))
+	assert.True(t, gosazerrors.IsInvalidInput(err))
 	_, err = base.AggregateValues(context.Background(), Aggregate{Func: "STDDEV", Field: "amount"})
-	assert.True(t, forgeerrors.IsNotImplemented(err))
+	assert.True(t, gosazerrors.IsNotImplemented(err))
 }
 
 func TestAggregateValuesPackageHelper(t *testing.T) {
@@ -161,7 +161,7 @@ func TestAggregateValuesPackageHelperUsesExportedCapability(t *testing.T) {
 	assert.Equal(t, map[string]any{"sentinel": true}, values)
 
 	_, err = AggregateValues(context.Background(), struct{ QuerySet[aggregateTestItem] }{querySet}, Count("id"))
-	assert.True(t, forgeerrors.IsNotImplemented(err))
+	assert.True(t, gosazerrors.IsNotImplemented(err))
 }
 
 func TestAggregateValuesToManyFilterAggregatesBaseRows(t *testing.T) {
@@ -191,7 +191,7 @@ func TestAggregateValuesDeferredFilterErrorOverridesAggregateChainError(t *testi
 	assert.NotContains(t, err.Error(), "database is closed")
 
 	_, err = base.Aggregate(Count("id")).All(context.Background())
-	assert.True(t, forgeerrors.IsNotImplemented(err))
+	assert.True(t, gosazerrors.IsNotImplemented(err))
 }
 
 func TestAggregateValuesMinMaxPreserveBinaryValues(t *testing.T) {
@@ -353,7 +353,7 @@ func TestAggregateValuesManyToManyRejectedBeforeSQL(t *testing.T) {
 	_, err = base.AggregateValues(context.Background(), Count("tags__id"))
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "database is closed")
-	assert.True(t, forgeerrors.IsNotImplemented(err))
+	assert.True(t, gosazerrors.IsNotImplemented(err))
 	assert.Contains(t, err.Error(), "tags__id")
 	assert.Contains(t, err.Error(), "aggregates across many-to-many relations are not supported yet")
 }
@@ -376,14 +376,14 @@ func TestAggregateValuesNonNumericSumAvgRejectedBeforeSQL(t *testing.T) {
 		_, err := baseItem.AggregateValues(ctx, agg)
 		require.Error(t, err)
 		assert.NotContains(t, err.Error(), "database is closed")
-		assert.True(t, forgeerrors.IsInvalidInput(err))
+		assert.True(t, gosazerrors.IsInvalidInput(err))
 	}
 
 	for _, agg := range []Aggregate{Sum("data"), Avg("data")} {
 		_, err := baseBlob.AggregateValues(ctx, agg)
 		require.Error(t, err)
 		assert.NotContains(t, err.Error(), "database is closed")
-		assert.True(t, forgeerrors.IsInvalidInput(err))
+		assert.True(t, gosazerrors.IsInvalidInput(err))
 	}
 
 	dbOpen := setupRelationTestDB(t)

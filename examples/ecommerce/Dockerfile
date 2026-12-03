@@ -1,4 +1,4 @@
-# Build from the repository root so the local Forge module is available.
+# Build from the repository root so the local Gosaz module is available.
 FROM node:26.8.1-alpine AS admin
 WORKDIR /src/admin/ui/web
 COPY admin/ui/web/package*.json ./
@@ -28,7 +28,7 @@ COPY --from=builder --chown=app:app /src/examples/ecommerce/templates ./template
 COPY --from=builder --chown=app:app /src/examples/ecommerce/static ./static
 RUN chown app:app /home/app
 USER app
-ENV FORGE_SERVER_HOST=0.0.0.0 FORGE_SERVER_PORT=8020
+ENV GOSAZ_SERVER_HOST=0.0.0.0 GOSAZ_SERVER_PORT=8020
 EXPOSE 8020
 HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --retries=3 \
   CMD wget --quiet --tries=1 --spider http://localhost:8020/health || exit 1

@@ -11,7 +11,7 @@ import (
 
 // Write-column rules for Manager.Create, Manager.Update and Manager.Save.
 //
-// Forge follows Django: the INSERT writes the value the instance holds, and a
+// Gosaz follows Django: the INSERT writes the value the instance holds, and a
 // schema Default is applied when the instance is constructed (by the API
 // viewset for keys a request omits, or by Manager.New / ApplyDefaults in Go
 // code), never at INSERT time. A Go struct cannot say "not set", so Create

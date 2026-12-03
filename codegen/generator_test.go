@@ -75,8 +75,8 @@ func (Product) Hooks() *schema.ModelHooks {
 	assert.Contains(t, string(apiBytes), "vs.ReadOnlyRequestFields = api.NonEditableFields(&Product{})")
 	assert.Contains(t, string(apiBytes), "vs.Filterable = api.FilterableFields(&Product{})")
 	assert.Contains(t, string(apiBytes), "vs.RejectUnknownRequestFields = true")
-	assert.Contains(t, string(apiBytes), "RegisterProductRoutes(router *forgehttp.Router)")
-	assert.Contains(t, string(apiBytes), "RegisterAPIRoutes(router *forgehttp.Router)")
+	assert.Contains(t, string(apiBytes), "RegisterProductRoutes(router *gosazhttp.Router)")
+	assert.Contains(t, string(apiBytes), "RegisterAPIRoutes(router *gosazhttp.Router)")
 }
 
 func TestModelGenerationEmitsSchemaMetadataForAdminRegistration(t *testing.T) {

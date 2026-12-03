@@ -131,7 +131,7 @@ func LoadSettings(cfg *Config) *Settings {
 	errorDefaults := DefaultErrorSettings()
 	return &Settings{
 		App: AppSettings{
-			Name:    cfg.GetString("app.name", "forge"),
+			Name:    cfg.GetString("app.name", "gosaz"),
 			Env:     cfg.GetString("app.env", "development"),
 			Debug:   cfg.GetBool("app.debug", false),
 			Version: cfg.GetString("app.version", "0.1.0"),
@@ -160,7 +160,7 @@ func LoadSettings(cfg *Config) *Settings {
 			Port:            cfg.GetInt("database.port", 5432),
 			User:            cfg.GetString("database.user", "postgres"),
 			Password:        cfg.GetString("database.password", ""),
-			Name:            cfg.GetString("database.name", "forge"),
+			Name:            cfg.GetString("database.name", "gosaz"),
 			SSLMode:         cfg.GetString("database.sslmode", "disable"),
 			MaxOpenConns:    cfg.GetInt("database.max_open_conns", 25),
 			MaxIdleConns:    cfg.GetInt("database.max_idle_conns", 5),
@@ -179,9 +179,9 @@ func LoadSettings(cfg *Config) *Settings {
 		Admin: AdminSettings{
 			Enabled:     cfg.GetBool("admin.enabled", true),
 			Path:        normalizePathPrefix(cfg.GetString("admin.path", "/admin")),
-			Title:       cfg.GetString("admin.title", "forge Admin"),
-			HeaderTitle: cfg.GetString("admin.header_title", "forge"),
-			SiteName:    cfg.GetString("admin.site_name", "forge"),
+			Title:       cfg.GetString("admin.title", "gosaz Admin"),
+			HeaderTitle: cfg.GetString("admin.header_title", "gosaz"),
+			SiteName:    cfg.GetString("admin.site_name", "gosaz"),
 		},
 		Logging: LoggingSettings{
 			Level:   cfg.GetString("logging.level", "info"),

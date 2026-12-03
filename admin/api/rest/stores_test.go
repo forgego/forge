@@ -78,8 +78,8 @@ func serveRouter(router *Router) http.Handler {
 }
 
 func TestRouterSetStores_HandlersUseTheConfiguredStores(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 	tokens := &recordingTokens{issued: map[string]string{}}
 	router := NewRouter(core.NewRegistry()).SetStores(Stores{Tokens: tokens, LoginAttempts: newLoginLimiter()}).SetUserRepository(adminTestUsers{
 		"admin": {ID: 1, Username: "admin", IsActive: true, IsStaff: true},
@@ -134,8 +134,8 @@ func TestAdminMiddlewareResolvesAndAuthorizesCurrentUserBeforeWrites(t *testing.
 }
 
 func TestRouterSetStores_StoreErrorsAreNotAuthenticationFailures(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 	router := NewRouter(core.NewRegistry()).SetStores(Stores{
 		Tokens: failingStores{}, SavedViews: failingStores{}, LoginAttempts: failingStores{},
 	})
@@ -153,8 +153,8 @@ func TestRouterSetStores_StoreErrorsAreNotAuthenticationFailures(t *testing.T) {
 }
 
 func TestRouter_NilStoresReturn503(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 
 	// 1. All stores nil: login returns 503
 	router := NewRouter(core.NewRegistry())

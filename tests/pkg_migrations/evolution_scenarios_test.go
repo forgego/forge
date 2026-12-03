@@ -211,7 +211,7 @@ func TestUnchangedModelsProduceNoChanges(t *testing.T) {
 	}
 
 	writeModels(scenarioModelsV1)
-	out, err := forgeRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	out, err := sazRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.sql"))
 
@@ -219,7 +219,7 @@ func TestUnchangedModelsProduceNoChanges(t *testing.T) {
 	require.Equal(t, []string{"000001_initial.sql"}, initialFiles)
 
 	for i := 0; i < 100; i++ {
-		noopOut, noopErr := forgeRun(t, "makemigrations", fmt.Sprintf("noop_%03d", i), "--auto", "--models", modelsDir, "--path", migrationsDir)
+		noopOut, noopErr := sazRun(t, "makemigrations", fmt.Sprintf("noop_%03d", i), "--auto", "--models", modelsDir, "--path", migrationsDir)
 		require.NoError(t, noopErr, noopOut)
 		require.Contains(t, noopOut, "No changes detected")
 		require.Equal(t, initialFiles, listMigrationFiles(t, migrationsDir), "run %d produced new migration files", i)
@@ -242,13 +242,13 @@ func TestProbableRenameWarnsAboutDataLoss(t *testing.T) {
 
 	// 1. Initial migration with field "name".
 	writeModels(scenarioModelsV1)
-	out, err := forgeRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	out, err := sazRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.sql"))
 
 	// 2. Rename field "name" to "full_name".
 	writeModels(scenarioModelsRenameField)
-	out, err = forgeRun(t, "makemigrations", "rename_field", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	out, err = sazRun(t, "makemigrations", "rename_field", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 
 	// CLI prints a data-risk warning for the destructive DropColumn operation.
@@ -279,31 +279,31 @@ func TestDestructiveChangeWarns(t *testing.T) {
 
 	// 1. Initial models with Customer and Widget.
 	writeModels(scenarioDestructiveV1)
-	out, err := forgeRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	out, err := sazRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.sql"))
-	out, err = forgeRun(t, "migrate", "up", "--path", migrationsDir)
+	out, err = sazRun(t, "migrate", "up", "--path", migrationsDir)
 	require.NoError(t, err, out)
 
 	// 2. Remove field "email" from Customer: makemigrations warns about DropColumn.
 	writeModels(scenarioDestructiveRemoveField)
-	out, err = forgeRun(t, "makemigrations", "remove_field", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	out, err = sazRun(t, "makemigrations", "remove_field", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, "Warning:")
 	require.Contains(t, out, "contains destructive operation DropColumn customers.email")
 
 	// 3. Remove model Widget: makemigrations warns about DropTable.
 	writeModels(scenarioDestructiveRemoveModel)
-	out, err = forgeRun(t, "makemigrations", "remove_model", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	out, err = sazRun(t, "makemigrations", "remove_model", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, "Warning:")
 	require.Contains(t, out, "contains destructive operation DropTable widgets")
 
 	// 4. Applying the destructive migrations needs explicit intent.
-	out, err = forgeRun(t, "migrate", "up", "--path", migrationsDir)
+	out, err = sazRun(t, "migrate", "up", "--path", migrationsDir)
 	require.Error(t, err, out)
 	require.Contains(t, err.Error()+out, "--allow-destructive")
-	out, err = forgeRun(t, "migrate", "up", "--allow-destructive", "--path", migrationsDir)
+	out, err = sazRun(t, "migrate", "up", "--allow-destructive", "--path", migrationsDir)
 	require.NoError(t, err, out)
 }
 
@@ -324,19 +324,19 @@ func TestDataTransformationBetweenSchemaSteps(t *testing.T) {
 
 	// 1. First schema migration: Customer model with status defaulting to 'pending'.
 	writeModels(scenarioDataTransformV1)
-	out, err := forgeRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	out, err := sazRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.sql"))
 
 	// Apply initial schema so we can insert rows.
-	out, err = forgeRun(t, "migrate", "up", "--path", migrationsDir)
+	out, err = sazRun(t, "migrate", "up", "--path", migrationsDir)
 	require.NoError(t, err, out)
 
 	_, err = conn.Exec(`INSERT INTO customers (name, status) VALUES ('Alice', 'pending'), ('Bob', 'pending')`)
 	require.NoError(t, err)
 
 	// 2. Ordered data migration: empty migration template populated with data transformation.
-	out, err = forgeRun(t, "makemigrations", "backfill_status", "--empty", "--with-down", "--path", migrationsDir)
+	out, err = sazRun(t, "makemigrations", "backfill_status", "--empty", "--with-down", "--path", migrationsDir)
 	require.NoError(t, err, out)
 
 	testhelpers.WriteMigrationFile(t, filepath.Join(migrationsDir, "000002_backfill_status.sql"),
@@ -345,12 +345,12 @@ func TestDataTransformationBetweenSchemaSteps(t *testing.T) {
 
 	// 3. Second schema migration: add column "tier" with default 'standard'.
 	writeModels(scenarioDataTransformV2)
-	out, err = forgeRun(t, "makemigrations", "add_tier", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	out, err = sazRun(t, "makemigrations", "add_tier", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, filepath.Join(migrationsDir, "000003_add_tier.sql"))
 
 	// 4. Apply migrations (runs data migration 000002 then schema migration 000003).
-	out, err = forgeRun(t, "migrate", "up", "--path", migrationsDir)
+	out, err = sazRun(t, "migrate", "up", "--path", migrationsDir)
 	require.NoError(t, err, out)
 
 	// 5. Verify that the effect of the data transformation is visible.
@@ -378,7 +378,7 @@ func TestDataTransformationBetweenSchemaSteps(t *testing.T) {
 }
 
 // setupScenarioDB creates a fresh Postgres database for one scenario and points
-// the forge CLI at it through FORGE_DATABASE_* variables.
+// the saz CLI at it through GOSAZ_DATABASE_* variables.
 func setupScenarioDB(t *testing.T, prefix string) *sql.DB {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
@@ -399,7 +399,7 @@ func setupScenarioDB(t *testing.T, prefix string) *sql.DB {
 		"DRIVER": "postgres", "HOST": u.Hostname(), "PORT": u.Port(), "USER": u.User.Username(),
 		"PASSWORD": password, "NAME": strings.TrimPrefix(u.Path, "/"), "SSLMODE": u.Query().Get("sslmode"),
 	} {
-		t.Setenv("FORGE_DATABASE_"+key, value)
+		t.Setenv("GOSAZ_DATABASE_"+key, value)
 	}
 	return conn
 }

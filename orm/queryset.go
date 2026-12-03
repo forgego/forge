@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"github.com/forgego/forge/schema"
 )
 
-var aggregateChainError = forgeerrors.NewNotImplementedError("QuerySet.Aggregate chained into a row query; use AggregateValues")
+var aggregateChainError = gosazerrors.NewNotImplementedError("QuerySet.Aggregate chained into a row query; use AggregateValues")
 
 func isAggregateChainError(err error) bool {
 	return errors.Is(err, aggregateChainError)
@@ -561,7 +561,7 @@ func (qs *BaseQuerySet[T]) UpdateBuilder() (*UpdateBuilder[T], error) {
 func (qs *BaseQuerySet[T]) Union(other QuerySet[T]) QuerySet[T] {
 	clone := qs.clone()
 	if canReplaceDeferredError(clone.err) {
-		clone.err = forgeerrors.NewNotImplementedError("QuerySet.Union")
+		clone.err = gosazerrors.NewNotImplementedError("QuerySet.Union")
 	}
 	return clone
 }
@@ -570,7 +570,7 @@ func (qs *BaseQuerySet[T]) Union(other QuerySet[T]) QuerySet[T] {
 func (qs *BaseQuerySet[T]) Intersection(other QuerySet[T]) QuerySet[T] {
 	clone := qs.clone()
 	if canReplaceDeferredError(clone.err) {
-		clone.err = forgeerrors.NewNotImplementedError("QuerySet.Intersection")
+		clone.err = gosazerrors.NewNotImplementedError("QuerySet.Intersection")
 	}
 	return clone
 }
@@ -579,7 +579,7 @@ func (qs *BaseQuerySet[T]) Intersection(other QuerySet[T]) QuerySet[T] {
 func (qs *BaseQuerySet[T]) Difference(other QuerySet[T]) QuerySet[T] {
 	clone := qs.clone()
 	if canReplaceDeferredError(clone.err) {
-		clone.err = forgeerrors.NewNotImplementedError("QuerySet.Difference")
+		clone.err = gosazerrors.NewNotImplementedError("QuerySet.Difference")
 	}
 	return clone
 }

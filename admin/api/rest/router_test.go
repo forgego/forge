@@ -347,7 +347,7 @@ func TestHandleMetaList_ExtensionsExposure(t *testing.T) {
 }
 
 func TestHandleConfig_UsesEnvironmentVariable(t *testing.T) {
-	t.Setenv("FORGE_ENV", "staging")
+	t.Setenv("GOSAZ_ENV", "staging")
 	t.Setenv("APP_ENV", "")
 	t.Setenv("GO_ENV", "")
 	t.Setenv("ENV", "")
@@ -419,8 +419,8 @@ func TestHandleConfig_SiteInfoAndFallback(t *testing.T) {
 }
 
 func TestRegisterRoutes_RequiresAuthenticationForProtectedEndpoints(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 
 	registry := core.NewRegistry()
 	err := registry.Register(&mockAdmin{
@@ -496,8 +496,8 @@ func TestRegisterRoutes_RejectsInvalidOrMalformedTokens(t *testing.T) {
 }
 
 func TestHandleLogin_DisabledWhenUnset(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "")
 
 	router := newTestRouter(core.NewRegistry())
 
@@ -516,8 +516,8 @@ func TestHandleLogin_DisabledWhenUnset(t *testing.T) {
 }
 
 func TestHandleLogin_RejectsInvalidCredentials(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 
 	router := newTestRouter(core.NewRegistry())
 
@@ -536,8 +536,8 @@ func TestHandleLogin_RejectsInvalidCredentials(t *testing.T) {
 }
 
 func TestHandleLogin_UsesConfiguredCredentials(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "ops-admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "ops-secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "ops-admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "ops-secret")
 
 	router := newTestRouter(core.NewRegistry())
 
@@ -1114,8 +1114,8 @@ func TestAdminSessionStore_TokenHashingAndRevocation(t *testing.T) {
 }
 
 func TestHandleLogout_RevokesSession(t *testing.T) {
-	t.Setenv("FORGE_ADMIN_USERNAME", "admin")
-	t.Setenv("FORGE_ADMIN_PASSWORD", "secret")
+	t.Setenv("GOSAZ_ADMIN_USERNAME", "admin")
+	t.Setenv("GOSAZ_ADMIN_PASSWORD", "secret")
 
 	registry := core.NewRegistry()
 	apiRouter := newTestRouter(registry)

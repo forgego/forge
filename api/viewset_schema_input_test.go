@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	forgeerrors "github.com/forgego/forge/errors"
+	gosazerrors "github.com/forgego/forge/errors"
 	"github.com/forgego/forge/schema"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -110,7 +110,7 @@ func TestBaseViewSet_CreateAcceptsJSONIgnoredWriteOnlySchemaField(t *testing.T) 
 	vs.ExcludeResponseFields = NonSerializableFields(&writeOnlySchemaModel{})
 	router := NewRouter("/api")
 	router.Register("users", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	rec := performSchemaInputRequest(t, handler, http.MethodPost, "/api/users/", `{"password":"secret"}`)
@@ -207,7 +207,7 @@ func (m *schemaInputManager) Get(_ context.Context, id int64) (interface{}, erro
 	defer m.mu.Unlock()
 	item, ok := m.items[id]
 	if !ok {
-		return nil, forgeerrors.NewNotFoundErrorWithMessage("not found")
+		return nil, gosazerrors.NewNotFoundErrorWithMessage("not found")
 	}
 	cp := *item
 	return &cp, nil
@@ -225,12 +225,12 @@ func (m *schemaInputManager) Update(_ context.Context, model interface{}) error 
 
 func (*schemaInputManager) Delete(context.Context, interface{}) error { return nil }
 
-func newSchemaInputHandler(mgr *schemaInputManager) *forgehttp.Router {
+func newSchemaInputHandler(mgr *schemaInputManager) *gosazhttp.Router {
 	vs := NewBaseViewSet(newSchemaInputSerializer, mgr, &schemaInputModel{})
 	vs.ReadOnlyRequestFields = NonEditableFields(&schemaInputModel{})
 	router := NewRouter("/api")
 	router.Register("items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 	return handler
 }
@@ -323,7 +323,7 @@ func TestBaseViewSet_Create_ValidatesRequiredSchemaFieldWithoutTags(t *testing.T
 	vs := NewBaseViewSet(newSchemaInputSerializer, mgr, &requiredSchemaModel{})
 	router := NewRouter("/api")
 	router.Register("required-items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	rec := performSchemaInputRequest(t, handler, http.MethodPost, "/api/required-items/", `{}`)
@@ -339,7 +339,7 @@ func TestBaseViewSet_Update_RequiresRequiredFieldsOnPut(t *testing.T) {
 	vs := NewBaseViewSet(newSchemaInputSerializer, &storedRequiredSchemaManager{}, &requiredSchemaModel{})
 	router := NewRouter("/api")
 	router.Register("required-items", vs)
-	handler := forgehttp.NewRouter()
+	handler := gosazhttp.NewRouter()
 	router.RegisterRoutes(handler)
 
 	rec := performSchemaInputRequest(t, handler, http.MethodPut, "/api/required-items/1", `{"id":1}`)

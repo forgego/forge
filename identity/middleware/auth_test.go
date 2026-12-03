@@ -16,7 +16,7 @@ import (
 	"github.com/forgego/forge/identity/models"
 	"github.com/forgego/forge/identity/repository"
 	"github.com/forgego/forge/identity/service"
-	forgehttp "github.com/forgego/forge/server"
+	gosazhttp "github.com/forgego/forge/server"
 	"github.com/forgego/forge/stores/storestest"
 )
 
@@ -373,11 +373,11 @@ func TestAuthenticateRequest_CookiePostWithoutCSRFLogsWarningOnce(t *testing.T) 
 func TestRequireAuth_CookiePostWithCSRFMiddleware(t *testing.T) {
 	mw := newSessionAuthMiddleware()
 	settings := &config.Settings{Security: config.SecuritySettings{CSRFExemptPaths: []string{"/exempt"}}}
-	srv, err := forgehttp.NewServer(config.NewConfig(), settings, nil, forgehttp.WithDatabase(storestest.OpenMemory(t)))
+	srv, err := gosazhttp.NewServer(config.NewConfig(), settings, nil, gosazhttp.WithDatabase(storestest.OpenMemory(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv.RegisterRoutes(func(r *forgehttp.Router) {
+	srv.RegisterRoutes(func(r *gosazhttp.Router) {
 		handler := mw.RequireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			user, ok := userFromContext(r.Context())
 			if !ok || user.ID != 1 {

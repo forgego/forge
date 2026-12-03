@@ -12,18 +12,13 @@ import (
 //go:embed postgres sqlite3
 var files embed.FS
 
-const (
-	// Table records which built-in audit migrations are applied.
-	Table = "gosaz_audit_migrations"
-	// LegacyTable is the pre-Gosaz audit migration ledger name.
-	LegacyTable = "forge_audit_migrations"
-)
+// Table records which built-in audit migrations are applied.
+const Table = "gosaz_audit_migrations"
 
 var migrationSet = embeddedmigrate.Set{
-	Name:        "audit",
-	FS:          files,
-	Table:       Table,
-	LegacyTable: LegacyTable,
+	Name:  "audit",
+	FS:    files,
+	Table: Table,
 }
 
 // Migrate applies the built-in audit migrations.
