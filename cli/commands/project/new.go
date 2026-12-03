@@ -194,7 +194,7 @@ func createProjectStructure(projectPath, projectName string, template templates.
 
 	// Create .gosaz directory for CLI config
 	gosazDir := filepath.Join(projectPath, ".gosaz")
-	if err := os.MkdirAll(gosazDir, 0755); err != nil {
+	if err := os.MkdirAll(gosazDir, 0750); err != nil {
 		return fmt.Errorf("failed to create .gosaz directory: %w", err)
 	}
 
@@ -203,7 +203,7 @@ func createProjectStructure(projectPath, projectName string, template templates.
 default_database: %s
 default_template: %s
 `, databaseType, template)
-	if err := os.WriteFile(filepath.Join(gosazDir, "config.yaml"), []byte(gosazConfig), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(gosazDir, "config.yaml"), []byte(gosazConfig), 0600); err != nil {
 		return fmt.Errorf("failed to create .gosaz/config.yaml: %w", err)
 	}
 
