@@ -6,15 +6,15 @@ const darkCodeTheme = require('prism-react-renderer').themes.dracula;
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: 'Forge',
+  title: 'Gosaz',
   tagline: 'The batteries-included web framework for Go.',
   favicon: 'favicon.svg',
 
-  url: 'https://forgego.github.io',
-  baseUrl: '/forge/',
+  url: 'https://gosaz-dev.github.io',
+  baseUrl: '/gosaz/',
 
-  organizationName: 'forgego',
-  projectName: 'forge',
+  organizationName: 'gosaz-dev',
+  projectName: 'gosaz',
 
   markdown: {
     hooks: {
@@ -37,7 +37,7 @@ const config = {
       ({
         docs: {
           sidebarPath: require.resolve('./sidebars.js'),
-          editUrl: 'https://github.com/forgego/forge/tree/master/docs-site/',
+          editUrl: 'https://github.com/gosaz-dev/gosaz/tree/master/docs-site/',
           showLastUpdateAuthor: false,
           showLastUpdateTime: false,
         },
@@ -57,13 +57,13 @@ const config = {
       metadata: [
         {name: 'keywords', content: 'go, golang, web framework, orm, migrations, admin panel, rest api, code generation, postgresql, sqlite'},
         {property: 'og:type', content: 'website'},
-        {property: 'og:site_name', content: 'Forge'},
+        {property: 'og:site_name', content: 'Gosaz'},
         {name: 'twitter:card', content: 'summary_large_image'},
       ],
       navbar: {
-        title: 'Forge',
+        title: 'Gosaz',
         logo: {
-          alt: 'Forge',
+          alt: 'Gosaz',
           src: 'logo.svg',
           srcDark: 'logo-dark.svg',
         },
@@ -105,7 +105,7 @@ const config = {
             position: 'left',
           },
           {
-            href: 'https://github.com/forgego/forge',
+            href: 'https://github.com/gosaz-dev/gosaz',
             label: 'GitHub',
             position: 'right',
           },
@@ -137,15 +137,15 @@ const config = {
             title: 'Project & Community',
             items: [
               {label: 'AI Skills & llms.txt', to: '/docs/ai-skills'},
-              {label: 'llms.txt', href: 'https://forgego.github.io/forge/llms.txt'},
+              {label: 'llms.txt', href: 'https://gosaz-dev.github.io/gosaz/llms.txt'},
               {label: 'Changelog', to: '/docs/changelog'},
               {label: 'Community', to: '/docs/community'},
               {label: 'Security', to: '/docs/security'},
-              {label: 'GitHub Repository', href: 'https://github.com/forgego/forge'},
+              {label: 'GitHub Repository', href: 'https://github.com/gosaz-dev/gosaz'},
             ],
           },
         ],
-        copyright: `Copyright © ${new Date().getFullYear()} The Forge authors. MIT License.`,
+        copyright: `Copyright © ${new Date().getFullYear()} The Gosaz authors. MIT License.`,
       },
       prism: {
         theme: lightCodeTheme,

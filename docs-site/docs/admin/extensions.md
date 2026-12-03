@@ -6,7 +6,7 @@ image: /social-card.png
 
 # Admin UI Extensions
 
-Forge Admin allows applications to extend the admin console with custom UI components without forking or rebuilding the core SPA bundle.
+Gosaz Admin allows applications to extend the admin console with custom UI components without forking or rebuilding the core SPA bundle.
 
 Extensions are declared in Go, embedded into your application binary via `embed.FS`, and loaded by the admin Single Page Application as same-origin ES modules at runtime.
 
@@ -89,7 +89,7 @@ Extension assets are mounted automatically on the admin HTTP router:
 
 ## Client Registration API
 
-When the admin SPA boots, it discovers registered extensions via the staff-only metadata endpoint, dynamically imports each extension's `index.js`, and invokes the default exported function passing the `ForgeAdminAPI` object (`api`):
+When the admin SPA boots, it discovers registered extensions via the staff-only metadata endpoint, dynamically imports each extension's `index.js`, and invokes the default exported function passing the `GosazAdminAPI` object (`api`):
 
 ```tsx
 export default function (api) {
@@ -97,7 +97,7 @@ export default function (api) {
 }
 ```
 
-The `ForgeAdminAPI` interface (`window.ForgeAdmin`) provides:
+The `GosazAdminAPI` interface (`window.GosazAdmin`) provides:
 
 - `version`: The integer client API version supported by the admin runtime (`1`).
 - `registerWidget(type, Component)`: Registers a custom dashboard widget component for the specified widget `type`.
@@ -156,7 +156,7 @@ export interface WidgetProps {
 > [!IMPORTANT]
 > Extensions **must not** bundle their own copy of React. React 19 requires a single runtime instance per window. Bundling React inside an extension creates duplicate dispatchers, causing runtime `Invalid hook call` errors and breaking context providers.
 
-Always access React from `api.react` or reference `window.ForgeAdmin.react`.
+Always access React from `api.react` or reference `window.GosazAdmin.react`.
 
 ### Vite Build Helper
 
@@ -181,7 +181,7 @@ export default defineConfig({
       external: ["react", "react-dom"],
       output: {
         globals: {
-          react: "ForgeAdmin.react",
+          react: "GosazAdmin.react",
         },
       },
     },
@@ -209,7 +209,7 @@ The extension architecture operates under the following security model:
 - **Same-origin execution:** Extensions execute within the admin user's active browser session under the same origin. Consequently, extension code is trusted and equivalent to code shipped by the application owner.
 - **Embedded Go assets:** Extension assets are served exclusively from Go `fs.FS` filesystems embedded into or configured on the server. Remote URLs and external script CDNs are not supported.
 - **Strict Content Security Policy:** Because all extension scripts originate from `<admin-prefix>/ext/<name>/`, the admin console maintains a strict `script-src 'self'` Content Security Policy.
-- **REST permission checks unchanged:** Extensions only introduce client-side UI. All data fetching, mutations, and actions continue to flow through standard Forge REST API endpoints. Every backend authentication, authorization, role, and permission invariant is enforced on the server and cannot be bypassed by client extension code.
+- **REST permission checks unchanged:** Extensions only introduce client-side UI. All data fetching, mutations, and actions continue to flow through standard Gosaz REST API endpoints. Every backend authentication, authorization, role, and permission invariant is enforced on the server and cannot be bypassed by client extension code.
 
 ---
 

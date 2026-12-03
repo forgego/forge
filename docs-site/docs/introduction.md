@@ -1,18 +1,18 @@
 ---
 sidebar_position: 1
-title: Introduction to the Forge Go web framework
+title: Introduction to the Gosaz Go web framework
 sidebar_label: Introduction
-description: Forge's layered Go architecture, use cases, schema models, code generation, ORM queries, migrations, admin UI, and REST APIs.
+description: Gosaz's layered Go architecture, use cases, schema models, code generation, ORM queries, migrations, admin UI, and REST APIs.
 image: /social-card.png
 ---
 
 # Introduction
 
-Forge is a Go framework for database-backed web applications. It includes a schema package, code generation, an ORM, migrations, a REST API framework, an identity package, an HTTP server, and a React admin. The [support contract](./status.md) records the test tier and limits of each capability.
+Gosaz is a Go framework for database-backed web applications. It includes a schema package, code generation, an ORM, migrations, a REST API framework, an identity package, an HTTP server, and a React admin. The [support contract](./status.md) records the test tier and limits of each capability.
 
-## What Forge includes
+## What Gosaz includes
 
-Models use functional schema builders such as `schema.StringField`. `saz generate` then writes model managers and typed field expressions. The generated expressions let the Go compiler check value types, but Forge also has run-time string APIs such as `orm.Where`, `orm.F`, and `SelectRelated`.
+Models use functional schema builders such as `schema.StringField`. `saz generate` then writes model managers and typed field expressions. The generated expressions let the Go compiler check value types, but Gosaz also has run-time string APIs such as `orm.Where`, `orm.F`, and `SelectRelated`.
 
 The ORM supports PostgreSQL and a partially tested SQLite path. The generated REST API and the admin UI are partially tested. See the [support contract](./status.md) for the exact database, primary-key, and verification limits.
 
@@ -77,8 +77,8 @@ func (User) Fields() []schema.Field {
 `saz makemigrations` requires a migration name. Pass `--auto` to generate SQL from the current models and `--models` when the models are outside the default `./models` directory:
 
 ```bash
-forge makemigrations add_users --auto --models ./models
-forge migrate up
+saz makemigrations add_users --auto --models ./models
+saz migrate up
 ```
 
 The first command compares the models with the migration SQL history and writes a numbered SQL migration. The second applies pending migrations.
@@ -96,7 +96,7 @@ srv.RegisterRoutes(func(router *server.Router) {
 
 ## Package structure
 
-Forge separates its main responsibilities into packages:
+Gosaz separates its main responsibilities into packages:
 
 1. `schema` defines fields, relations, metadata, and hooks.
 2. `codegen` reads model definitions and writes managers, fields, and optional API code.

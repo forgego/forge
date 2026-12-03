@@ -6,7 +6,7 @@ image: /social-card.png
 
 # Configuration Overview
 
-Forge loads configuration via Viper (`config.NewConfig()`, `config.LoadSettings(cfg)`) from `config/config.yaml` (searching `.`, `./config`, and `../config`) and overrides any key with `GOSAZ_*` environment variables.
+Gosaz loads configuration via Viper (`config.NewConfig()`, `config.LoadSettings(cfg)`) from `config/config.yaml` (searching `.`, `./config`, and `../config`) and overrides any key with `GOSAZ_*` environment variables.
 
 ## Precedence
 

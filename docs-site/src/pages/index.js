@@ -32,7 +32,7 @@ const CODE_TABS = [
     tagline: 'Describe fields, indexes and relations in plain Go. Everything else is generated from this.',
     code: `package catalog
 
-import "github.com/forgego/forge/schema"
+import "github.com/gosaz-dev/gosaz/schema"
 
 type Product struct {
     ProductGenerated
@@ -56,7 +56,7 @@ func (Product) Meta() schema.Meta {
   {
     id: 'orm',
     label: 'Query',
-    tagline: 'forge generate writes a manager and typed fields for each model. A misspelled column is a compile error.',
+    tagline: 'saz generate writes a manager and typed fields for each model. A misspelled column is a compile error.',
     code: `p := catalog.ProductFieldsInstance
 
 qs, err := catalog.ProductObjects.Filter(orm.And(
@@ -146,8 +146,8 @@ export default function Home() {
   return (
     <>
       <SEOHead
-        title="Forge: the batteries-included web framework for Go"
-        description="Define a model once. Forge generates typed queries, SQL migrations, a REST API and an admin panel for it."
+        title="Gosaz: the batteries-included web framework for Go"
+        description="Define a model once. Gosaz generates typed queries, SQL migrations, a REST API and an admin panel for it."
         keywords={[
           'go web framework',
           'golang framework',
@@ -160,7 +160,7 @@ export default function Home() {
       />
       <Layout
         title="The batteries-included web framework for Go"
-        description="Define a model once. Forge generates typed queries, SQL migrations, a REST API and an admin panel for it.">
+        description="Define a model once. Gosaz generates typed queries, SQL migrations, a REST API and an admin panel for it.">
         <header className={styles.hero}>
           <div className={styles.heroGlowLeft} />
           <div className={styles.heroGlowRight} />
@@ -172,11 +172,11 @@ export default function Home() {
             <h1 className={styles.heroTitle}>
               Define the model.
               <br />
-              <span className={styles.gradientText}>Forge builds the rest.</span>
+              <span className={styles.gradientText}>Gosaz builds the rest.</span>
             </h1>
             <p className={styles.heroSubtitle}>
-              Forge is a batteries-included web framework for Go. Describe your data once, and
-              Forge generates typed queries, SQL migrations, a REST API and an admin panel for it.
+              Gosaz is a batteries-included web framework for Go. Describe your data once, and
+              Gosaz generates typed queries, SQL migrations, a REST API and an admin panel for it.
             </p>
             <div className={styles.heroActions}>
               <Link className={styles.btnPrimary} to="/docs/quickstart">
@@ -185,15 +185,15 @@ export default function Home() {
               <Link className={styles.btnSecondary} to="/docs/introduction">
                 Read the introduction
               </Link>
-              <Link className={styles.btnGhost} href="https://github.com/forgego/forge">
+              <Link className={styles.btnGhost} href="https://github.com/gosaz-dev/gosaz">
                 View on GitHub
               </Link>
             </div>
             <div className={styles.heroCommandWrapper}>
               <div className={styles.heroCommand}>
                 <span className={styles.commandPrompt}>$</span>
-                <code>go install github.com/forgego/forge/cmd/forge@latest</code>
-                <CopyButton text="go install github.com/forgego/forge/cmd/forge@latest" />
+                <code>go install github.com/gosaz-dev/gosaz/cmd/saz@latest</code>
+                <CopyButton text="go install github.com/gosaz-dev/gosaz/cmd/saz@latest" />
               </div>
             </div>
           </div>
@@ -205,7 +205,7 @@ export default function Home() {
               <div className={styles.sectionHeader}>
                 <span className={styles.sectionSub}>How it fits together</span>
                 <h2>One definition, four outputs</h2>
-                <p>Write the model. Forge reads it to build queries, the admin and the API.</p>
+                <p>Write the model. Gosaz reads it to build queries, the admin and the API.</p>
               </div>
 
               <div className={styles.interactiveWindow}>
@@ -251,7 +251,7 @@ export default function Home() {
               </div>
               <ThemedImage
                 className={styles.adminShot}
-                alt="Forge admin showing the product list from the ecommerce example"
+                alt="Gosaz admin showing the product list from the ecommerce example"
                 sources={{light: adminLight, dark: adminDark}}
                 width={1800}
                 height={1075}
@@ -285,7 +285,7 @@ export default function Home() {
               <div className={styles.quickStartContent}>
                 <div className={styles.sectionHeader}>
                   <span className={styles.sectionSub}>Try it</span>
-                  <h2>See a complete Forge app running</h2>
+                  <h2>See a complete Gosaz app running</h2>
                   <p>
                     The ecommerce example has 57 models across 10 apps, with the admin and REST API
                     wired up. Docker runs it with PostgreSQL.
@@ -298,7 +298,7 @@ export default function Home() {
                       <h4>Clone the repository</h4>
                       <p>The example lives in examples/ecommerce.</p>
                     </div>
-                    <code>git clone https://github.com/forgego/forge.git</code>
+                    <code>git clone https://github.com/gosaz-dev/gosaz.git</code>
                   </div>
                   <div className={styles.step}>
                     <span className={styles.stepNumber}>2</span>
@@ -306,7 +306,7 @@ export default function Home() {
                       <h4>Start it with Docker</h4>
                       <p>Builds the app and the admin UI, and starts PostgreSQL.</p>
                     </div>
-                    <code>cd forge/examples/ecommerce &amp;&amp; docker compose up --build</code>
+                    <code>cd gosaz/examples/ecommerce &amp;&amp; docker compose up --build</code>
                   </div>
                   <div className={styles.step}>
                     <span className={styles.stepNumber}>3</span>
@@ -327,7 +327,7 @@ export default function Home() {
                 <span className={styles.sectionSub}>AI-Ready Documentation</span>
                 <h2>Built for coding agents too</h2>
                 <p>
-                  Use Forge&apos;s modular Agent Skills (<code>skills/</code>) and machine-readable{' '}
+                  Use Gosaz&apos;s modular Agent Skills (<code>skills/</code>) and machine-readable{' '}
                   <code>llms.txt</code> index with Claude Code, Codex, Cursor, OpenCode, and Gemini CLI.
                 </p>
               </div>
@@ -347,14 +347,14 @@ export default function Home() {
               <div className={styles.ctaContent}>
                 <h2>Know what you are adopting</h2>
                 <p>
-                  Forge is pre-1.0. PostgreSQL is the primary tested database. The capability status
+                  Gosaz is pre-1.0. PostgreSQL is the primary tested database. The capability status
                   page lists what is verified in CI and what is still partial.
                 </p>
                 <div className={styles.ctaActions}>
                   <Link className={styles.btnPrimary} to="/docs/status">
                     Capability status
                   </Link>
-                  <Link className={styles.btnOutline} href="https://github.com/forgego/forge">
+                  <Link className={styles.btnOutline} href="https://github.com/gosaz-dev/gosaz">
                     Source on GitHub
                   </Link>
                 </div>

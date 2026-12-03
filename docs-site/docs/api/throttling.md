@@ -75,7 +75,7 @@ test.
 ## Where counts are kept
 
 A throttle without a store of its own counts in the default store, which lives
-in the `forge_rate_limits` table in the application database. Every instance
+in the `gosaz_rate_limits` table in the application database. Every instance
 connected to the database shares one count. See [the deployment guide](/docs/deployment/)
 for setting it up.
 

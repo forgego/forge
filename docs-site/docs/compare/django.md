@@ -1,17 +1,17 @@
 ---
-title: "Django for Go: Forge compared with Django"
+title: "Django for Go: Gosaz compared with Django"
 sidebar_label: Coming from Django
-description: How Django models, migrations, QuerySets, admin, DRF, auth, hooks, and FilterSets map to Forge in Go, what differs, and what Forge lacks.
+description: How Django models, migrations, QuerySets, admin, DRF, auth, hooks, and FilterSets map to Gosaz in Go, what differs, and what Gosaz lacks.
 image: /social-card.png
 ---
 
 # Coming from Django
 
-This page is for developers familiar with Django and Django REST Framework (DRF) who are picking up Forge in Go. Forge covers schema-defined models, generated type-safe QuerySets, SQL migrations, a built-in admin panel, and a REST API layer, but it relies on a `saz generate` code generation step instead of runtime model discovery and leaves out several Django ecosystem features. The [support contract](../status.md) lists what is supported, partially tested, experimental, or not implemented.
+This page is for developers familiar with Django and Django REST Framework (DRF) who are picking up Gosaz in Go. Gosaz covers schema-defined models, generated type-safe QuerySets, SQL migrations, a built-in admin panel, and a REST API layer, but it relies on a `saz generate` code generation step instead of runtime model discovery and leaves out several Django ecosystem features. The [support contract](../status.md) lists what is supported, partially tested, experimental, or not implemented.
 
 ## Concept mapping
 
-| Django concept | Forge equivalent | Documentation |
+| Django concept | Gosaz equivalent | Documentation |
 | --- | --- | --- |
 | Models (`models.Model`) | Go structs embedding `<Model>Generated` and implementing `schema.Schema` (`Fields()`, `Relations()`, `Meta()`, `Hooks()`) using functional field constructors (`schema.StringField`, `schema.Int64Field`, etc.) | [Models & Schema DSL](../models.md) |
 | `makemigrations` / `migrate` | `saz makemigrations` (AST-based model diffs to single-file SQL migrations) and `saz migrate up`, `status`, `rollback`, and `recover`. Supported on PostgreSQL; SQLite migration apply is [experimental](../status.md). | [Migrations & Disaster Recovery](../migrations.md) |
@@ -26,11 +26,11 @@ This page is for developers familiar with Django and Django REST Framework (DRF)
 
 ### Code generation (`saz generate`)
 
-Django discovers model fields and builds managers at runtime. Forge parses Go model source files through the Go AST with `saz generate` to write typed structs, managers, field expressions, and (with `--api`) REST serializers, viewsets, and routes. Because `saz generate` inspects source without executing it, it supports a documented subset of Go expressions (see [Models & Schema DSL](../models.md) and [Code Generation](../codegen.md); [partially tested](../status.md)). Re-run `saz generate` after model changes or framework upgrades.
+Django discovers model fields and builds managers at runtime. Gosaz parses Go model source files through the Go AST with `saz generate` to write typed structs, managers, field expressions, and (with `--api`) REST serializers, viewsets, and routes. Because `saz generate` inspects source without executing it, it supports a documented subset of Go expressions (see [Models & Schema DSL](../models.md) and [Code Generation](../codegen.md); [partially tested](../status.md)). Re-run `saz generate` after model changes or framework upgrades.
 
 ### Auto-increment `int64` `id` primary keys only
 
-Forge restricts primary keys to auto-increment `int64` columns named `id`. `Manager.Create` rejects non-integer keys, `Manager.Get` takes an `int64`, and the generated REST API requires this `id` shape. UUID, string, and composite primary keys are not implemented.
+Gosaz restricts primary keys to auto-increment `int64` columns named `id`. `Manager.Create` rejects non-integer keys, `Manager.Get` takes an `int64`, and the generated REST API requires this `id` shape. UUID, string, and composite primary keys are not implemented.
 
 ### Database support
 
@@ -38,16 +38,16 @@ PostgreSQL 15 is the supported database exercised in CI. PostgreSQL 16+ and SQLi
 
 ### Pre-1.0 stability
 
-Forge is pre-1.0 (currently the `v0.3.x` release line). Minor releases may break the public API, generated code, CLI flags, configuration keys, or migration bookkeeping. The [changelog](../changelog.md) lists breaking changes and upgrade steps.
+Gosaz is pre-1.0 (currently the `v0.3.x` release line). Minor releases may break the public API, generated code, CLI flags, configuration keys, or migration bookkeeping. The [changelog](../changelog.md) lists breaking changes and upgrade steps.
 
-## What Forge does not have
+## What Gosaz does not have
 
 Where an API exists for a [not-implemented](../status.md) capability, it returns a `NotImplemented` error instead of silently doing nothing.
 
 - Background jobs, task queues, and schedulers.
 - Social login, OAuth, and OIDC providers.
 - Admin file uploads (the admin API returns `415 unsupported_capability`, and file fields render read-only).
-- Multiple databases, read replicas, and distributed transactions (Forge supports one database per application).
+- Multiple databases, read replicas, and distributed transactions (Gosaz supports one database per application).
 - Grouped and custom aggregates, `STDDEV`/`VARIANCE`, `orm.RegisterAggregate`, aggregates across many-to-many paths, and chaining `Aggregate` into a row query (scalar `AggregateValues` with `Count`, `Sum`, `Avg`, `Min`, and `Max` are supported).
 - QuerySet set operations (`Union`, `Intersection`, `Difference`), window functions, recursive CTEs, and full-text search (not modeled in the query DSL; use raw SQL via the embedded `*sql.DB`).
 - UUID, string, or composite primary keys.

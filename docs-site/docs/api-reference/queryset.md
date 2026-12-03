@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-description: Forge QuerySet[T] methods for filtering, ordering, relation loading, field selection, aggregates, annotations, execution, and mutations.
+description: Gosaz QuerySet[T] methods for filtering, ordering, relation loading, field selection, aggregates, annotations, execution, and mutations.
 ---
 
 # QuerySet API Reference

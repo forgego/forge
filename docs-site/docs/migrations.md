@@ -2,22 +2,22 @@
 sidebar_position: 12
 title: Go database migrations and disaster recovery
 sidebar_label: Migrations & Disaster Recovery
-description: Generate, apply, inspect, and recover Forge SQL migrations.
+description: Generate, apply, inspect, and recover Gosaz SQL migrations.
 image: /social-card.png
 ---
 
 # Migrations & Disaster Recovery
 
-Forge generates SQL migrations from Go model ASTs and reconstructs schema state from the migration files. A migration is one file named `000001_name.sql`; it can contain both the up and down SQL. `saz migrate up` executes four independent streams in this order: embedded framework migrations (`gosaz_framework_migrations`), built-in identity migrations when identity is enabled (`gosaz_identity_migrations`), audit migrations (`forge_audit_migrations`), and application migrations from `./migrations` (or `--path`). Each stream tracks its own ledger.
+Gosaz generates SQL migrations from Go model ASTs and reconstructs schema state from the migration files. A migration is one file named `000001_name.sql`; it can contain both the up and down SQL. `saz migrate up` executes four independent streams in this order: embedded framework migrations (`gosaz_framework_migrations`), built-in identity migrations when identity is enabled (`gosaz_identity_migrations`), audit migrations (`gosaz_audit_migrations`), and application migrations from `./migrations` (or `--path`). Each stream tracks its own ledger.
 
 ## Generate and apply
 
 ```bash
-forge makemigrations initial --auto --models ./app/blog
-forge migrate up --dry-run
-forge migrate up
-forge migrate status
-forge migrate rollback
+saz makemigrations initial --auto --models ./app/blog
+saz migrate up --dry-run
+saz migrate up
+saz migrate status
+saz migrate rollback
 ```
 
 `makemigrations` requires a name and writes the next numbered file. `--auto` diffs models against migrations; `--empty` creates a blank SQL migration; `--go` creates a Go data-migration skeleton (and `migrations/registry.go` if absent); `--with-down` adds a rollback section or Go down callback. Without down SQL/callback, a migration is forward-only. Go migrations are **data-only** (keep DDL in `.sql` files so schema diffs stay accurate). When `./migrations` contains `.go` migrations, `saz migrate ...` delegates to `go run ./cmd/server migrate ...` (configurable via `--app-cmd`), while `./myapp migrate ...` runs embedded SQL and Go migrations directly in production with no Go toolchain required. A hand-written SQL file can use this form:
@@ -55,11 +55,11 @@ The native engine is incompatible with the previous `schema_migrations` and `gos
 When a migration fails, the ledger records an incomplete entry and blocks subsequent writes until resolved. Inspect both the database and `saz migrate recover` output. If the up changes are fully present, verify the original up checksum and use `saz migrate recover --path ./migrations --version <version> --mark-applied`. If the changes are absent, use `--delete-failed` instead. Do not mark an absent migration applied or delete an entry while its changes remain. Non-transactional migrations may have partially executed, so determine their actual state before choosing either action.
 
 ```bash
-forge migrate recover
-forge migrate recover --path ./migrations --version 3 --mark-applied
+saz migrate recover
+saz migrate recover --path ./migrations --version 3 --mark-applied
 # or, only after confirming the up changes are absent:
-forge migrate recover --path ./migrations --version 3 --delete-failed
-forge migrate recover --verify
+saz migrate recover --path ./migrations --version 3 --delete-failed
+saz migrate recover --verify
 ```
 
 `saz migrate rollback --steps 1` rolls back in reverse application order. `--to <version>` rolls back applied application migrations above the target. Rollback requires down SQL for every selected migration; framework and identity streams are not rolled back by this command.

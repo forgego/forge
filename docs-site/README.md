@@ -1,6 +1,6 @@
-# Forge Documentation Site
+# Gosaz Documentation Site
 
-User documentation website for Forge (`https://forgego.github.io/forge/`), built with Docusaurus.
+User documentation website for Gosaz (`https://gosaz-dev.github.io/gosaz/`), built with Docusaurus.
 
 ## Quick Start
 

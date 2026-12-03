@@ -6,18 +6,18 @@ description: Release policy, semantic versioning guarantees, supported versions,
 
 # Versioning and Support
 
-This document defines the versioning policy, compatibility guarantees, support tiers, and deprecation lifecycle for Forge. For development environment setup and contributor workflows, see [Development](development.md) and [CONTRIBUTING.md](https://github.com/gosaz-dev/gosaz/blob/master/CONTRIBUTING.md).
+This document defines the versioning policy, compatibility guarantees, support tiers, and deprecation lifecycle for Gosaz. For development environment setup and contributor workflows, see [Development](development.md) and [CONTRIBUTING.md](https://github.com/gosaz-dev/gosaz/blob/master/CONTRIBUTING.md).
 
 ## Semantic Versioning
 
-Forge follows [Semantic Versioning 2.0.0](https://semver.org/) (`vMAJOR.MINOR.PATCH`).
+Gosaz follows [Semantic Versioning 2.0.0](https://semver.org/) (`vMAJOR.MINOR.PATCH`).
 
 ### Public API
 
 The public API consists of:
 
 - Exported Go packages and identifiers in `github.com/gosaz-dev/gosaz` (excluding `internal/`).
-- CLI commands, subcommands, and flags provided by `cmd/forge` and `cli`.
+- CLI commands, subcommands, and flags provided by `cmd/saz` and `cli`.
 - Application configuration keys and `GOSAZ_*` environment variables.
 - The structure and signature of generated code produced by `saz generate`.
 - The admin extension API contract and `admin.ExtensionAPIVersion` (currently `1`).

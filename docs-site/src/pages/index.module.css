@@ -469,13 +469,13 @@
   color: var(--ifm-heading-color);
 }
 
-.forgeColHeader {
+.gosazColHeader {
   background: rgba(242, 107, 29, 0.1) !important;
   color: #C2410C !important;
   border-bottom: 2px solid #C2410C !important;
 }
 
-[data-theme='dark'] .forgeColHeader {
+[data-theme='dark'] .gosazColHeader {
   color: #FB923C !important;
   border-bottom: 2px solid #FB923C !important;
 }

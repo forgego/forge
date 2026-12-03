@@ -13,7 +13,7 @@ The `github.com/gosaz-dev/gosaz/schema` package contains the core types and inte
 
 ### `schema.Schema`
 
-All Forge models implement the `Schema` interface:
+All Gosaz models implement the `Schema` interface:
 
 ```go
 type Schema interface {

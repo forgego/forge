@@ -1,6 +1,6 @@
 ---
 sidebar_position: 3
-description: Forge Manager[T] methods for single-record CRUD (Create, Get, Update, Delete), spawning QuerySets, BulkCreate inserts, and custom managers.
+description: Gosaz Manager[T] methods for single-record CRUD (Create, Get, Update, Delete), spawning QuerySets, BulkCreate inserts, and custom managers.
 ---
 
 # Manager API Reference

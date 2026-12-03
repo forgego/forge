@@ -2,13 +2,13 @@
 sidebar_position: 11
 title: Type-safe Go ORM and QuerySets
 sidebar_label: Type-Safe ORM & QuerySets
-description: Query Forge models with typed field lookups, boolean expressions, relation loading, scalar aggregates, bulk writes, and transactions.
+description: Query Gosaz models with typed field lookups, boolean expressions, relation loading, scalar aggregates, bulk writes, and transactions.
 image: /social-card.png
 ---
 
 # Type-safe ORM and QuerySets
 
-Forge provides generated model managers, typed field expressions, and lazy QuerySets. Generated fields let the compiler check comparison value types and support autocomplete. The ORM also accepts field and relation names as strings through APIs such as `orm.Where`, `orm.F`, string aggregates, `OrderBy`, and `SelectRelated`; those names are validated at run time.
+Gosaz provides generated model managers, typed field expressions, and lazy QuerySets. Generated fields let the compiler check comparison value types and support autocomplete. The ORM also accepts field and relation names as strings through APIs such as `orm.Where`, `orm.F`, string aggregates, `OrderBy`, and `SelectRelated`; those names are validated at run time.
 
 The implementation uses reflection to build schema metadata and map values. Generated query expressions pass comparison values as SQL parameters.
 
@@ -41,7 +41,7 @@ premiumItems, err := activeProducts.
 
 ## Typed expressions and lookups
 
-Forge generates expression helpers for each model during `saz generate`. For example, `ProductFieldsInstance` provides typed `orm.Field[T]` fields with lookup methods:
+Gosaz generates expression helpers for each model during `saz generate`. For example, `ProductFieldsInstance` provides typed `orm.Field[T]` fields with lookup methods:
 
 | Lookup method | PostgreSQL and SQLite SQL | Description |
 | :--- | :--- | :--- |
@@ -109,7 +109,7 @@ results, err := qs.All(ctx)
 
 ## Loading related records
 
-Forge has two relation-loading mechanisms. It does not report when application code accesses a relation that was not loaded.
+Gosaz has two relation-loading mechanisms. It does not report when application code accesses a relation that was not loaded.
 
 ### `SelectRelated` joins
 
@@ -124,7 +124,7 @@ products, err := qs.All(ctx)
 
 ### `PrefetchRelated` queries
 
-Use `PrefetchRelated` for many-to-many and reverse foreign-key relations. Forge runs additional batched queries with `WHERE ... IN (...)` and assigns the related records in Go:
+Use `PrefetchRelated` for many-to-many and reverse foreign-key relations. Gosaz runs additional batched queries with `WHERE ... IN (...)` and assigns the related records in Go:
 
 ```go
 // Fetches 20 products, then fetches associated reviews and questions in batch queries

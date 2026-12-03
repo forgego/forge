@@ -8,7 +8,7 @@ image: /social-card.png
 
 # REST API framework overview
 
-In Forge, a viewset serves the CRUD routes for one model, a serializer controls request and response fields, and an API router mounts the routes on the application's server router.
+In Gosaz, a viewset serves the CRUD routes for one model, a serializer controls request and response fields, and an API router mounts the routes on the application's server router.
 
 ## Main components
 
@@ -26,9 +26,9 @@ The `api/docs` package generates an OpenAPI 3.0 document with `paths` and `compo
 package catalog
 
 import (
-    "github.com/forgego/forge/api"
-    "github.com/forgego/forge/api/throttling"
-    "github.com/forgego/forge/server"
+    "github.com/gosaz-dev/gosaz/api"
+    "github.com/gosaz-dev/gosaz/api/throttling"
+    "github.com/gosaz-dev/gosaz/server"
 )
 
 // 1. Define a serializer. Fields limits the keys in every response.

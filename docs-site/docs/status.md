@@ -1,18 +1,18 @@
 ---
 sidebar_position: 21
 title: Support contract
-description: What Forge supports, how each capability is verified, what is excluded, and the stability policy.
+description: What Gosaz supports, how each capability is verified, what is excluded, and the stability policy.
 image: /social-card.png
 ---
 
 # Support contract
 
-This page is the canonical statement of what Forge supports. Other pages, the
+This page is the canonical statement of what Gosaz supports. Other pages, the
 [design notes](https://github.com/gosaz-dev/gosaz/blob/master/docs/DESIGN.md) and the
 README link here instead of repeating it. When this page and another page
 disagree, this page wins, and the other page is a documentation bug.
 
-Forge is pre-1.0. The current release line is **v0.3.x**. See
+Gosaz is pre-1.0. The current release line is **v0.3.x**. See
 [Stability and breaking changes](#stability-and-breaking-changes) for what that
 means for your code.
 
@@ -38,7 +38,7 @@ The `release-gate` job runs every package serially against PostgreSQL with
 | Go 1.26.11+ and 1.27.4+ | Supported | `go.mod` requires Go 1.26.11 or newer, including standard-library security fixes. Unit tests run on Go 1.26.11 and 1.27.4. The other jobs use 1.27.4. | `unit-tests` matrix, all other jobs |
 | Go older than 1.26.11 | Not supported | `go` requires a newer toolchain to build the module. Go 1.27.0–1.27.2 are also outside the tested matrix; use 1.27.4 or newer for current security fixes. | [`go.mod`](https://github.com/gosaz-dev/gosaz/blob/master/go.mod) |
 | PostgreSQL 15 | Supported | The CI service image is `postgres:15` (major tag only). | `integration-tests`, `cli-e2e`, `release-gate`, `ecommerce-sample` |
-| PostgreSQL 16 and later | Partially tested | Nothing in Forge is known to depend on 15. The admin browser journeys run against `postgres:16` (on pushes to master, and on pull requests that touch the admin or the ecommerce example); the ORM, migration and CLI suites do not run against 16, and no job runs 17 or later. | `Admin browser E2E result` job |
+| PostgreSQL 16 and later | Partially tested | Nothing in Gosaz is known to depend on 15. The admin browser journeys run against `postgres:16` (on pushes to master, and on pull requests that touch the admin or the ecommerce example); the ORM, migration and CLI suites do not run against 16, and no job runs 17 or later. | `Admin browser E2E result` job |
 | PostgreSQL 14 and earlier | Not supported | Not tested. | None |
 | SQLite (`github.com/mattn/go-sqlite3`, needs cgo) | Partially tested | ORM queries, aggregates and some viewset paths have SQLite tests. A basic generated migration can be applied in process, and `TestMigrationApplySQLite` generates and applies a two-table migration to a file database in the release gate. | [`tests/pkg_migrations/migration_integration_test.go`](https://github.com/gosaz-dev/gosaz/blob/master/tests/pkg_migrations/migration_integration_test.go), `db/migrate` and `orm` SQLite tests |
 | MySQL, SQL Server, other databases | Not implemented | `db.NewDBWithDriver` rejects other drivers. | [`db/db.go`](https://github.com/gosaz-dev/gosaz/blob/master/db/db.go) |
@@ -102,7 +102,7 @@ The `release-gate` job runs every package serially against PostgreSQL with
 | Identity authentication backends (`identity/backends` registry) | Supported | `identity/backends/registry_test.go` |
 | Admin login authenticator (`SetLoginAuthenticator`) | Supported | `TestHandleLogin_Authenticator*` |
 | Admin actions and per-object permission hooks | Partially tested | `admin` tests |
-| Admin change-history store (`core.HistoryManager`) | Partially tested | Forge ships `stores/adminstore.History` (database); tests can supply their own `core.HistoryManager`. |
+| Admin change-history store (`core.HistoryManager`) | Partially tested | Gosaz ships `stores/adminstore.History` (database); tests can supply their own `core.HistoryManager`. |
 | Admin UI component overrides (`UIOverrides`) | Experimental | None |
 | Custom field types, `orm.RegisterAnnotation`, `orm.RegisterQueryExpr` | Experimental | None end to end |
 | Admin and API plugins (`registry.RegisterPlugin`) | Not implemented | `registry/plugin_unsupported_test.go` |
@@ -134,12 +134,12 @@ promoted to Supported because the example uses it.
 
 **Public API** means the exported identifiers of packages under
 `github.com/gosaz-dev/gosaz`, except `internal/...`, the Go packages under `cli/`,
-`examples/...` and `tests/...`. The public surface also includes the `forge`
+`examples/...` and `tests/...`. The public surface also includes the `saz`
 command's commands and flags, the configuration keys and `GOSAZ_*` environment
 variables, the code `saz generate` writes, the migration file format and the
 `gosaz_migrations` bookkeeping table and the single-file migration format.
 
-**While Forge is v0.x (now):**
+**While Gosaz is v0.x (now):**
 
 - A minor release (v0.2.0, v0.3.0, ...) may break the public API, the generated
   code, CLI flags, configuration keys or migration bookkeeping. Each break is
@@ -149,7 +149,7 @@ variables, the code `saz generate` writes, the migration file format and the
   API on purpose; if a security fix has to, the changelog says so.
 - Regenerate code (`saz generate`) after every upgrade. Hand edits to
   generated files are not preserved.
-- Applied migrations are never rewritten by Forge. The v0.3.0 native migration
+- Applied migrations are never rewritten by Gosaz. The v0.3.0 native migration
   engine change is incompatible with legacy `schema_migrations` and
   `gosaz_migration_checksums` tables: back up required data, recreate the
   database/schema and reapply migrations before using the native engine. It does
@@ -179,6 +179,6 @@ defines how releases are cut and verified.
 
 ## Related pages
 
-- [Deployment](/docs/deployment/): running Forge in production, on one or more instances.
+- [Deployment](/docs/deployment/): running Gosaz in production, on one or more instances.
 - [Changelog](/docs/changelog/): what changed in each release.
 - [Installation](/docs/installation/).

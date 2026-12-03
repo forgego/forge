@@ -2,7 +2,7 @@
 sidebar_position: 2
 title: Go web framework quick start
 sidebar_label: Quick Start
-description: Create a Forge project, define models, generate an API, and open the admin.
+description: Create a Gosaz project, define models, generate an API, and open the admin.
 image: /social-card.png
 ---
 
@@ -19,14 +19,14 @@ admin screen.
 - PostgreSQL running locally, with a database and credentials you can use.
 - A C compiler if you choose SQLite instead. This walkthrough uses PostgreSQL.
 
-Install Forge and check that the command is available:
+Install Gosaz and check that the command is available:
 
 ```bash
-go install github.com/gosaz-dev/gosaz/cmd/forge@latest
-forge version
+go install github.com/gosaz-dev/gosaz/cmd/saz@latest
+saz version
 ```
 
-If `forge` is not found, add `$(go env GOPATH)/bin` to your `PATH` and open a
+If `saz` is not found, add `$(go env GOPATH)/bin` to your `PATH` and open a
 new terminal.
 
 ## 1. Create a project
@@ -102,9 +102,9 @@ Generate model managers, typed fields, serializers, and viewsets. Then create
 and apply the initial migration:
 
 ```bash
-forge generate --api --models ./app/work --output ./app/work
-forge makemigrations initial --auto --models ./app/work
-forge migrate up
+saz generate --api --models ./app/work --output ./app/work
+saz makemigrations initial --auto --models ./app/work
+saz migrate up
 ```
 
 `makemigrations --auto` reads the model definitions and writes the SQL migration
@@ -150,7 +150,7 @@ already mounts the admin site at `/admin` when admin is enabled.
 From the project root, run:
 
 ```bash
-forge runserver
+saz runserver
 ```
 
 Open [http://localhost:8000/admin/](http://localhost:8000/admin/) to sign in

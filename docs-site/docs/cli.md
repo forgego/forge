@@ -1,24 +1,24 @@
 ---
-title: Forge CLI reference
+title: Gosaz CLI reference
 sidebar_label: CLI Reference
-description: Complete command and flag reference for the forge CLI.
+description: Complete command and flag reference for the saz CLI.
 image: /social-card.png
 ---
 
 # CLI reference
 
-Install the `forge` CLI:
+Install the `saz` CLI:
 
 ```bash
-go install github.com/gosaz-dev/gosaz/cmd/forge@latest
-forge version
+go install github.com/gosaz-dev/gosaz/cmd/saz@latest
+saz version
 ```
 
 ## Projects and scaffolding
 
 | Command | Description | Key Flags |
 |---|---|---|
-| `saz new <name>` | Scaffold a new Forge project | `--database` (`postgres`/`sqlite`), `--template` (`simple`/`advanced`), `--docker` |
+| `saz new <name>` | Scaffold a new Gosaz project | `--database` (`postgres`/`sqlite`), `--template` (`simple`/`advanced`), `--docker` |
 | `saz add app <name>` | Add `app/<name>/` (`models.go`, `admin.go`, `api.go`) | `--example` |
 | `saz add model <name>` | Add a model to an app | `--app <name>` |
 | `saz add api <name>` | Add an API ViewSet/serializer file | `--app <name>` |

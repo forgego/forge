@@ -1,5 +1,5 @@
 /**
- * Forge Documentation Theme
+ * Gosaz Documentation Theme
  * Modern, clean design with improved readability
  */
 
@@ -65,12 +65,12 @@
   --ifm-navbar-background-color: #ffffff;
   --ifm-navbar-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 
-  /* Forge Custom Tokens */
-  --forge-accent-gradient: linear-gradient(135deg, #C2410C 0%, #F26B1D 100%);
-  --forge-card-glow: 0 10px 30px -10px rgba(194, 65, 12, 0.15);
-  --forge-badge-bg: rgba(194, 65, 12, 0.08);
-  --forge-badge-border: rgba(194, 65, 12, 0.25);
-  --forge-code-tab-active: #9A3412;
+  /* Gosaz Custom Tokens */
+  --gosaz-accent-gradient: linear-gradient(135deg, #C2410C 0%, #F26B1D 100%);
+  --gosaz-card-glow: 0 10px 30px -10px rgba(194, 65, 12, 0.15);
+  --gosaz-badge-bg: rgba(194, 65, 12, 0.08);
+  --gosaz-badge-border: rgba(194, 65, 12, 0.25);
+  --gosaz-code-tab-active: #9A3412;
 }
 
 /* Dark Theme */
@@ -107,11 +107,11 @@
   --ifm-navbar-background-color: rgba(8, 12, 20, 0.9);
   --ifm-navbar-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 
-  --forge-accent-gradient: linear-gradient(135deg, #FDBA74 0%, #F26B1D 100%);
-  --forge-card-glow: 0 12px 36px -8px rgba(251, 146, 60, 0.18);
-  --forge-badge-bg: rgba(251, 146, 60, 0.12);
-  --forge-badge-border: rgba(251, 146, 60, 0.3);
-  --forge-code-tab-active: #FB923C;
+  --gosaz-accent-gradient: linear-gradient(135deg, #FDBA74 0%, #F26B1D 100%);
+  --gosaz-card-glow: 0 12px 36px -8px rgba(251, 146, 60, 0.18);
+  --gosaz-badge-bg: rgba(251, 146, 60, 0.12);
+  --gosaz-badge-border: rgba(251, 146, 60, 0.3);
+  --gosaz-code-tab-active: #FB923C;
 }
 
 /* Typography */

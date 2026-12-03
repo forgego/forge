@@ -12,7 +12,7 @@ image: /social-card.png
 
 | Key | Env Override | Default | Description |
 |---|---|---|---|
-| `app.name` | `GOSAZ_APP_NAME` | `"forge"` | Application display name |
+| `app.name` | `GOSAZ_APP_NAME` | `"gosaz"` | Application display name |
 | `app.env` | `GOSAZ_APP_ENV` | `"development"` | Environment (`development`, `staging`, `production`) |
 | `app.version` | `GOSAZ_APP_VERSION` | `"0.1.0"` | Application version string |
 | `app.debug` | `GOSAZ_APP_DEBUG` | `false` | Enables debug behavior (e.g. profiling routes when `server.enable_profiling` is true) |

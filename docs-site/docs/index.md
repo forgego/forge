@@ -2,13 +2,13 @@
 title: Documentation
 slug: /
 sidebar_position: 0
-description: Forge Go framework documentation covering setup guides, models, ORM queries, migrations, admin, REST APIs, configuration, and API reference.
+description: Gosaz Go framework documentation covering setup guides, models, ORM queries, migrations, admin, REST APIs, configuration, and API reference.
 image: /social-card.png
 ---
 
-# Forge documentation
+# Gosaz documentation
 
-Use this page to find the guide or reference for a Forge task. Capability tiers, tested platforms, and current exclusions are listed in the [support contract](./status.md).
+Use this page to find the guide or reference for a Gosaz task. Capability tiers, tested platforms, and current exclusions are listed in the [support contract](./status.md).
 
 ## Start here
 

@@ -6,7 +6,7 @@ image: /social-card.png
 
 # Admin UI, dashboard, and custom plugins
 
-The Forge admin frontend is a React 19 single-page application named Workbench. It communicates with the Go admin handlers through a JSON API.
+The Gosaz admin frontend is a React 19 single-page application named Workbench. It communicates with the Go admin handlers through a JSON API.
 
 ## Workbench interface
 
