@@ -1,12 +1,26 @@
 package core
 
 import (
+	"bytes"
+	"errors"
 	"testing"
 
 	"github.com/gosaz-dev/gosaz/log"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )
+
+type registryExecutionTestCommand struct {
+	use  string
+	args cobra.PositionalArgs
+	err  error
+}
+
+func (c *registryExecutionTestCommand) Definition() *cobra.Command {
+	return &cobra.Command{Use: c.use, Args: c.args}
+}
+
+func (c *registryExecutionTestCommand) Execute(*Context, []string) error { return c.err }
 
 type registryTestCommand struct {
 	use  string
@@ -59,6 +73,59 @@ func TestBuildRootCommandProvidesContextAndLogger(t *testing.T) {
 			require.NotNil(t, tc.impl.seen.Config)
 			require.NotNil(t, tc.impl.seen.Logger)
 			require.IsType(t, (*log.Logger)(nil), tc.impl.seen.Logger)
+		})
+	}
+}
+
+func TestBuildRootCommandUsageOnErrors(t *testing.T) {
+	runtimeErr := errors.New("runtime failure")
+	tests := []struct {
+		name      string
+		command   *registryExecutionTestCommand
+		args      []string
+		wantErr   error
+		wantUsage bool
+	}{
+		{
+			name:      "runtime error",
+			command:   &registryExecutionTestCommand{use: "run", err: runtimeErr},
+			args:      []string{"run"},
+			wantErr:   runtimeErr,
+			wantUsage: false,
+		},
+		{
+			name:      "unknown flag",
+			command:   &registryExecutionTestCommand{use: "run"},
+			args:      []string{"run", "--bogus"},
+			wantErr:   errors.New("unknown flag"),
+			wantUsage: true,
+		},
+		{
+			name:      "wrong argument count",
+			command:   &registryExecutionTestCommand{use: "run <value>", args: cobra.ExactArgs(1)},
+			args:      []string{"run"},
+			wantErr:   errors.New("accepts 1 arg(s), received 0"),
+			wantUsage: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := (&Registry{commands: map[string]Command{"run": tt.command}, groups: map[string]CommandGroup{}}).BuildRootCommand()
+			var output bytes.Buffer
+			root.SetOut(&output)
+			root.SetErr(&output)
+			root.SetArgs(tt.args)
+
+			err := root.Execute()
+			if tt.name == "runtime error" {
+				require.ErrorIs(t, err, tt.wantErr)
+			} else {
+				require.Error(t, err)
+				require.Contains(t, err.Error(), tt.wantErr.Error())
+			}
+			require.Equal(t, tt.wantUsage, bytes.Contains(output.Bytes(), []byte("Usage:")), output.String())
+			require.NotContains(t, output.String(), "Error:", "output must not contain Error:; main.go is the single printer")
 		})
 	}
 }
