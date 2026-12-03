@@ -28,7 +28,7 @@ means for your code.
 Evidence links point at the test or CI job that backs each row. The CI jobs are
 defined in [`.github/workflows/test.yml`](https://github.com/gosaz-dev/gosaz/blob/master/.github/workflows/test.yml).
 The `release-gate` job runs every package serially against PostgreSQL with
-`FORGE_REQUIRE_DB=1` and publishes the pass, fail and skip counts as the
+`GOSAZ_REQUIRE_DB=1` and publishes the pass, fail and skip counts as the
 `release-test-reports` artifact.
 
 ## Platforms
@@ -52,9 +52,9 @@ The `release-gate` job runs every package serially against PostgreSQL with
 | --- | --- | --- | --- |
 | `int64` auto-increment primary key named `id` | Supported | Primary keys are restricted to int64; `Manager.Create` rejects non-integer keys and `Manager.Get` accepts int64. The generated REST API also requires this `id` shape. | `TestValidateAPIModels_AcceptsOnlyInt64IDPrimaryKey`, `TestManager_WithTx_Commit` |
 | UUID, string or composite primary keys | Not implemented | `Manager.Create` returns `NotImplemented` for non-integer keys; `Manager.Get` takes an `int64`. | [`orm/manager.go`](https://github.com/gosaz-dev/gosaz/blob/master/orm/manager.go) |
-| Schema DSL and `forge generate` | Partially tested | Generation reads your `Fields()`, `Meta()` and relation definitions from source without running them, so it understands only a subset of Go expressions and reports the ones it cannot evaluate. The [models guide](/docs/models/) lists that subset. Fixtures pin the supported subset: generation is byte-identical across runs, strict mode reports unsupported expressions with file and line, the generated fixture compiles, and its migration SQL matches the schema. | `codegen` (`TestSupportedDSL*`), `unit-tests` |
+| Schema DSL and `saz generate` | Partially tested | Generation reads your `Fields()`, `Meta()` and relation definitions from source without running them, so it understands only a subset of Go expressions and reports the ones it cannot evaluate. The [models guide](/docs/models/) lists that subset. Fixtures pin the supported subset: generation is byte-identical across runs, strict mode reports unsupported expressions with file and line, the generated fixture compiles, and its migration SQL matches the schema. | `codegen` (`TestSupportedDSL*`), `unit-tests` |
 | Custom field types (`schema.RegisterFieldType`) | Experimental | Registration works at runtime; generation and migrations do not know about custom types. | [`schema/registry.go`](https://github.com/gosaz-dev/gosaz/blob/master/schema/registry.go) |
-| Projects created by `forge new` | Supported | Both templates compile and vet against the current checkout. | `TestNewProjectCompiles` |
+| Projects created by `saz new` | Supported | Both templates compile and vet against the current checkout. | `TestNewProjectCompiles` |
 
 ## ORM operations
 
@@ -76,9 +76,9 @@ The `release-gate` job runs every package serially against PostgreSQL with
 
 | Capability | Tier | Limits | Evidence |
 | --- | --- | --- | --- |
-| Migrations on PostgreSQL: generate from model diffs, single-file SQL apply, status, rollback, recovery, checksum verification, destructive and out-of-order guards | Supported | See the [migrations guide](/docs/migrations/). Framework, optional identity, and app migrations run as ordered independent streams. `--direct-dsn` targets a PostgreSQL primary directly; recovery/read-only targets are rejected. The native `forge_migrations` ledger does not adopt legacy ledgers; pre-v1 databases require reset and reapplication. | `db/migrate/runner`, `cli/commands/migrations`, `stores`, `identity` tests |
-| Migration apply on SQLite | Experimental | Single-file SQL migrations and transactional apply are implemented. `-- forge:txmode none` is unsupported; see Platforms and the [migrations guide](/docs/migrations/). | `db/migrate/runner` SQLite tests; migration CLI tests |
-| Generated REST API (`forge generate --api`) | Partially tested | Dispatch, content negotiation, pagination and error mapping are tested with an in-memory database. A freshly scaffolded `forge new` application with related models is generated with `--api --strict`, migrated and exercised over HTTP against PostgreSQL in CI (CRUD, filters, validation, protected fields, authentication and ownership denials, transaction rollback, regeneration after a schema change); the tier moves to Supported after independent review per `docs/REVIEWING.md`. Integer `id` primary keys only. The field contract is in the [API docs](/docs/api/field-contract/). | `TestCLIPostgresAppJourney` in jobs `cli-e2e` and `release-gate`, `tests/integration/api`, `api` tests |
+| Migrations on PostgreSQL: generate from model diffs, single-file SQL apply, status, rollback, recovery, checksum verification, destructive and out-of-order guards | Supported | See the [migrations guide](/docs/migrations/). Framework, optional identity, and app migrations run as ordered independent streams. `--direct-dsn` targets a PostgreSQL primary directly; recovery/read-only targets are rejected. The native `gosaz_migrations` ledger does not adopt legacy ledgers; pre-v1 databases require reset and reapplication. | `db/migrate/runner`, `cli/commands/migrations`, `stores`, `identity` tests |
+| Migration apply on SQLite | Experimental | Single-file SQL migrations and transactional apply are implemented. `-- gosaz:txmode none` is unsupported; see Platforms and the [migrations guide](/docs/migrations/). | `db/migrate/runner` SQLite tests; migration CLI tests |
+| Generated REST API (`saz generate --api`) | Partially tested | Dispatch, content negotiation, pagination and error mapping are tested with an in-memory database. A freshly scaffolded `saz new` application with related models is generated with `--api --strict`, migrated and exercised over HTTP against PostgreSQL in CI (CRUD, filters, validation, protected fields, authentication and ownership denials, transaction rollback, regeneration after a schema change); the tier moves to Supported after independent review per `docs/REVIEWING.md`. Integer `id` primary keys only. The field contract is in the [API docs](/docs/api/field-contract/). | `TestCLIPostgresAppJourney` in jobs `cli-e2e` and `release-gate`, `tests/integration/api`, `api` tests |
 | Admin UI and admin REST API | Partially tested | Go handlers and the React app have unit tests. Browser journeys run in CI against PostgreSQL under a custom mount prefix: login/logout, list search/filter/sort/pagination, related-object selection, create/update/delete with field validation messages, read-only and auto-managed fields, object permission denials with stored-data checks, mixed-success bulk actions, saved views CRUD, CSV/JSON export, inline related rows, change history, view tabs, and the 375px layout. Not covered: file uploads, plugins. Change history, saved views, tokens and the login lockout are kept in the database (see [Deployment](/docs/deployment/#shared-state)). | `admin` tests, `frontend` job, `Admin browser E2E result` job |
 | Admin file uploads | Not implemented | Unsupported: admin API returns 415 `unsupported_capability`; file fields render read-only. | `admin/api/rest/upload_unsupported_test.go`, `frontend` job |
 | Identity: users, password hashing, sessions, tokens, permissions | Supported | PostgreSQL. No OAuth/OIDC, social login or field-level permissions. | `identity/...` in `release-gate` with no skips allowed |
@@ -135,9 +135,9 @@ promoted to Supported because the example uses it.
 **Public API** means the exported identifiers of packages under
 `github.com/gosaz-dev/gosaz`, except `internal/...`, the Go packages under `cli/`,
 `examples/...` and `tests/...`. The public surface also includes the `forge`
-command's commands and flags, the configuration keys and `FORGE_*` environment
-variables, the code `forge generate` writes, the migration file format and the
-`forge_migrations` bookkeeping table and the single-file migration format.
+command's commands and flags, the configuration keys and `GOSAZ_*` environment
+variables, the code `saz generate` writes, the migration file format and the
+`gosaz_migrations` bookkeeping table and the single-file migration format.
 
 **While Forge is v0.x (now):**
 
@@ -147,11 +147,11 @@ variables, the code `forge generate` writes, the migration file format and the
   to upgrade.
 - A patch release (v0.2.1, ...) contains fixes. It does not break the public
   API on purpose; if a security fix has to, the changelog says so.
-- Regenerate code (`forge generate`) after every upgrade. Hand edits to
+- Regenerate code (`saz generate`) after every upgrade. Hand edits to
   generated files are not preserved.
 - Applied migrations are never rewritten by Forge. The v0.3.0 native migration
   engine change is incompatible with legacy `schema_migrations` and
-  `forge_migration_checksums` tables: back up required data, recreate the
+  `gosaz_migration_checksums` tables: back up required data, recreate the
   database/schema and reapply migrations before using the native engine. It does
   not adopt the old ledger.
 

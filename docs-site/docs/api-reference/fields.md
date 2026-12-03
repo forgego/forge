@@ -59,7 +59,7 @@ Fields use functional constructors. Pass option functions after the name, for ex
   // PostgreSQL STORED generated column
   schema.GeneratedColumn("price * (1 + tax_rate)", true)
   ```
-  `forge makemigrations` emits `GENERATED ALWAYS AS (<expression>) STORED` DDL
+  `saz makemigrations` emits `GENERATED ALWAYS AS (<expression>) STORED` DDL
   automatically on PostgreSQL (and `STORED` or `VIRTUAL` on SQLite depending on
   `isStored`); see the [models guide](/docs/models/#generated-columns).
 

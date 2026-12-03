@@ -2,24 +2,24 @@
 
 Portable repo map (relative paths only):
 
-- repository root — Go module `github.com/forgego/forge` (`go 1.26.11+`): `admin/`, `api/`, `cli/`, `cmd/forge/`, `codegen/`, `config/`, `db/`, `errors/`, `filter/`, `identity/`, `internal/`, `log/`, `netutil/`, `orm/`, `registry/`, `schema/`, `server/`, `stores/`, `utils/`, `validate/`
+- repository root — Go module `github.com/gosaz-dev/gosaz` (`go 1.26.11+`): `admin/`, `api/`, `cli/`, `cmd/saz/`, `codegen/`, `config/`, `db/`, `errors/`, `filter/`, `identity/`, `internal/`, `log/`, `netutil/`, `orm/`, `registry/`, `schema/`, `server/`, `stores/`, `utils/`, `validate/`
 - `tests/` — cross-module integration, CLI E2E, doc samples, and Playwright admin E2E; `examples/` — reference applications (`examples/ecommerce/`)
 - `docs/` — `DESIGN.md`, `PRD.md`, `ROADMAP.md`, `TECH-DEBT.md`, `BUGS.md`, `REVIEWING.md`, `RELEASING.md`, `DOCUMENTATION-POLICY.md`, `design/admin-ui-system.md`
 - `docs-site/` — user documentation website (Docusaurus); `.github/workflows/` — CI
-- `skills/` — public Agent Skills (`agentskills.io` standard); `.agents/skills/foreit/` — repo contributor conventions skill
+- `skills/` — public Agent Skills (`agentskills.io` standard); `.agents/skills/gosaz/` — repo contributor conventions skill
 
 ## Available Skills
 
-- `forge-cli`: `skills/forge-cli/SKILL.md`
-- `forge-models`: `skills/forge-models/SKILL.md`
-- `forge-orm`: `skills/forge-orm/SKILL.md`
-- `forge-migrations-schema`: `skills/forge-migrations-schema/SKILL.md`
-- `forge-admin`: `skills/forge-admin/SKILL.md`
-- `forge-api`: `skills/forge-api/SKILL.md`
-- `forge-identity`: `skills/forge-identity/SKILL.md`
-- `forge-server`: `skills/forge-server/SKILL.md`
-- `forge-contributor`: `skills/forge-contributor/SKILL.md`
-- `foreit`: `.agents/skills/foreit/SKILL.md`
+- `gosaz-cli`: `skills/gosaz-cli/SKILL.md`
+- `gosaz-models`: `skills/gosaz-models/SKILL.md`
+- `gosaz-orm`: `skills/gosaz-orm/SKILL.md`
+- `gosaz-migrations-schema`: `skills/gosaz-migrations-schema/SKILL.md`
+- `gosaz-admin`: `skills/gosaz-admin/SKILL.md`
+- `gosaz-api`: `skills/gosaz-api/SKILL.md`
+- `gosaz-identity`: `skills/gosaz-identity/SKILL.md`
+- `gosaz-server`: `skills/gosaz-server/SKILL.md`
+- `gosaz-contributor`: `skills/gosaz-contributor/SKILL.md`
+- `gosaz`: `.agents/skills/gosaz/SKILL.md`
 
 ## Structure Rules
 
@@ -31,8 +31,8 @@ Portable repo map (relative paths only):
 
 ## Engineering & Verification Guardrails
 
-- **Toolchain & DB**: Go `1.26.11+`; PostgreSQL 15 is the primary CI-gated database (`FORGE_REQUIRE_DB=1`). SQLite is partially tested (SQLite migration apply is experimental). See `docs-site/docs/status.md` as the canonical support contract.
-- **Primary Keys**: Only `int64` auto-increment primary keys named `id` are supported by `orm.Manager` and `forge generate --api`.
+- **Toolchain & DB**: Go `1.26.11+`; PostgreSQL 15 is the primary CI-gated database (`GOSAZ_REQUIRE_DB=1`). SQLite is partially tested (SQLite migration apply is experimental). See `docs-site/docs/status.md` as the canonical support contract.
+- **Primary Keys**: Only `int64` auto-increment primary keys named `id` are supported by `orm.Manager` and `saz generate --api`.
 - **Schema DSL**: Use functional builders (`schema.StringField("name", schema.Required())`), not fluent `.Build()` chains. Embed `<Model>Generated` in model structs.
 - **Hook Order**: `BeforeCreate`/`BeforeUpdate` -> `BeforeSave` -> `Clean` -> SQL -> `AfterCreate`/`AfterSave` (`orm/hook_order_contract_test.go`).
 - **Verification**:

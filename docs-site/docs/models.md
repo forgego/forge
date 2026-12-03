@@ -122,7 +122,7 @@ Forge includes first-class support for all common relational and modern data typ
 
 ## Generated Columns
 
-`schema.GeneratedColumn(expr, stored)` defines a SQL computed column. `forge makemigrations` automatically emits `GENERATED ALWAYS AS (<expr>) STORED` on PostgreSQL (or `STORED` / `VIRTUAL` on SQLite depending on `stored`):
+`schema.GeneratedColumn(expr, stored)` defines a SQL computed column. `saz makemigrations` automatically emits `GENERATED ALWAYS AS (<expr>) STORED` on PostgreSQL (or `STORED` / `VIRTUAL` on SQLite depending on `stored`):
 
 ```go
 schema.DecimalField("price_with_tax",
@@ -149,7 +149,7 @@ schema.StringField("title",
 
 ### Choices & Enums
 
-`ChoicesOpts` attaches human-friendly values at runtime. `forge generate` and `makemigrations` accept literal `schema.NewChoice("value", "Label")` and `schema.Choice{Value: "...", Label: "..."}` arguments, while computed expressions still emit a diagnostic:
+`ChoicesOpts` attaches human-friendly values at runtime. `saz generate` and `makemigrations` accept literal `schema.NewChoice("value", "Label")` and `schema.Choice{Value: "...", Label: "..."}` arguments, while computed expressions still emit a diagnostic:
 
 ```go
 schema.StringField("status",
@@ -294,7 +294,7 @@ This compiles your schema into high-performance Go types with zero runtime refle
 
 ### What generation can read
 
-Generation reads direct schema constructor calls in a returned slice, a `var` slice literal, an assignment, or an individual `append`. It cannot evaluate helper calls, values computed by functions, loops, conditional (`if` or `switch`) assembly, or appending computed slices. These constructs are reported as warnings; use `forge generate --strict` to turn any warning into an error.
+Generation reads direct schema constructor calls in a returned slice, a `var` slice literal, an assignment, or an individual `append`. It cannot evaluate helper calls, values computed by functions, loops, conditional (`if` or `switch`) assembly, or appending computed slices. These constructs are reported as warnings; use `saz generate --strict` to turn any warning into an error.
 
 ### Supported schema DSL
 
@@ -337,7 +337,7 @@ with the older Go-type fallback need an explicit migration before relying on the
 
 ### Strict mode
 
-`forge generate --strict` parses the models before writing anything. If any expression
+`saz generate --strict` parses the models before writing anything. If any expression
 cannot be evaluated, it prints each one as `file:line:column: Model.Method: message`, exits
 with an error, and leaves the existing `gen.go` untouched. Use `--strict` in CI so a model
 that generation would silently misread fails the build.
@@ -350,8 +350,8 @@ that generation would silently misread fails the build.
 - Forge refuses to replace an existing file without that generated header; rename or delete
   the file, or move handwritten code into a separate non-generated file.
 - Identical models produce identical output, so a diff in a generated file comes from the
-  models or from a Forge upgrade. After upgrading Forge, run `forge generate` and
-  `forge makemigrations <name> --auto`, then review both diffs before you commit.
+  models or from a Forge upgrade. After upgrading Forge, run `saz generate` and
+  `saz makemigrations <name> --auto`, then review both diffs before you commit.
 - Running `makemigrations` on unchanged models writes no migration. When an upgrade makes
   Forge emit DDL that an older release skipped, the first `makemigrations` afterwards adds
   it. For example, foreign keys declared with `ForeignKeyField` and table constraints were

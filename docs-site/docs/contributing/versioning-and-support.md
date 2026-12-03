@@ -18,8 +18,8 @@ The public API consists of:
 
 - Exported Go packages and identifiers in `github.com/gosaz-dev/gosaz` (excluding `internal/`).
 - CLI commands, subcommands, and flags provided by `cmd/forge` and `cli`.
-- Application configuration keys and `FORGE_*` environment variables.
-- The structure and signature of generated code produced by `forge generate`.
+- Application configuration keys and `GOSAZ_*` environment variables.
+- The structure and signature of generated code produced by `saz generate`.
 - The admin extension API contract and `admin.ExtensionAPIVersion` (currently `1`).
 - The REST API RFC 7807 error envelope format.
 
@@ -78,8 +78,8 @@ When a release introduces breaking changes or migration steps:
 - The internal release process and upgrade template are documented in [docs/RELEASING.md](https://github.com/gosaz-dev/gosaz/blob/master/docs/RELEASING.md).
 - Each upgrade guide must include:
   - An overview of breaking changes and affected consumers.
-  - Code regeneration steps using `forge generate`.
-  - Required schema migration steps using `forge migrate up`.
+  - Code regeneration steps using `saz generate`.
+  - Required schema migration steps using `saz migrate up`.
   - Configuration key or environment variable renames and additions.
   - Code refactoring requirements with before-and-after examples.
   - Rollback instructions.

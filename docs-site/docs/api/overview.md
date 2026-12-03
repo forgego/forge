@@ -20,7 +20,7 @@ The `api/docs` package generates an OpenAPI 3.0 document with `paths` and `compo
 
 ## Example
 
-`forge generate` writes the `Product` model's `ProductObjects` manager; `forge add api` writes a registration function like this one.
+`saz generate` writes the `Product` model's `ProductObjects` manager; `saz add api` writes a registration function like this one.
 
 ```go
 package catalog

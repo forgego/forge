@@ -12,10 +12,10 @@ image: /social-card.png
 
 | Key | Env Override | Default | Description |
 |---|---|---|---|
-| `security.secret_key` | `FORGE_SECURITY_SECRET_KEY` | `""` | Primary application secret |
-| `security.session_secret` | `FORGE_SECURITY_SESSION_SECRET` | `""` | Enables `scs` session middleware when non-empty |
-| `security.csrf_trusted_origins` | `FORGE_SECURITY_CSRF_TRUSTED_ORIGINS` | `nil` | Exact cross-origin browser origins allowed to send writes. Use a YAML list or a comma-separated environment value. |
-| `security.csrf_exempt_paths` | `FORGE_SECURITY_CSRF_EXEMPT_PATHS` | `nil` | Paths and their descendants exempt from CSRF checks |
+| `security.secret_key` | `GOSAZ_SECURITY_SECRET_KEY` | `""` | Primary application secret |
+| `security.session_secret` | `GOSAZ_SECURITY_SESSION_SECRET` | `""` | Enables `scs` session middleware when non-empty |
+| `security.csrf_trusted_origins` | `GOSAZ_SECURITY_CSRF_TRUSTED_ORIGINS` | `nil` | Exact cross-origin browser origins allowed to send writes. Use a YAML list or a comma-separated environment value. |
+| `security.csrf_exempt_paths` | `GOSAZ_SECURITY_CSRF_EXEMPT_PATHS` | `nil` | Paths and their descendants exempt from CSRF checks |
 
 ## Production Validation
 

@@ -30,6 +30,10 @@ permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   changes:
     name: Detect changes
@@ -291,9 +295,13 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@latest
           govulncheck ./...
 
-  release-gate:
-    name: Release evidence gate
+  release-evidence-root:
+    name: Release evidence (root ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
     env:
       GOSAZ_REQUIRE_DB: '1'
       GOSAZ_TEST_DATABASE_URL: ${{ inputs.no_db && 'postgres://x@127.0.0.1:1/x' || 'postgres://gosaz_test:gosaz_test@localhost:5432/gosaz_test?sslmode=disable' }}
@@ -326,7 +334,14 @@ jobs:
           go-version: '1.27.4'
           cache-dependency-path: '**/go.sum'
 
+      - name: Download dependencies
+        # TestNewProjectCompiles builds a scaffolded project with GOPROXY=off, so every module (including Windows-only ones like mousetrap) must already be in the module cache; a shard that tests only some packages does not fill it.
+        run: |
+          go mod download
+          (cd tests && go mod download)
+
       - name: Check capability evidence
+        if: matrix.shard == 0
         run: go run ./internal/tools/capcheck
 
       - name: Build test reporter
@@ -336,23 +351,92 @@ jobs:
       - name: Collect gosaz release evidence
         run: |
           set -o pipefail
-          # Run package binaries serially (-p 1) because all packages share GOSAZ_TEST_DATABASE_URL and CleanupDB truncates tables.
-          go test -count=1 -p 1 -json ./... | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/gosaz-report.txt" --require-no-skip '^github.com/.*/(identity|internal/testutils)'
-
-      - name: Collect integration release evidence
-        if: ${{ !cancelled() && steps.reporter.outcome == 'success' }}
-        working-directory: tests
-        run: |
-          set -o pipefail
-          # Run package binaries serially (-p 1) because all packages share GOSAZ_TEST_DATABASE_URL and CleanupDB truncates tables.
-          # TestUpgradeFromPreviousRelease skips until the first Gosaz release (v0.4.0) exists; remove this --allow-skip after tagging it.
-          go test -count=1 -p 1 -json ./... | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/tests-report.txt" --require-no-skip '^github.com/gosaz-dev/gosaz/tests/(integration|pkg_migrations|e2e)' --allow-skip '/tests/e2e/cli$ ^TestUpgradeFromPreviousRelease$'
+          # Packages are split across 3 jobs, each with its own PostgreSQL service; inside a job they still run serially (-p 1) because CleanupDB truncates the shared tables.
+          pkgs=$(go list ./... | awk -v n=3 -v i=${{ matrix.shard }} 'NR % n == i')
+          go test -count=1 -p 1 -json $pkgs | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/gosaz-report.txt" --require-no-skip '^github.com/.*/(identity|internal/testutils)'
 
       - name: Upload release evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-test-reports
-          path: |
-            ${{ runner.temp }}/gosaz-report.txt
-            ${{ runner.temp }}/tests-report.txt
+          name: release-test-reports-root-${{ matrix.shard }}
+          path: ${{ runner.temp }}/gosaz-report.txt
+
+  release-evidence-tests:
+    name: Release evidence (tests ${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
+    env:
+      GOSAZ_REQUIRE_DB: '1'
+      GOSAZ_TEST_DATABASE_URL: ${{ inputs.no_db && 'postgres://x@127.0.0.1:1/x' || 'postgres://gosaz_test:gosaz_test@localhost:5432/gosaz_test?sslmode=disable' }}
+      POSTGRES_USER: ${{ inputs.no_db && '' || 'gosaz_test' }}
+      POSTGRES_PASSWORD: ${{ inputs.no_db && '' || 'gosaz_test' }}
+      POSTGRES_HOST: ${{ inputs.no_db && '' || 'localhost' }}
+      POSTGRES_PORT: ${{ inputs.no_db && '' || '5432' }}
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: gosaz_test
+          POSTGRES_PASSWORD: gosaz_test
+          POSTGRES_DB: gosaz_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U gosaz_test -d gosaz_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # TestUpgradeFromPreviousRelease needs release tags
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: '**/go.sum'
+
+      - name: Download dependencies
+        # TestNewProjectCompiles builds a scaffolded project with GOPROXY=off, so every module (including Windows-only ones like mousetrap) must already be in the module cache; a shard that tests only some packages does not fill it.
+        run: |
+          go mod download
+          (cd tests && go mod download)
+
+      - name: Build test reporter
+        id: reporter
+        run: go build -o "$RUNNER_TEMP/testreport" ./internal/tools/testreport
+
+      - name: Collect integration release evidence
+        working-directory: tests
+        run: |
+          set -o pipefail
+          # Run package binaries serially (-p 1) because all packages share GOSAZ_TEST_DATABASE_URL and CleanupDB truncates tables.
+          # TestUpgradeFromPreviousRelease skips until the first Gosaz release (v0.4.0) exists; remove this --allow-skip after tagging it.
+          pkgs=$(go list ./... | awk -v n=2 -v i=${{ matrix.shard }} 'NR % n == i')
+          go test -count=1 -p 1 -json $pkgs | "$RUNNER_TEMP/testreport" --out "$RUNNER_TEMP/tests-report.txt" --require-no-skip '^github.com/gosaz-dev/gosaz/tests/(integration|pkg_migrations|e2e)' --allow-skip '/tests/e2e/cli$ ^TestUpgradeFromPreviousRelease$'
+
+      - name: Upload release evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-test-reports-tests-${{ matrix.shard }}
+          path: ${{ runner.temp }}/tests-report.txt
+
+  release-gate:
+    name: Release evidence gate
+    runs-on: ubuntu-latest
+    needs: [release-evidence-root, release-evidence-tests]
+    if: always()
+    steps:
+      - name: Require every evidence shard to pass
+        env:
+          ROOT_RESULT: ${{ needs.release-evidence-root.result }}
+          TESTS_RESULT: ${{ needs.release-evidence-tests.result }}
+        run: |
+          echo "root=$ROOT_RESULT tests=$TESTS_RESULT"
+          test "$ROOT_RESULT" = success && test "$TESTS_RESULT" = success

@@ -43,22 +43,22 @@ and does not read databases or migration files from v0.2.0 without the steps in
 
 3. Convert migration files. Each `NNNNNN_name.up.sql` and `NNNNNN_name.down.sql`
    pair becomes one `NNNNNN_name.sql` file: the up SQL first, then a
-   `-- forge:down` line, then the down SQL. The new loader rejects `.up.sql`
+   `-- gosaz:down` line, then the down SQL. The new loader rejects `.up.sql`
    and `.down.sql` files.
 4. Recreate the database. The new engine keeps its ledger in
-   `forge_migrations` and stops if it finds the old `schema_migrations` or
-   `forge_migration_checksums` tables, or a `forge_framework_migrations` table
+   `gosaz_migrations` and stops if it finds the old `schema_migrations` or
+   `gosaz_migration_checksums` tables, or a `gosaz_framework_migrations` table
    written by v0.2.0; it does not import them. Back up your data, recreate the
-   database or schema, run `forge migrate up`, and restore only your
+   database or schema, run `saz migrate up`, and restore only your
    application tables' data (for example `pg_restore --data-only -t <table>`).
    Then move each identity column's sequence past the restored rows:
    `SELECT setval(pg_get_serial_sequence('<table>', 'id'), (SELECT max(id) FROM <table>));`.
    See [Pre-v1 ledger reset](/docs/migrations/#pre-v1-ledger-reset).
-5. Apply the identity tables with `forge migrate identity`, or call
+5. Apply the identity tables with `saz migrate identity`, or call
    `identity.Migrate(ctx, database)` before `identity.SetupIdentitySystem`.
-   They are tracked in `forge_identity_migrations`.
+   They are tracked in `gosaz_identity_migrations`.
 6. Remove the CSRF secret. Delete `security.csrf_secret_key`,
-   `FORGE_SECURITY_CSRF_SECRET_KEY` and any `CSRFSecretKey` fields. Replace
+   `GOSAZ_SECURITY_CSRF_SECRET_KEY` and any `CSRFSecretKey` fields. Replace
    `server.NewCSRF(key, options...)` with `server.NewCSRF()`, and stop sending
    the CSRF cookie, `X-CSRF-Token` header and hidden form field. A browser
    frontend on another origin needs its origin in
@@ -73,10 +73,10 @@ and does not read databases or migration files from v0.2.0 without the steps in
 ### Breaking
 
 - The migration engine is new. It replaces golang-migrate with Forge's own
-  runner: one SQL file per migration with a `-- forge:down` section, one
-  transaction per file on PostgreSQL and SQLite (`-- forge:txmode none` opts
+  runner: one SQL file per migration with a `-- gosaz:down` section, one
+  transaction per file on PostgreSQL and SQLite (`-- gosaz:txmode none` opts
   out), an advisory lock, checksums of every applied file, and the ledger
-  tables `forge_migrations` and `forge_migrations_meta`. Old ledgers and
+  tables `gosaz_migrations` and `gosaz_migrations_meta`. Old ledgers and
   `.up.sql`/`.down.sql` files are rejected; see the upgrade steps
   ([#516](https://github.com/gosaz-dev/gosaz/pull/516)).
 - `server.NewServer` uses Go's `net/http.CrossOriginProtection` for CSRF. The
@@ -98,8 +98,8 @@ and does not read databases or migration files from v0.2.0 without the steps in
 
 ### Added
 
-- Go data migrations. `forge makemigrations <name> --go` writes a Go migration
-  and `migrations/registry.go`. `forge migrate` runs them through
+- Go data migrations. `saz makemigrations <name> --go` writes a Go migration
+  and `migrations/registry.go`. `saz migrate` runs them through
   `go run ./cmd/server migrate` (change it with `--app-cmd`), and the built
   application binary runs them in production without a Go toolchain
   ([#535](https://github.com/gosaz-dev/gosaz/pull/535)). Projects created
@@ -107,16 +107,16 @@ and does not read databases or migration files from v0.2.0 without the steps in
   `appcli.Handle(cfg, migrations.Source(), os.Args[1:])` right after
   `config.NewConfig()` and return when it reports the command as handled, as
   new projects do. SQL-only projects do not need this.
-- `forge migrate up` and `forge migrate to` accept `--direct-dsn`,
+- `saz migrate up` and `saz migrate to` accept `--direct-dsn`,
   `--lock-wait`, `--ddl-lock-timeout` and `--statement-timeout`, and
-  `forge migrate up` also accepts `--allow-out-of-order`.
-  `forge makemigrations --with-down` writes a down
+  `saz migrate up` also accepts `--allow-out-of-order`.
+  `saz makemigrations --with-down` writes a down
   section ([#516](https://github.com/gosaz-dev/gosaz/pull/516),
   [#535](https://github.com/gosaz-dev/gosaz/pull/535)).
 - Identity tables ship as embedded migrations, applied by
-  `forge migrate identity` or `identity.Migrate`, and checked with
+  `saz migrate identity` or `identity.Migrate`, and checked with
   `identity.CheckMigrated` ([#500](https://github.com/gosaz-dev/gosaz/pull/500)).
-- `forge migrate to <version>` ([#514](https://github.com/gosaz-dev/gosaz/pull/514)).
+- `saz migrate to <version>` ([#514](https://github.com/gosaz-dev/gosaz/pull/514)).
 - `BaseViewSet` does content negotiation (`Accept` and `?format=`), API
   versioning by header or query parameter, and a `PerPage` setting. An
   unmatched format returns 406 before any write
@@ -199,7 +199,7 @@ v0.2.0 is a minor release because it contains breaking changes. Read
 
 #### Breaking
 
-- The `server.stores` setting is removed. Framework state always lives in the database. Applications must pass `server.WithDatabase(database)` to `server.NewServer`. Upgrade step: run `forge migrate up` before starting the new version.
+- The `server.stores` setting is removed. Framework state always lives in the database. Applications must pass `server.WithDatabase(database)` to `server.NewServer`. Upgrade step: run `saz migrate up` before starting the new version.
 
 #### Fixed
 
@@ -252,7 +252,7 @@ v0.2.0 is a minor release because it contains breaking changes. Read
   with Forge's `validation.NewValidator` to accept required numeric zero/false
   while rejecting missing values. Explicit application tags retain their rules.
 - Update build toolchains to Go 1.26.10 or a patched Go 1.27 release (CI uses
-  1.27.4), including generated projects (`forge new` templates) and Docker builders.
+  1.27.4), including generated projects (`saz new` templates) and Docker builders.
   Dependency updates remove the admin npm audit findings and docs-site critical findings.
 - `makemigrations` now emits indexes for field-level `DBIndex()`, unique indexes for
   `Meta.UniqueTogether`, join tables for `ManyToManyField` (or uses an explicit
@@ -271,7 +271,7 @@ v0.2.0 is a minor release because it contains breaking changes. Read
 #### Known issues
 
 - Consumer acceptance on 2026-10-20 found that regenerating all apps with
-  `--api` after `forge auth` duplicates its handwritten user serializer. Generate
+  `--api` after `saz auth` duplicates its handwritten user serializer. Generate
   the auth model without `--api` and target other apps separately.
 - Strict generation alone does not certify a schema; review generated SQL before
   applying to production.
@@ -286,7 +286,7 @@ v0.2.0 is a minor release because it contains breaking changes. Read
 
 **Who is affected:** every project. The changes that most often need action
 are `server.trusted_proxies` behind a reverse proxy, `app.debug` now
-defaulting to `false`, and the foreign keys the next `forge makemigrations`
+defaulting to `false`, and the foreign keys the next `saz makemigrations`
 adds.
 
 1. Update the CLI and the library:
@@ -294,7 +294,7 @@ adds.
    `go get github.com/gosaz-dev/gosaz@v0.2.0 && go mod tidy`.
    Projects created by v0.1.1 pin `v0.1.0` in `go.mod`, so check that the
    `require` line now says `v0.2.0`.
-2. Regenerate each app: `forge generate --models ./app/<app> --output ./app/<app>`
+2. Regenerate each app: `saz generate --models ./app/<app> --output ./app/<app>`
    (plus `--api` if you use it). Expected
    changes in generated code: whitespace in `gen.go`; `api_gen.go` viewsets
    set `RejectUnknownRequestFields`.
@@ -302,10 +302,10 @@ adds.
    - Projects created by v0.1.0 or v0.1.1 do not compile until you delete the
      `//go:embed static templates` line, the `staticFiles` variable and the
      `embed` import from `cmd/server/main.go`.
-   - An app created with `forge add app --example` declares
+   - An app created with `saz add app --example` declares
      `type Example struct { schema.BaseSchema }`, so the ORM and the admin
      read and write no columns. Change it to
-     `type Example struct { ExampleGenerated }` and run `forge generate`.
+     `type Example struct { ExampleGenerated }` and run `saz generate`.
    - Code that relied on a schema `Default` filling a field left at its zero
      value in `Manager.Create`, `Save` or `BulkCreate` must build the
      instance with `manager.New()` or call `orm.ApplyDefaults` first. Neither
@@ -332,19 +332,19 @@ adds.
    - Optional: replace `srv.Start()` with `srv.StartWithGracefulShutdown()`
      to drain requests on SIGTERM.
 4. Configuration changes:
-   - `server.trusted_proxies` (`FORGE_SERVER_TRUSTED_PROXIES`): list your
+   - `server.trusted_proxies` (`GOSAZ_SERVER_TRUSTED_PROXIES`): list your
      reverse proxy, or every request appears to come from it and forwarding
      headers are ignored.
-   - `app.debug` defaults to `false`. Set `FORGE_APP_DEBUG=true` for local
+   - `app.debug` defaults to `false`. Set `GOSAZ_APP_DEBUG=true` for local
      development; a production server refuses to start with it on.
    - `/info` is off unless `server.info_endpoint: true`.
    - New and optional: `server.stores` (`memory` by default). To share state
      between instances, set it to `database`, pass
      `server.WithDatabase(database)` to `server.NewServer`, call
      `adminSite.UseStores(ctx, settings.Server.Stores)` after `SetDB`, and run
-     `forge migrate up` (see the [deployment guide](/docs/deployment/)).
+     `saz migrate up` (see the [deployment guide](/docs/deployment/)).
 5. Migrations: back up first. Then run
-   `forge makemigrations upgrade --auto --models ./app/<app>`: it now emits
+   `saz makemigrations upgrade --auto --models ./app/<app>`: it now emits
    the foreign keys and `Meta.Constraints` it used to skip, so the migration
    fails on rows that violate them; delete or fix orphan rows first. A column
    change it cannot express (on PostgreSQL: adding or removing `Unique`, the
@@ -354,25 +354,25 @@ adds.
    SQLite project with an earlier comment-only migration for a column change
    must replace it with a hand-written table rebuild. v0.1.1 could leave an
    empty migration pair behind after `makemigrations --auto` found no
-   changes; `forge migrate up` rejects a pending up file with `SQL is empty`,
+   changes; `saz migrate up` rejects a pending up file with `SQL is empty`,
    so delete each empty pair (both files) before applying. Then run
-   `forge migrate up`.
-   With `server.stores: database`, `forge migrate up` also creates the
+   `saz migrate up`.
+   With `server.stores: database`, `saz migrate up` also creates the
    `forge_*` framework tables.
-6. Verify: `forge migrate status` reports `Status: OK` (a failed migration
-   leaves it dirty; follow `forge migrate recover`), then run the smoke check
+6. Verify: `saz migrate status` reports `Status: OK` (a failed migration
+   leaves it dirty; follow `saz migrate recover`), then run the smoke check
    from the [deployment guide](/docs/deployment/).
 
 **Rolling back:** reinstall and require `v0.1.1`, then regenerate with the
-v0.1.1 CLI, for each app: `forge generate --models ./app/<app> --output
+v0.1.1 CLI, for each app: `saz generate --models ./app/<app> --output
 ./app/<app>` (add `--api` for generated API code):
 code generated by v0.2 refers to fields that v0.1.1 does not have. The generated foreign key
 and constraint migrations have down migrations: undo them with
-`forge migrate rollback` (one migration per run) before switching back. The framework tables are not touched by
-`forge migrate rollback`; if you enabled database stores, set
+`saz migrate rollback` (one migration per run) before switching back. The framework tables are not touched by
+`saz migrate rollback`; if you enabled database stores, set
 `server.stores: memory` and drop `forge_sessions`, `forge_rate_limits`,
-`forge_admin_tokens`, `forge_admin_saved_views`, `forge_admin_log` and
-`forge_framework_migrations` by hand. Keep `forge_migration_checksums`: it
+`forge_admin_tokens`, `forge_admin_saved_views`, `gosaz_admin_log` and
+`gosaz_framework_migrations` by hand. Keep `gosaz_migration_checksums`: it
 holds the recorded hashes of your applied migrations.
 
 ### Breaking
@@ -381,7 +381,7 @@ holds the recorded hashes of your applied migrations.
   `DateTimeField`, and the admin edits it as a date and time. `TimeField` is
   a timestamp column; the API formatted it as `15:04:05`, so a response sent
   back as a `PUT` body stored the time with a zero date (#299).
-- `forge makemigrations` fails instead of writing a comment-only migration
+- `saz makemigrations` fails instead of writing a comment-only migration
   for a SQLite column change, and instead of an empty migration for a
   PostgreSQL column change it cannot express (`Unique`, primary key,
   identity, generated expression, `DBColumn`). A SQLite project whose history
@@ -416,7 +416,7 @@ holds the recorded hashes of your applied migrations.
   access is misconfigured, naming the resource and each missing operation.
   Before, the route answered 500 per request. Set `ReadOnly` for list and
   retrieve only, or complete the queryset (#248).
-- Generated and `forge add api` viewsets reject unknown request keys with a
+- Generated and `saz add api` viewsets reject unknown request keys with a
   400 (`RejectUnknownRequestFields`). Hand-written viewsets keep ignoring
   them unless they opt in (#245).
 - `PUT` is a full update: a body missing a required, request-writable field
@@ -429,16 +429,16 @@ holds the recorded hashes of your applied migrations.
   name, the name responses use, so a response can be sent back as a `PUT`
   body. Such a field whose schema is neither serialized nor editable stays
   unwritable.
-- `forge makemigrations` now emits the foreign keys declared with
+- `saz makemigrations` now emits the foreign keys declared with
   `schema.ForeignKeyField` and `Meta.Constraints`, which it silently skipped.
   In an existing project the next migration adds them and fails if rows
   violate them; clean orphan rows first.
 - `/info` is no longer registered by default. Set `server.info_endpoint:
   true` to expose it (#290).
 - `app.debug` defaults to `false`, and `Server.Start` refuses to listen with
-  `app.debug` true when `app.env` is production. Projects from `forge new`
+  `app.debug` true when `app.env` is production. Projects from `saz new`
   turn it on in the local `.env`; older projects that relied on the default
-  set `FORGE_APP_DEBUG=true` for development (#290).
+  set `GOSAZ_APP_DEBUG=true` for development (#290).
 - An unauthenticated request that fails a permission answers 401 Not
   Authenticated with a `WWW-Authenticate` challenge when the first
   authentication class can issue one (`Token` for `TokenAuthentication`,
@@ -487,9 +487,9 @@ holds the recorded hashes of your applied migrations.
   database and on the struct. Updates no longer write generated columns or
   clear a zero `AutoNowAdd` timestamp (#291).
 - The warnings about generated ephemeral secrets are printed when the server
-  starts, not by every CLI command (`forge generate`, `forge version`, ...)
+  starts, not by every CLI command (`saz generate`, `saz version`, ...)
   that loads the config. `config.Config.SecretWarnings` returns them (#294).
-- The `forge new` scaffold builds its logger from the `logging.*` keys with
+- The `saz new` scaffold builds its logger from the `logging.*` keys with
   the new `log.NewLoggerFromSettings`, and its `config.yaml` has a `logging`
   section (`level: debug`, `format: console`). `config.LoadSettings` now reads
   `logging.outputs`. Before, `main.go` ignored every `logging.*` key (#294).
@@ -501,7 +501,7 @@ holds the recorded hashes of your applied migrations.
   pagination (there is no limit/offset or cursor pagination), and the
   OpenAPI document has the `info` block only, with no Swagger UI and no
   `forge routes` command (#294).
-- `forge add api blog-posts` emits `RegisterBlogPostsAPI` instead of the
+- `saz add api blog-posts` emits `RegisterBlogPostsAPI` instead of the
   invalid `RegisterBlog-PostsAPI`; the URL segment stays `blog-posts`. Names
   that cannot form a Go identifier are rejected (#294).
 - `api.Router.Register` also checks the types a queryset's `Filter`,
@@ -509,47 +509,47 @@ holds the recorded hashes of your applied migrations.
   `Count` or `All` that `list` calls on it fails at startup. A result declared
   as an interface is checked per request: a mismatch answers 500 and logs the
   resource and the problem instead of panicking in reflection (#294).
-- `forge version` prints the version the binary was installed from, and
-  `forge new` pins that version in the new project's `go.mod` instead of
+- `saz version` prints the version the binary was installed from, and
+  `saz new` pins that version in the new project's `go.mod` instead of
   `v0.1.0` (#286).
-- `forge generate` warns about struct fields that have no schema entry (#287).
-- `forge add app --example` writes a model that embeds `ExampleGenerated`,
+- `saz generate` warns about struct fields that have no schema entry (#287).
+- `saz add app --example` writes a model that embeds `ExampleGenerated`,
   so the ORM and the admin see its columns. Before, `Example` declared only
   `schema.BaseSchema`: lists returned empty objects and creates wrote no
   columns.
 - Generated ID methods follow Go's promotion rules, and pointer-embedded ID
   holders are rejected at generate time instead of panicking in `Create`
   (#259).
-- Projects created by `forge new` compile again: the generated `main.go` no
+- Projects created by `saz new` compile again: the generated `main.go` no
   longer embeds `static` and `templates` directories that do not exist next
   to it.
 - `Server.StartWithGracefulShutdown` handles SIGINT and SIGTERM: it stops
   accepting connections and waits up to `server.graceful_timeout` for
   in-flight requests; a second signal during that wait ends the process at
-  once. Projects created by `forge new` use it.
-- `forge new --docker` builds with `golang:1.26-alpine`, and its compose
-  file sets `FORGE_SERVER_HOST=0.0.0.0` so the published port reaches the
+  once. Projects created by `saz new` use it.
+- `saz new --docker` builds with `golang:1.26-alpine`, and its compose
+  file sets `GOSAZ_SERVER_HOST=0.0.0.0` so the published port reaches the
   server.
 - Session and CSRF cookies are marked `Secure` for any spelling of
   `app.env: production`.
-- `forge makemigrations` on unchanged models writes nothing and prints
+- `saz makemigrations` on unchanged models writes nothing and prints
   `No changes detected`; it no longer re-types columns, re-adds foreign keys
   or drops `created_at` defaults, and it prints the files it actually wrote.
-- `forge makemigrations` on PostgreSQL no longer fails when a model drops a
+- `saz makemigrations` on PostgreSQL no longer fails when a model drops a
   relation or a `Meta` constraint; the down migration re-adds it. A
   constraint whose CHECK condition or UNIQUE fields change is dropped and
   re-added, and a string default that changes only in case is migrated.
-- `forge makemigrations` reads dropped and altered columns, array types such
+- `saz makemigrations` reads dropped and altered columns, array types such
   as `TEXT[]`, and defaults containing spaces, commas or quotes back from
   migration files, so it no longer repeats those changes on every run.
 - SQLite migrations declare a new table's constraints inside `CREATE TABLE`
   and default auto timestamps to `CURRENT_TIMESTAMP`, so they apply. Adding
   a constraint to, or changing a foreign key of, an existing SQLite table
   is an error instead of invalid SQL.
-- `forge migrate recover` no longer advises marking a rolled-back failed
+- `saz migrate recover` no longer advises marking a rolled-back failed
   migration clean.
 - `gen.go` for models with relations compiles.
-- `forge add api` emits a viewset that compiles and registers.
+- `saz add api` emits a viewset that compiles and registers.
 - `IsOwnerOrReadOnly` finds owner fields on the embedded generated struct.
 - List filters parse `?field=1` as a number, not a boolean.
 - Admin: configured read-only fields are shown read-only; constraint,
@@ -575,13 +575,13 @@ holds the recorded hashes of your applied migrations.
 - The API error handler logs PostgreSQL and SQLite driver errors by type,
   SQLSTATE or SQLite code and constraint name instead of their message,
   which can contain row values (#290).
-- `forge makemigrations` no longer re-proposes a change on every run for
+- `saz makemigrations` no longer re-proposes a change on every run for
   cast and operator DB defaults (`DBDefault("'{}'::jsonb")` on a `JSONB`
   column,
   `DBDefault("'x' || 'y'")`), a changed or added `DBDefault` on PostgreSQL,
   a table dropped and later created again, or a hand-written
   `ALTER TABLE .. RENAME COLUMN` or `RENAME TO` (#296, #292).
-- `forge makemigrations` writes no migration when the changes render no SQL.
+- `saz makemigrations` writes no migration when the changes render no SQL.
   The down migration of a foreign key whose target table changed restores
   the old target (#296).
 
@@ -591,7 +591,7 @@ holds the recorded hashes of your applied migrations.
   the [API field contract](/docs/api/field-contract/),
   [data-access requirements](/docs/api/data-access/) and the release
   process (`docs/RELEASING.md` in the repository).
-- CI gates: a fresh `forge new` PostgreSQL application exercised over HTTP,
+- CI gates: a fresh `saz new` PostgreSQL application exercised over HTTP,
   a PostgreSQL schema lifecycle test, schema DSL fixtures, admin browser
   journeys against PostgreSQL, and an install smoke test from the public
   module proxy on every tag and weekly.
@@ -600,20 +600,20 @@ holds the recorded hashes of your applied migrations.
   `forge_session` cookie), API throttling counters (`forge_rate_limits`), admin
   bearer tokens (`forge_admin_tokens`), the admin login lockout
   (`forge_rate_limits`), saved views (`forge_admin_saved_views`), and admin
-  change history (`forge_admin_log`) — along with `forge_saved_filters` and
+  change history (`gosaz_admin_log`) — along with `forge_saved_filters` and
   `idempotency_keys` from framework migration `000002` — are kept in PostgreSQL
   or SQLite instead of process memory, so they survive restarts and are shared
   by every instance on the database. Throttle counts are one atomic upsert per
   request and expired rows are deleted by the instances without a cron job. The
-  tables are framework migrations embedded in Forge: `forge migrate up` applies
+  tables are framework migrations embedded in Forge: `saz migrate up` applies
   them before the application's migrations and tracks them in
-  `forge_framework_migrations` (`stores.Migrate` does the same from Go), and
-  `forge migrate status` shows their version. `forge new` projects set
+  `gosaz_framework_migrations` (`stores.Migrate` does the same from Go), and
+  `saz migrate status` shows their version. `saz new` projects set
   `stores: database` and pass the database to the server and the admin
   (`server.WithDatabase`, `admin.Site.UseStores`). The library default stays
   `memory`, so existing projects are unchanged; to switch, add those two
   calls to `main.go`, set `server.stores: database` and run
-  `forge migrate up`. With database stores, `server.NewServer` and
+  `saz migrate up`. With database stores, `server.NewServer` and
   `UseStores` fail at startup until the tables exist. New APIs: package
   `stores` and `stores/adminstore`, `server.Option`, `Server.SessionManager`,
   `throttling.SetDefaultStoreFactory`, `throttling.ContextStore`, `rest.TokenStore`,
@@ -628,7 +628,7 @@ holds the recorded hashes of your applied migrations.
   `server.stores: memory` resets throttles to process memory even after an
   earlier server in the process used the database, and
   `Site.UseStores(ctx, "memory")` (or the new `Site.UseMemoryStores`) undoes
-  an earlier `UseDatabaseStores`. `forge migrate up --dry-run` rejects an
+  an earlier `UseDatabaseStores`. `saz migrate up --dry-run` rejects an
   invalid `server.stores` like the real run does.
 - The admin create endpoint no longer replaces an explicit `null` with the
   field's schema `Default`: a nullable (pointer) field stores `NULL`, and a
@@ -641,20 +641,20 @@ holds the recorded hashes of your applied migrations.
 
 ### Known issues
 
-- `forge makemigrations` skips `schema.Check(...)` and `schema.UniqueOn(...)`
+- `saz makemigrations` skips `schema.Check(...)` and `schema.UniqueOn(...)`
   helper calls in `Meta` and prints `No changes detected`; only
-  `forge generate` warns about them. Write constraints as
+  `saz generate` warns about them. Write constraints as
   `schema.Constraint{...}` literals.
-- `forge add api <name> --model <Model>` followed by `forge generate --api`
+- `saz add api <name> --model <Model>` followed by `saz generate --api`
   declares `<Model>Serializer` twice, so the package does not compile;
   delete one of the two.
-- `forge add app` does not validate the name as a Go package name.
-- The `forge new` next-step hint prints `forge makemigrations` without the
+- `saz add app` does not validate the name as a Go package name.
+- The `saz new` next-step hint prints `saz makemigrations` without the
   migration name and `--models` argument an `app/` project needs.
 - A schema `Default` given as a Go function (`Default(time.Now)`) is applied by
   the ORM and the admin but not by the REST API: a `POST` that omits the
   field answers 400. Send the field, or set the value in a `BeforeCreate` hook.
-- `forge createsuperuser` fails in a fresh project until a `users` table
+- `saz createsuperuser` fails in a fresh project until a `users` table
   exists.
 - `/info` reports `app.version` (default `0.1.0`), not the Forge version.
 
@@ -662,16 +662,16 @@ holds the recorded hashes of your applied migrations.
 
 ### Fixed
 
-- `forge generate` writes models with constructors the `schema` package
+- `saz generate` writes models with constructors the `schema` package
   exports, so generated models compile (#285).
 - Dependency updates: `go-playground/validator` 10.30.5 (#281), admin UI
   packages (#280, #282, #283) and GitHub Actions (#276).
 
 ### Known issues
 
-- `forge version` prints `v0.1.0`, and `forge new` pins
+- `saz version` prints `v0.1.0`, and `saz new` pins
   `github.com/gosaz-dev/gosaz v0.1.0` in new projects. Fixed after v0.1.1 (#286).
-- Projects created by `forge new` fail to build with `pattern static: no
+- Projects created by `saz new` fail to build with `pattern static: no
   matching files found`. Remove the `//go:embed` line, the `staticFiles`
   variable and the `embed` import from `cmd/server/main.go`. Fixed after
   v0.1.1.
@@ -692,16 +692,16 @@ repository root, installable with
   nothing: queryset set operations (#217); migration squash, remote log
   output and the idempotency database store (#220); admin and API plugins
   (#230); grouped and custom aggregates (#240).
-- Generated projects no longer ship a signing key: `forge new` writes random
+- Generated projects no longer ship a signing key: `saz new` writes random
   secrets to a git-ignored `.env`, and production refuses to start without
   explicit secrets (#241).
 
 ### Added
 
-- `forge generate --api` writes serializers, viewsets and routes; generated
+- `saz generate --api` writes serializers, viewsets and routes; generated
   files are written atomically (#235, #258).
-- `forge migrate recover --verify` checks applied migrations against the
-  checksums recorded when they were applied, and `forge migrate baseline
+- `saz migrate recover --verify` checks applied migrations against the
+  checksums recorded when they were applied, and `saz migrate baseline
   --adopt` records a baseline for databases migrated before checksums
   existed (#238).
 - `orm.AggregateValues` computes ungrouped Count, Sum, Avg, Min and Max (#240).

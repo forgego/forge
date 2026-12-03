@@ -197,15 +197,15 @@ Install Git if needed: [git-scm.com/downloads](https://git-scm.com/downloads)
 Once everything is installed, create a project:
 
 ```bash
-forge new myproject
+`saz new myproject
 cd myproject
 ```
 
 Configure your database in `config/config.yaml`, add an app, then generate and migrate:
 
 ```bash
-forge add app blog --example
-forge generate --models ./app/blog --output ./app/blog
+`saz add app blog --example
+`saz generate --models ./app/blog --output ./app/blog
 forge makemigrations initial --auto --models ./app/blog
 forge migrate up
 forge runserver
@@ -332,35 +332,35 @@ kill $(lsof -ti:8000)
 
 ## Environment Setup
 
-Every configuration key can be set from the environment as `FORGE_` plus the
-key in upper case with dots replaced by underscores. `forge new` writes
+Every configuration key can be set from the environment as `GOSAZ_` plus the
+key in upper case with dots replaced by underscores. `saz new` writes
 development secrets to a local `.env` file, which Forge loads without
 overriding variables that are already set.
 
 ### Development Environment
 
 ```bash
-export FORGE_APP_ENV=development
-export FORGE_DATABASE_HOST=localhost
-export FORGE_DATABASE_NAME=myproject_db
-export FORGE_DATABASE_USER=myapp
-export FORGE_DATABASE_PASSWORD=secure_password
+export GOSAZ_APP_ENV=development
+export GOSAZ_DATABASE_HOST=localhost
+export GOSAZ_DATABASE_NAME=myproject_db
+export GOSAZ_DATABASE_USER=myapp
+export GOSAZ_DATABASE_PASSWORD=secure_password
 ```
 
 ### Production Environment
 
 ```bash
-export FORGE_APP_ENV=production
-export FORGE_APP_DEBUG=false
-export FORGE_DATABASE_HOST=prod-host
-export FORGE_DATABASE_PASSWORD=...          # from your secrets manager
-export FORGE_DATABASE_SSLMODE=require
-export FORGE_SECURITY_SECRET_KEY=...        # from your secrets manager
-export FORGE_SECURITY_SESSION_SECRET=...
+export GOSAZ_APP_ENV=production
+export GOSAZ_APP_DEBUG=false
+export GOSAZ_DATABASE_HOST=prod-host
+export GOSAZ_DATABASE_PASSWORD=...          # from your secrets manager
+export GOSAZ_DATABASE_SSLMODE=require
+export GOSAZ_SECURITY_SECRET_KEY=...        # from your secrets manager
+export GOSAZ_SECURITY_SESSION_SECRET=...
 ```
 
-There is no `DATABASE_URL` setting; set the individual `FORGE_DATABASE_*`
-variables. With `FORGE_APP_ENV=production` the server refuses to start unless
+There is no `DATABASE_URL` setting; set the individual `GOSAZ_DATABASE_*`
+variables. With `GOSAZ_APP_ENV=production` the server refuses to start unless
 both security secrets are set explicitly. The
 [deployment guide](/docs/deployment/) covers the rest.
 

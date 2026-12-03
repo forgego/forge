@@ -32,7 +32,7 @@ new terminal.
 ## 1. Create a project
 
 ```bash
-forge new shop --template simple --database postgres --docker=false
+`saz new shop --template simple --database postgres --docker=false
 cd shop
 ```
 
@@ -155,11 +155,11 @@ forge runserver
 
 Open [http://localhost:8000/admin/](http://localhost:8000/admin/) to sign in
 and manage customers and orders. The command also accepts `--port` to override
-the configured port; for example, `forge runserver --port 8080`.
+the configured port; for example, `saz runserver --port 8080`.
 
 ## Use your own model
 
-`forge add app blog --example` creates `app/blog/models.go` with an `Example` model. Replace the example with your own model, for instance:
+`saz add app blog --example` creates `app/blog/models.go` with an `Example` model. Replace the example with your own model, for instance:
 
 
 ```go title="app/blog/models.go"
@@ -189,8 +189,8 @@ func (Article) Relations() []schema.Relation { return nil }
 func (Article) Hooks() *schema.ModelHooks { return nil }
 ```
 
-Then run `forge generate --models ./app/blog --output ./app/blog`,
-`forge makemigrations initial --auto --models ./app/blog` and `forge migrate up`.
+Then run `saz generate --models ./app/blog --output ./app/blog`,
+`saz makemigrations initial --auto --models ./app/blog` and `saz migrate up`.
 
 With the generated code, queries are typed:
 
