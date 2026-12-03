@@ -11,6 +11,10 @@ the change.
 
 ## Unreleased
 
+## v0.3.1 (2026-12-03)
+
+v0.3.1 is a patch release. Upgrade from v0.3.0 if you build with `CGO_ENABLED=0`, which the generated Dockerfile does.
+
 ### Fixed
 
 - Projects build with `CGO_ENABLED=0` again. In v0.3.0 the SQLite error
