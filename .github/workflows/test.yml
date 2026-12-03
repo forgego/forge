@@ -184,6 +184,10 @@ jobs:
       - name: Build all packages
         run: go build ./...
 
+      - name: Build without cgo
+        # Generated Dockerfiles build the server with CGO_ENABLED=0.
+        run: CGO_ENABLED=0 go build ./...
+
   frontend:
     name: Frontend Build & Test
     runs-on: ubuntu-latest
