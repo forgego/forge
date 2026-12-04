@@ -46,7 +46,7 @@ See [Code Generation](/docs/codegen/) for full details and caveats.
 
 | Command | Description |
 |---|---|
-| `saz makemigrations <name> --auto --models <dir>` | Diff models vs migration SQL history and write a single `000001_name.sql` file (use `--with-down` for `-- gosaz:down`; use `--go` for a Go data migration) |
+| `saz makemigrations <name> --auto --models <dir>` | Diff models vs migration SQL history and write a single `000001_name.sql` file (use `--with-down` for `-- gosaz:down`; use `--rename table.old:new` for each confirmed column rename, or `--no-rename` to keep destructive add/drop SQL; use `--go` for a Go data migration) |
 | `saz migrate up` | Apply all pending migrations and framework store tables |
 | `saz migrate to <version>` | Apply application migrations through a target version |
 | `saz migrate identity` | Apply embedded migrations for the built-in identity tables (`gosaz_identity_migrations`) |
