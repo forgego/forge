@@ -226,10 +226,8 @@ func TestUnchangedModelsProduceNoChanges(t *testing.T) {
 	}
 }
 
-// TestProbableRenameWarnsAboutDataLoss pins current behavior: a rename is generated
-// as ADD COLUMN plus DROP COLUMN with a data-risk warning. Generation does not yet
-// ask for an explicit rename decision (spec T035 gap, tracked as T035a).
-func TestProbableRenameWarnsAboutDataLoss(t *testing.T) {
+func TestProbableRenameRequiresExplicitDecision(t *testing.T) {
+	conn := setupScenarioDB(t, "rename")
 	work := t.TempDir()
 	modelsDir := filepath.Join(work, "models")
 	migrationsDir := filepath.Join(work, "migrations")
@@ -245,21 +243,53 @@ func TestProbableRenameWarnsAboutDataLoss(t *testing.T) {
 	out, err := sazRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", migrationsDir)
 	require.NoError(t, err, out)
 	require.Contains(t, out, filepath.Join(migrationsDir, "000001_initial.sql"))
+	out, err = sazRun(t, "migrate", "up", "--path", migrationsDir)
+	require.NoError(t, err, out)
+	_, err = conn.Exec(`INSERT INTO customers (name, email) VALUES ('Ada', 'ada@example.com')`)
+	require.NoError(t, err)
 
 	// 2. Rename field "name" to "full_name".
 	writeModels(scenarioModelsRenameField)
 	out, err = sazRun(t, "makemigrations", "rename_field", "--auto", "--models", modelsDir, "--path", migrationsDir)
-	require.NoError(t, err, out)
+	require.Error(t, err, out)
+	require.Contains(t, err.Error(), "--rename customers.name:full_name")
+	require.Equal(t, []string{"000001_initial.sql"}, listMigrationFiles(t, migrationsDir))
 
-	// CLI prints a data-risk warning for the destructive DropColumn operation.
+	// --no-rename preserves the deliberate destructive ADD/DROP behavior and warning.
+	noRenameDir := filepath.Join(work, "migrations-no-rename")
+	writeModels(scenarioModelsV1)
+	out, err = sazRun(t, "makemigrations", "initial", "--auto", "--models", modelsDir, "--path", noRenameDir)
+	require.NoError(t, err, out)
+	writeModels(scenarioModelsRenameField)
+	out, err = sazRun(t, "makemigrations", "rename_field", "--auto", "--models", modelsDir, "--path", noRenameDir, "--no-rename")
+	require.NoError(t, err, out)
 	require.Contains(t, out, "Warning:")
 	require.Contains(t, out, "contains destructive operation DropColumn customers.name")
-
-	// Generated migration contains both ADD COLUMN and DROP COLUMN.
-	upSQL, err := os.ReadFile(filepath.Join(migrationsDir, "000002_rename_field.sql"))
+	noRenameSQL, err := os.ReadFile(filepath.Join(noRenameDir, "000002_rename_field.sql"))
 	require.NoError(t, err)
-	require.Contains(t, string(upSQL), "full_name")
-	require.Contains(t, string(upSQL), "DROP COLUMN")
+	require.Contains(t, string(noRenameSQL), "ADD COLUMN")
+	require.Contains(t, string(noRenameSQL), "DROP COLUMN")
+
+	// --rename writes a reversible rename and preserves the stored value when applied.
+	out, err = sazRun(t, "makemigrations", "rename_field", "--auto", "--with-down", "--models", modelsDir, "--path", migrationsDir, "--rename", "customers.name:full_name")
+	require.NoError(t, err, out)
+	renameSQL, err := os.ReadFile(filepath.Join(migrationsDir, "000002_rename_field.sql"))
+	require.NoError(t, err)
+	require.Contains(t, string(renameSQL), "RENAME COLUMN name TO full_name")
+	require.NotContains(t, string(renameSQL), "DROP COLUMN")
+	require.Contains(t, string(renameSQL), "RENAME COLUMN full_name TO name")
+
+	out, err = sazRun(t, "migrate", "up", "--path", migrationsDir)
+	require.NoError(t, err, out)
+	var fullName string
+	require.NoError(t, conn.QueryRow(`SELECT full_name FROM customers WHERE email = 'ada@example.com'`).Scan(&fullName))
+	require.Equal(t, "Ada", fullName)
+
+	// State reconstructed from the rename makes the next auto run a no-op.
+	out, err = sazRun(t, "makemigrations", "noop", "--auto", "--models", modelsDir, "--path", migrationsDir)
+	require.NoError(t, err, out)
+	require.Contains(t, out, "No changes detected")
+	require.Equal(t, []string{"000001_initial.sql", "000002_rename_field.sql"}, listMigrationFiles(t, migrationsDir))
 }
 
 // TestDestructiveChangeWarns pins current behavior: dropping a field or model

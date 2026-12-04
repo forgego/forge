@@ -81,6 +81,8 @@ func NewMigrationGeneratorForDriver(modelsDir, migrationsDir string, driver core
 // GenerateOptions configures the generated migration.
 type GenerateOptions struct {
 	WithDown bool
+	Renames  []string
+	NoRename bool
 }
 
 // GenerateMigrations generates a forward-only migration from model definitions.
@@ -141,8 +143,17 @@ func (g *MigrationGenerator) GenerateMigrationsWithOptions(name string, opts Gen
 	// Convert state to model definitions for comparison
 	previousDefs := schemaState.ToModelDefinitions()
 
-	// Detect changes
-	changes, err := g.detector.DetectChanges(currentDefs, previousDefs)
+	// Detect changes. The default detector understands the rename options; keep
+	// custom ChangeDetector implementations source-compatible with the original
+	// interface.
+	var changes []core.Change
+	if detector, ok := g.detector.(interface {
+		DetectChangesWithOptions([]*codegen.ModelDefinition, []*codegen.ModelDefinition, GenerateOptions) ([]core.Change, error)
+	}); ok {
+		changes, err = detector.DetectChangesWithOptions(currentDefs, previousDefs, opts)
+	} else {
+		changes, err = g.detector.DetectChanges(currentDefs, previousDefs)
+	}
 	if err != nil {
 		return core.NewMigrationError(
 			core.ErrInvalidChange,

@@ -11,6 +11,9 @@ the change.
 
 ## Unreleased
 
+- Changed: `makemigrations` stops on probable column renames until you pass
+  `--rename table.old:new` or `--no-rename`.
+
 ## v0.4.0 (2026-12-04)
 
 v0.4.0 renames the project from Forge to Gosaz. It is a minor release with

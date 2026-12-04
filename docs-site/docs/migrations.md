@@ -20,7 +20,7 @@ saz migrate status
 saz migrate rollback
 ```
 
-`makemigrations` requires a name and writes the next numbered file. `--auto` diffs models against migrations; `--empty` creates a blank SQL migration; `--go` creates a Go data-migration skeleton (and `migrations/registry.go` if absent); `--with-down` adds a rollback section or Go down callback. Without down SQL/callback, a migration is forward-only. Go migrations are **data-only** (keep DDL in `.sql` files so schema diffs stay accurate). When `./migrations` contains `.go` migrations, `saz migrate ...` delegates to `go run ./cmd/server migrate ...` (configurable via `--app-cmd`), while `./myapp migrate ...` runs embedded SQL and Go migrations directly in production with no Go toolchain required. A hand-written SQL file can use this form:
+`makemigrations` requires a name and writes the next numbered file. `--auto` diffs models against migrations; `--empty` creates a blank SQL migration; `--go` creates a Go data-migration skeleton (and `migrations/registry.go` if absent); `--with-down` adds a rollback section or Go down callback. Without down SQL/callback, a migration is forward-only. Go migrations are **data-only** (keep DDL in `.sql` files so schema diffs stay accurate). When `--auto` finds a dropped and added column with the same definition, it stops before writing a file. Confirm the data-preserving operation with `--rename customers.name:full_name` (repeat `--rename` for more columns), or pass `--no-rename` to deliberately keep the destructive add/drop migration and its warning. When `./migrations` contains `.go` migrations, `saz migrate ...` delegates to `go run ./cmd/server migrate ...` (configurable via `--app-cmd`), while `./myapp migrate ...` runs embedded SQL and Go migrations directly in production with no Go toolchain required. A hand-written SQL file can use this form:
 
 ```sql
 -- SQL before the down directive is applied by migrate up.
@@ -36,7 +36,7 @@ Generated and handwritten SQL is committed alongside the models. Review it befor
 
 ## Safe schema changes
 
-Treat generated SQL as a proposal and review it against the live data and deployment plan. Model diffs do not infer renames: a renamed field or table may be represented as a drop and an add, so write an explicit data-preserving migration when the data must move. Adding constraints can fail on existing rows; clean or backfill those rows before enforcing the constraint. Take a database backup before production changes. Down SQL is not a backup and cannot restore dropped data.
+Treat generated SQL as a proposal and review it against the live data and deployment plan. For probable column renames, use `--rename table.old:new`; unrelated field or table changes can still be represented as a drop and an add, so write an explicit data-preserving migration when the data must move. Adding constraints can fail on existing rows; clean or backfill those rows before enforcing the constraint. Take a database backup before production changes. Down SQL is not a backup and cannot restore dropped data.
 
 For multi-package applications, point `--models` at the parent directory containing the complete model tree (e.g., `--models ./app`, since AST parsing walks subdirectories recursively) rather than a single subpackage, so sibling tables are not mistaken for removals.
 

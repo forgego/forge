@@ -27,6 +27,20 @@ type Detector struct {
 	driver core.Driver
 }
 
+type renameSpec struct {
+	raw     string
+	table   string
+	oldName string
+	newName string
+	used    bool
+}
+
+type probableRename struct {
+	table   string
+	oldName string
+	newName string
+}
+
 // NewDetector creates a new change detector
 func NewDetector() ChangeDetector {
 	return &Detector{}
@@ -51,7 +65,27 @@ func isForeignKeyRelation(relationType string) bool {
 
 // DetectChanges compares current models to previous state and returns all changes
 func (d *Detector) DetectChanges(current, previous []*generator.ModelDefinition) ([]core.Change, error) {
+	// Preserve the original programmatic API's add/drop behavior. Migration
+	// generation calls DetectChangesWithOptions and requires an explicit choice.
+	return d.detectChanges(current, previous, true, nil)
+}
+
+// DetectChangesWithOptions compares states while applying makemigrations
+// options, including explicit column rename decisions.
+func (d *Detector) DetectChangesWithOptions(current, previous []*generator.ModelDefinition, opts GenerateOptions) ([]core.Change, error) {
+	if opts.NoRename && len(opts.Renames) > 0 {
+		return nil, fmt.Errorf("--rename and --no-rename cannot be used together")
+	}
+	renames, err := parseRenameSpecs(opts.Renames)
+	if err != nil {
+		return nil, err
+	}
+	return d.detectChanges(current, previous, opts.NoRename, renames)
+}
+
+func (d *Detector) detectChanges(current, previous []*generator.ModelDefinition, noRename bool, renames []*renameSpec) ([]core.Change, error) {
 	var changes []core.Change
+	var probableRenames []probableRename
 
 	current = expandManyToManyTables(current)
 
@@ -120,7 +154,7 @@ func (d *Detector) DetectChanges(current, previous []*generator.ModelDefinition)
 			}
 		} else if previousDef != nil {
 			// Existing table - detect column, index, constraint changes
-			tableChanges, err := d.detectTableChanges(currentDef, previousDef, tableName, current)
+			tableChanges, err := d.detectTableChanges(currentDef, previousDef, tableName, current, renames, &probableRenames)
 			if err != nil {
 				return nil, err
 			}
@@ -139,15 +173,41 @@ func (d *Detector) DetectChanges(current, previous []*generator.ModelDefinition)
 		}
 	}
 
+	for _, rename := range renames {
+		if !rename.used {
+			return nil, fmt.Errorf("--rename %s does not match a dropped column and added column on table %s", rename.raw, rename.table)
+		}
+	}
+	if !noRename && len(probableRenames) > 0 {
+		sort.Slice(probableRenames, func(i, j int) bool {
+			if probableRenames[i].table != probableRenames[j].table {
+				return probableRenames[i].table < probableRenames[j].table
+			}
+			if probableRenames[i].oldName != probableRenames[j].oldName {
+				return probableRenames[i].oldName < probableRenames[j].oldName
+			}
+			return probableRenames[i].newName < probableRenames[j].newName
+		})
+		messages := make([]string, 0, len(probableRenames))
+		for _, rename := range probableRenames {
+			messages = append(messages, fmt.Sprintf(
+				"probable rename %s.%s -> %s.%s: pass --rename %s.%s:%s or --no-rename",
+				rename.table, rename.oldName, rename.table, rename.newName,
+				rename.table, rename.oldName, rename.newName,
+			))
+		}
+		return nil, fmt.Errorf("%s", strings.Join(messages, "\n"))
+	}
+
 	return changes, nil
 }
 
 // detectTableChanges detects changes within a single table
-func (d *Detector) detectTableChanges(current, previous *generator.ModelDefinition, tableName string, allDefs []*generator.ModelDefinition) ([]core.Change, error) {
+func (d *Detector) detectTableChanges(current, previous *generator.ModelDefinition, tableName string, allDefs []*generator.ModelDefinition, renames []*renameSpec, probableRenames *[]probableRename) ([]core.Change, error) {
 	var changes []core.Change
 
 	// Detect column changes
-	columnChanges, err := d.detectColumnChanges(tableName, current.Fields, previous.Fields)
+	columnChanges, err := d.detectColumnChangesWithRenames(tableName, current.Fields, previous.Fields, renames, probableRenames)
 	if err != nil {
 		return nil, err
 	}
@@ -183,6 +243,10 @@ func (d *Detector) detectTableChanges(current, previous *generator.ModelDefiniti
 
 // detectColumnChanges detects column-level changes
 func (d *Detector) detectColumnChanges(tableName string, current, previous []generator.FieldDefinition) ([]core.Change, error) {
+	return d.detectColumnChangesWithRenames(tableName, current, previous, nil, nil)
+}
+
+func (d *Detector) detectColumnChangesWithRenames(tableName string, current, previous []generator.FieldDefinition, renames []*renameSpec, probableRenames *[]probableRename) ([]core.Change, error) {
 	var changes []core.Change
 
 	currentMap := make(map[string]generator.FieldDefinition)
@@ -196,28 +260,74 @@ func (d *Detector) detectColumnChanges(tableName string, current, previous []gen
 		previousMap[field.Name] = field
 	}
 
-	// Detect new columns
+	addedNames := make([]string, 0)
 	for _, name := range sortedKeys(currentMap) {
-		field := currentMap[name]
 		if _, exists := previousMap[name]; !exists {
-			changes = append(changes, &core.AddColumn{
-				Table:  tableName,
-				Column: field,
-			})
+			addedNames = append(addedNames, name)
+		}
+	}
+	droppedNames := make([]string, 0)
+	for _, name := range sortedKeys(previousMap) {
+		if _, exists := currentMap[name]; !exists {
+			droppedNames = append(droppedNames, name)
 		}
 	}
 
-	// Detect dropped columns
-	for _, name := range sortedKeys(previousMap) {
-		prevField := previousMap[name]
-		if _, exists := currentMap[name]; !exists {
-			col := prevField
-			changes = append(changes, &core.DropColumn{
-				Table:      tableName,
-				ColumnName: name,
-				Column:     &col,
-			})
+	renamedOld := make(map[string]bool)
+	renamedNew := make(map[string]bool)
+	for _, rename := range renames {
+		if rename.table != tableName {
+			continue
 		}
+		oldField, oldDropped := previousMap[rename.oldName]
+		newField, newAdded := currentMap[rename.newName]
+		if !oldDropped || !newAdded || containsString(currentMap, rename.oldName) || containsString(previousMap, rename.newName) {
+			return nil, fmt.Errorf("--rename %s does not match a dropped column and added column on table %s", rename.raw, tableName)
+		}
+		if d.fieldChanged(newField, oldField) {
+			return nil, fmt.Errorf("--rename %s requires identical definitions for %s.%s and %s.%s", rename.raw, tableName, rename.oldName, tableName, rename.newName)
+		}
+		if renamedOld[rename.oldName] || renamedNew[rename.newName] {
+			return nil, fmt.Errorf("--rename %s reuses a column in another rename", rename.raw)
+		}
+		renamedOld[rename.oldName] = true
+		renamedNew[rename.newName] = true
+		rename.used = true
+		changes = append(changes, &core.RenameColumn{Table: tableName, OldName: rename.oldName, NewName: rename.newName})
+	}
+
+	candidateNew := make(map[string]bool)
+	for _, oldName := range droppedNames {
+		if renamedOld[oldName] {
+			continue
+		}
+		oldField := previousMap[oldName]
+		for _, newName := range addedNames {
+			if renamedNew[newName] || candidateNew[newName] || d.fieldChanged(currentMap[newName], oldField) {
+				continue
+			}
+			candidateNew[newName] = true
+			if probableRenames != nil {
+				*probableRenames = append(*probableRenames, probableRename{table: tableName, oldName: oldName, newName: newName})
+			}
+			break
+		}
+	}
+
+	// Keep the historic stable add-then-drop ordering for columns that were not
+	// explicitly renamed.
+	for _, name := range addedNames {
+		if renamedNew[name] {
+			continue
+		}
+		changes = append(changes, &core.AddColumn{Table: tableName, Column: currentMap[name]})
+	}
+	for _, name := range droppedNames {
+		if renamedOld[name] {
+			continue
+		}
+		field := previousMap[name]
+		changes = append(changes, &core.DropColumn{Table: tableName, ColumnName: name, Column: &field})
 	}
 
 	// Detect modified columns
@@ -235,6 +345,33 @@ func (d *Detector) detectColumnChanges(tableName string, current, previous []gen
 	}
 
 	return changes, nil
+}
+
+func parseRenameSpecs(values []string) ([]*renameSpec, error) {
+	renames := make([]*renameSpec, 0, len(values))
+	for _, value := range values {
+		left, newName, hasSeparator := strings.Cut(value, ":")
+		dot := strings.LastIndex(left, ".")
+		if !hasSeparator || dot <= 0 || dot == len(left)-1 || newName == "" || strings.Contains(newName, ".") {
+			return nil, fmt.Errorf("invalid --rename %q: expected table.old:new", value)
+		}
+		renames = append(renames, &renameSpec{raw: value, table: left[:dot], oldName: left[dot+1:], newName: newName})
+	}
+	sort.Slice(renames, func(i, j int) bool {
+		if renames[i].table != renames[j].table {
+			return renames[i].table < renames[j].table
+		}
+		if renames[i].oldName != renames[j].oldName {
+			return renames[i].oldName < renames[j].oldName
+		}
+		return renames[i].newName < renames[j].newName
+	})
+	return renames, nil
+}
+
+func containsString[T any](values map[string]T, name string) bool {
+	_, ok := values[name]
+	return ok
 }
 
 // fieldChanged checks if a field has changed
@@ -394,11 +531,17 @@ func (d *Detector) compareColumnDDL(current, previous generator.FieldDefinition)
 	if d.driver == "" {
 		return false, false
 	}
-	currentDDL, err := sql.ColumnDefinition(d.driver, canonicalColumn(current))
+	// ColumnDefinition includes the physical column name. A rename comparison
+	// must compare every other rendered attribute while deliberately ignoring it.
+	current = canonicalColumn(current)
+	previous = canonicalColumn(previous)
+	current.Name = "__gosaz_rename_comparison__"
+	previous.Name = "__gosaz_rename_comparison__"
+	currentDDL, err := sql.ColumnDefinition(d.driver, current)
 	if err != nil {
 		return false, false
 	}
-	previousDDL, err := sql.ColumnDefinition(d.driver, canonicalColumn(previous))
+	previousDDL, err := sql.ColumnDefinition(d.driver, previous)
 	if err != nil {
 		return false, false
 	}

@@ -41,10 +41,13 @@ func (c *MakeMigrationsCommand) Definition() *cobra.Command {
 	cmd.Flags().String("models", "./models", "Directory containing model definitions (used with --auto)")
 	cmd.Flags().Bool("with-down", false, "Include a rollback section or Go down callback")
 	cmd.Flags().Bool("auto", false, "Generate SQL from models automatically")
+	cmd.Flags().StringSlice("rename", nil, "Treat a column change as a rename (table.old:new); repeat for multiple columns")
+	cmd.Flags().Bool("no-rename", false, "Keep add/drop SQL for probable column renames")
 	cmd.Flags().Bool("empty", false, "Create an empty SQL migration file")
 	cmd.Flags().Bool("go", false, "Create a Go data migration skeleton")
 	cmd.Flags().Bool("verbose", false, "Reserved for future diagnostic output")
 	cmd.MarkFlagsMutuallyExclusive("auto", "empty", "go")
+	cmd.MarkFlagsMutuallyExclusive("rename", "no-rename")
 	return cmd
 }
 
@@ -59,6 +62,8 @@ func (c *MakeMigrationsCommand) Execute(ctx *core.Context, args []string) error 
 	withDown, _ := cmd.Flags().GetBool("with-down")
 	auto, _ := cmd.Flags().GetBool("auto")
 	goMig, _ := cmd.Flags().GetBool("go")
+	renames, _ := cmd.Flags().GetStringSlice("rename")
+	noRename, _ := cmd.Flags().GetBool("no-rename")
 
 	before, err := loadCatalog(dir)
 	if err != nil {
@@ -87,7 +92,7 @@ func (c *MakeMigrationsCommand) Execute(ctx *core.Context, args []string) error 
 		if err != nil {
 			return err
 		}
-		if err := gen.GenerateMigrationsWithOptions(name, generate.GenerateOptions{WithDown: withDown}); err != nil {
+		if err := gen.GenerateMigrationsWithOptions(name, generate.GenerateOptions{WithDown: withDown, Renames: renames, NoRename: noRename}); err != nil {
 			return fmt.Errorf("failed to generate migrations: %w", err)
 		}
 		return printGeneratedMigrations(ctx, dir, before)
