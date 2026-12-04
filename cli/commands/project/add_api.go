@@ -115,7 +115,7 @@ func (c *AddAPICommand) Execute(ctx *core.Context, args []string) error {
 	}
 
 	// Append to api.go
-	file, err := os.OpenFile(apiPath, os.O_APPEND|os.O_WRONLY, 0644)
+	file, err := os.OpenFile(filepath.Clean(apiPath), os.O_APPEND|os.O_WRONLY, 0600)
 	if err != nil {
 		return fmt.Errorf("failed to open api.go: %w", err)
 	}

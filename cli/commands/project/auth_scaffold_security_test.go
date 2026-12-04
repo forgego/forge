@@ -56,10 +56,12 @@ func configure() {
 	})
 }
 `
-	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "main.go"), []byte(mainCode), 0644))
+	mainPath := serverMainPath(projectPath)
+	require.NoError(t, os.MkdirAll(filepath.Dir(mainPath), 0755))
+	require.NoError(t, os.WriteFile(mainPath, []byte(mainCode), 0644))
 
 	require.NoError(t, wireAuthAPI(projectPath))
-	updated, err := os.ReadFile(filepath.Join(projectPath, "main.go"))
+	updated, err := os.ReadFile(mainPath)
 	require.NoError(t, err)
 	content := string(updated)
 	require.Contains(t, content, `"example.com/project/app/auth"`)

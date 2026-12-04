@@ -167,7 +167,7 @@ func createProjectStructure(projectPath, projectName string, template templates.
 	// Render and write files from structure
 	for _, file := range structure.Files {
 		fullPath := filepath.Join(projectPath, file.Path)
-		if err := templates.WriteTemplateFile(fullPath, file.Template, templateData, file.Permissions); err != nil {
+		if err := templates.WriteTemplateFile(filepath.Clean(fullPath), file.Template, templateData, file.Permissions); err != nil {
 			return fmt.Errorf("failed to create file %s: %w", file.Path, err)
 		}
 	}
@@ -203,7 +203,7 @@ func createProjectStructure(projectPath, projectName string, template templates.
 default_database: %s
 default_template: %s
 `, databaseType, template)
-	if err := os.WriteFile(filepath.Join(gosazDir, "config.yaml"), []byte(gosazConfig), 0600); err != nil {
+	if err := os.WriteFile(filepath.Clean(filepath.Join(gosazDir, "config.yaml")), []byte(gosazConfig), 0600); err != nil {
 		return fmt.Errorf("failed to create .gosaz/config.yaml: %w", err)
 	}
 
@@ -271,7 +271,7 @@ security: {}
 `
 
 	configPath := filepath.Join(projectPath, "config", "config.yaml")
-	if err := os.WriteFile(configPath, []byte(configContent), 0644); err != nil {
+	if err := os.WriteFile(filepath.Clean(configPath), []byte(configContent), 0600); err != nil {
 		return err
 	}
 
@@ -285,7 +285,7 @@ GOSAZ_SECURITY_SECRET_KEY=%s
 GOSAZ_SECURITY_SESSION_SECRET=%s
 `, secretKey, sessionSecret)
 
-	return os.WriteFile(filepath.Join(projectPath, ".env"), []byte(envContent), 0600)
+	return os.WriteFile(filepath.Clean(filepath.Join(projectPath, ".env")), []byte(envContent), 0600)
 }
 
 // createGitignore writes a .gitignore that excludes the local secrets file
@@ -301,7 +301,7 @@ func createGitignore(projectPath, projectName string) error {
 *.out
 dist/
 `
-	return os.WriteFile(filepath.Join(projectPath, ".gitignore"), []byte(content), 0644)
+	return os.WriteFile(filepath.Clean(filepath.Join(projectPath, ".gitignore")), []byte(content), 0600)
 }
 
 // createDockerFiles creates Dockerfile and compose.yaml
@@ -312,13 +312,13 @@ func createDockerFiles(projectPath, projectName string) error {
 
 	// Create Dockerfile
 	dockerfilePath := filepath.Join(projectPath, "Dockerfile")
-	if err := templates.WriteTemplateFile(dockerfilePath, "dockerfile.tmpl", templateData, 0644); err != nil {
+	if err := templates.WriteTemplateFile(filepath.Clean(dockerfilePath), "dockerfile.tmpl", templateData, 0600); err != nil {
 		return fmt.Errorf("failed to create Dockerfile: %w", err)
 	}
 
 	// Create compose.yaml
 	composePath := filepath.Join(projectPath, "compose.yaml")
-	if err := templates.WriteTemplateFile(composePath, "compose.tmpl", templateData, 0644); err != nil {
+	if err := templates.WriteTemplateFile(filepath.Clean(composePath), "compose.tmpl", templateData, 0600); err != nil {
 		return fmt.Errorf("failed to create compose.yaml: %w", err)
 	}
 

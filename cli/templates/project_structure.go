@@ -42,22 +42,22 @@ func GetSimpleStructure() *ProjectStructure {
 			{
 				Path:        "cmd/server/main.go",
 				Template:    "simple_main.go.tmpl",
-				Permissions: 0644,
+				Permissions: 0600,
 			},
 			{
 				Path:        "migrations/registry.go",
 				Template:    "migrations_registry.go.tmpl",
-				Permissions: 0644,
+				Permissions: 0600,
 			},
 			{
 				Path:        "go.mod",
 				Template:    "go_mod.tmpl",
-				Permissions: 0644,
+				Permissions: 0600,
 			},
 			{
 				Path:        "README.md",
 				Template:    "readme_simple.tmpl",
-				Permissions: 0644,
+				Permissions: 0600,
 			},
 		},
 	}
@@ -82,22 +82,22 @@ func GetAdvancedStructure() *ProjectStructure {
 			{
 				Path:        "cmd/server/main.go",
 				Template:    "advanced_main.go.tmpl",
-				Permissions: 0644,
+				Permissions: 0600,
 			},
 			{
 				Path:        "migrations/registry.go",
 				Template:    "migrations_registry.go.tmpl",
-				Permissions: 0644,
+				Permissions: 0600,
 			},
 			{
 				Path:        "go.mod",
 				Template:    "go_mod.tmpl",
-				Permissions: 0644,
+				Permissions: 0600,
 			},
 			{
 				Path:        "README.md",
 				Template:    "readme_advanced.tmpl",
-				Permissions: 0644,
+				Permissions: 0600,
 			},
 		},
 	}
