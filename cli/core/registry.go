@@ -100,9 +100,10 @@ func (r *Registry) BuildRootCommand() *cobra.Command {
 	defer r.mu.RUnlock()
 
 	rootCmd := &cobra.Command{
-		Use:   "saz",
-		Short: "Gosaz framework CLI",
-		Long:  "Command-line interface for the Gosaz framework",
+		Use:           "saz",
+		Short:         "Gosaz framework CLI",
+		Long:          "Command-line interface for the Gosaz framework",
+		SilenceErrors: true,
 	}
 	rootCmd.PersistentFlags().String("as", "", "run business commands as an existing username")
 	cfg := config.NewConfig()
@@ -143,6 +144,11 @@ func (r *Registry) BuildRootCommand() *cobra.Command {
 
 func commandRunE(cmd Command, cfg *config.Config) func(*cobra.Command, []string) error {
 	return func(c *cobra.Command, args []string) error {
+		// Cobra has already validated flags and arguments before invoking RunE.
+		// Silence usage for failures from command execution, while leaving usage
+		// visible for validation errors.
+		c.SilenceUsage = true
+
 		ctx := NewContextWithConfig(cfg)
 		ctx.Cmd = c
 		if ctx.Config != nil {
