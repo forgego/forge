@@ -241,11 +241,6 @@ func (d *Detector) detectTableChanges(current, previous *generator.ModelDefiniti
 	return changes, nil
 }
 
-// detectColumnChanges detects column-level changes
-func (d *Detector) detectColumnChanges(tableName string, current, previous []generator.FieldDefinition) ([]core.Change, error) {
-	return d.detectColumnChangesWithRenames(tableName, current, previous, nil, nil)
-}
-
 func (d *Detector) detectColumnChangesWithRenames(tableName string, current, previous []generator.FieldDefinition, renames []*renameSpec, probableRenames *[]probableRename) ([]core.Change, error) {
 	var changes []core.Change
 
