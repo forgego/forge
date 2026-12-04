@@ -100,9 +100,9 @@ func (r *Registry) BuildRootCommand() *cobra.Command {
 	defer r.mu.RUnlock()
 
 	rootCmd := &cobra.Command{
-		Use:   "saz",
-		Short: "Gosaz framework CLI",
-		Long:  "Command-line interface for the Gosaz framework",
+		Use:           "saz",
+		Short:         "Gosaz framework CLI",
+		Long:          "Command-line interface for the Gosaz framework",
 		SilenceErrors: true,
 	}
 	rootCmd.PersistentFlags().String("as", "", "run business commands as an existing username")
