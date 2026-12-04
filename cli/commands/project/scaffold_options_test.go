@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -78,6 +79,23 @@ func TestAddAppCreatesSourceFiles(t *testing.T) {
 	for _, name := range []string{"models.go", "admin.go", "api.go"} {
 		if _, err := os.Stat(filepath.Join(root, "app", "blog", name)); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+func TestAddAppCreatesSourceFilesWithPrivatePermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not preserve Unix file permissions")
+	}
+
+	root := scaffoldApp(t)
+	for _, name := range []string{"models.go", "admin.go", "api.go"} {
+		info, err := os.Stat(filepath.Join(root, "app", "blog", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != 0600 {
+			t.Errorf("%s mode = %04o, want 0600", name, got)
 		}
 	}
 }

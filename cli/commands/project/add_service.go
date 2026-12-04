@@ -112,7 +112,7 @@ func (c *AddServiceCommand) Execute(ctx *core.Context, args []string) error {
 	serviceCode := generateServiceCode(packageName, serviceName, inject)
 
 	// Append or create file
-	file, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	file, err := os.OpenFile(filepath.Clean(filePath), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
 		return fmt.Errorf("failed to open service file: %w", err)
 	}

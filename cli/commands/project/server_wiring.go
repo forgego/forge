@@ -16,7 +16,7 @@ func serverMainPath(projectRoot string) string {
 
 // projectModulePath returns the module directive declared by the project.
 func projectModulePath(projectRoot string) (string, error) {
-	moduleBytes, err := os.ReadFile(filepath.Join(projectRoot, "go.mod"))
+	moduleBytes, err := os.ReadFile(filepath.Clean(filepath.Join(projectRoot, "go.mod")))
 	if err != nil {
 		return "", fmt.Errorf("failed to read go.mod: %w", err)
 	}
@@ -34,7 +34,7 @@ func projectModulePath(projectRoot string) (string, error) {
 // apps can still be scaffolded in projects with custom layouts.
 func checkAppWiring(projectRoot, appName string) (mainPath, modulePath, content string, mainExists, alreadyWired bool, err error) {
 	mainPath = serverMainPath(projectRoot)
-	mainBytes, readErr := os.ReadFile(mainPath)
+	mainBytes, readErr := os.ReadFile(filepath.Clean(mainPath))
 	if os.IsNotExist(readErr) {
 		return mainPath, "", "", false, false, nil
 	}
@@ -70,7 +70,7 @@ func wireApp(projectRoot, appName string) (bool, error) {
 		return mainExists, err
 	}
 	content = strings.Replace(content, gosazServerImport, fmt.Sprintf("_ %q\n\t%s", modulePath+"/app/"+appName, gosazServerImport), 1)
-	if err := os.WriteFile(mainPath, []byte(content), 0644); err != nil {
+	if err := os.WriteFile(filepath.Clean(mainPath), []byte(content), 0600); err != nil {
 		return false, fmt.Errorf("failed to update cmd/server/main.go: %w", err)
 	}
 	return true, nil

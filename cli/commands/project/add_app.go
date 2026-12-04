@@ -69,7 +69,7 @@ func (c *AddAppCommand) Execute(ctx *core.Context, args []string) error {
 
 // Add models with saz add model.
 `
-	if err := os.WriteFile(modelsPath, []byte(modelsContent), 0644); err != nil {
+	if err := os.WriteFile(filepath.Clean(modelsPath), []byte(modelsContent), 0600); err != nil {
 		return fmt.Errorf("failed to create models.go: %w", err)
 	}
 
@@ -87,10 +87,10 @@ func init() {
 	}
 }
 `
-		if err := os.WriteFile(adminPath, []byte(adminContent), 0644); err != nil {
+		if err := os.WriteFile(filepath.Clean(adminPath), []byte(adminContent), 0600); err != nil {
 			return fmt.Errorf("failed to create admin.go: %w", err)
 		}
-	} else if err := templates.WriteTemplateFile(adminPath, "admin.go.tmpl", templates.TemplateData{AppName: appName}, 0644); err != nil {
+	} else if err := templates.WriteTemplateFile(filepath.Clean(adminPath), "admin.go.tmpl", templates.TemplateData{AppName: appName}, 0600); err != nil {
 		return fmt.Errorf("failed to create admin.go: %w", err)
 	}
 
@@ -117,7 +117,7 @@ func RegisterYourAPI(router *httplib.Router) {
 	apiRouter.RegisterRoutes(router)
 }
 `
-	if err := os.WriteFile(apiPath, []byte(apiContent), 0644); err != nil {
+	if err := os.WriteFile(filepath.Clean(apiPath), []byte(apiContent), 0600); err != nil {
 		return fmt.Errorf("failed to create api.go: %w", err)
 	}
 
@@ -169,7 +169,7 @@ func (Example) Hooks() *schema.ModelHooks {
 	if err != nil {
 		return fmt.Errorf("failed to format models.go: %w", err)
 	}
-	if err := os.WriteFile(modelsPath, formattedModels, 0644); err != nil {
+	if err := os.WriteFile(filepath.Clean(modelsPath), formattedModels, 0600); err != nil {
 		return fmt.Errorf("failed to create models.go: %w", err)
 	}
 

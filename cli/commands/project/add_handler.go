@@ -100,7 +100,7 @@ func (c *AddHandlerCommand) Execute(ctx *core.Context, args []string) error {
 	if _, err := os.Stat(handlersPath); os.IsNotExist(err) {
 		// Create new handlers.go file
 		packageDecl := fmt.Sprintf("package %s\n\n", appName)
-		if err := os.WriteFile(handlersPath, []byte(packageDecl), 0644); err != nil {
+		if err := os.WriteFile(filepath.Clean(handlersPath), []byte(packageDecl), 0600); err != nil {
 			return fmt.Errorf("failed to create handlers.go: %w", err)
 		}
 	}
@@ -112,7 +112,7 @@ func (c *AddHandlerCommand) Execute(ctx *core.Context, args []string) error {
 	}
 
 	// Append to handlers.go
-	file, err := os.OpenFile(handlersPath, os.O_APPEND|os.O_WRONLY, 0644)
+	file, err := os.OpenFile(filepath.Clean(handlersPath), os.O_APPEND|os.O_WRONLY, 0600)
 	if err != nil {
 		return fmt.Errorf("failed to open handlers.go: %w", err)
 	}
