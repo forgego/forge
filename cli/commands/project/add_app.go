@@ -2,6 +2,7 @@ package project
 
 import (
 	"fmt"
+	"go/format"
 	"os"
 	"path/filepath"
 	"strings"
@@ -51,34 +52,45 @@ func (c *AddAppCommand) Execute(ctx *core.Context, args []string) error {
 	if _, err := os.Stat(appPath); err == nil {
 		return fmt.Errorf("app %s already exists", appName)
 	}
+	if err := validateAppWiring(projectRoot, appName); err != nil {
+		return err
+	}
+
+	exampleFlag, _ := ctx.Cmd.Flags().GetBool("example")
 
 	// Create app directory
 	if err := os.MkdirAll(appPath, 0750); err != nil {
 		return fmt.Errorf("failed to create app directory: %w", err)
 	}
 
-	// Prepare template data
-	templateData := templates.TemplateData{
-		AppName: appName,
-	}
-
 	// Create models.go
 	modelsPath := filepath.Join(appPath, "models.go")
 	modelsContent := `package ` + appName + `
 
-import (
-	"github.com/gosaz-dev/gosaz/schema"
-)
-
-// Add your models here
+// Add models with saz add model.
 `
 	if err := os.WriteFile(modelsPath, []byte(modelsContent), 0644); err != nil {
 		return fmt.Errorf("failed to create models.go: %w", err)
 	}
 
-	// Create admin.go
+	// Create admin.go. Example apps register their generated model with the
+	// default site mounted by the project template; blank apps remain a stub.
 	adminPath := filepath.Join(appPath, "admin.go")
-	if err := templates.WriteTemplateFile(adminPath, "admin.go.tmpl", templateData, 0644); err != nil {
+	if exampleFlag {
+		adminContent := `package ` + appName + `
+
+import "github.com/gosaz-dev/gosaz/admin"
+
+func init() {
+	if _, err := admin.Register(&admin.Config[Example]{}); err != nil {
+		panic(err)
+	}
+}
+`
+		if err := os.WriteFile(adminPath, []byte(adminContent), 0644); err != nil {
+			return fmt.Errorf("failed to create admin.go: %w", err)
+		}
+	} else if err := templates.WriteTemplateFile(adminPath, "admin.go.tmpl", templates.TemplateData{AppName: appName}, 0644); err != nil {
 		return fmt.Errorf("failed to create admin.go: %w", err)
 	}
 
@@ -109,8 +121,7 @@ func RegisterYourAPI(router *httplib.Router) {
 		return fmt.Errorf("failed to create api.go: %w", err)
 	}
 
-	// Optionally create example model
-	exampleFlag, _ := ctx.Cmd.Flags().GetBool("example")
+	// Optionally create example model.
 	if exampleFlag {
 		exampleModel := `package ` + appName + `
 
@@ -152,14 +163,34 @@ func (Example) Hooks() *schema.ModelHooks {
 	return nil
 }
 `
-		if err := os.WriteFile(modelsPath, []byte(exampleModel), 0644); err != nil {
-			return fmt.Errorf("failed to create example model: %w", err)
-		}
+		modelsContent = exampleModel
+	}
+	formattedModels, err := format.Source([]byte(modelsContent))
+	if err != nil {
+		return fmt.Errorf("failed to format models.go: %w", err)
+	}
+	if err := os.WriteFile(modelsPath, formattedModels, 0644); err != nil {
+		return fmt.Errorf("failed to create models.go: %w", err)
+	}
+
+	mainExists, err := wireApp(projectRoot, appName)
+	if err != nil {
+		_ = os.RemoveAll(appPath)
+		return err
 	}
 
 	fmt.Printf("✓ Created app: %s\n", appName)
 	fmt.Printf("  Location: %s\n", appPath)
 	fmt.Printf("  Files: models.go, admin.go, api.go\n")
+	if !mainExists {
+		fmt.Printf("  Note: cmd/server/main.go not found; import this app from your server entry point.\n")
+	}
+	if exampleFlag {
+		fmt.Printf("\nNext steps:\n")
+		fmt.Printf("  1. Run: saz generate --models ./app/%s --output ./app/%s\n", appName, appName)
+		fmt.Printf("  2. Run: saz makemigrations initial --auto --models ./app/%s\n", appName)
+		fmt.Printf("  3. Run: saz migrate up\n")
+	}
 
 	return nil
 }

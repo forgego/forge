@@ -513,40 +513,29 @@ func validateAuthWiring(projectRoot string) error {
 	return err
 }
 
-// checkAuthWiring reads main.go and go.mod and verifies the wiring can be
+// checkAuthWiring reads the server entry point and go.mod and verifies the wiring can be
 // applied. It returns the module path and file content for wireAuthAPI to
 // use, plus alreadyWired when no change is needed.
 func checkAuthWiring(projectRoot string) (modulePath, content string, alreadyWired bool, err error) {
-	mainPath := filepath.Join(projectRoot, "main.go")
+	mainPath := serverMainPath(projectRoot)
 	mainBytes, readErr := os.ReadFile(mainPath)
 	if os.IsNotExist(readErr) {
 		return "", "", true, nil
 	}
 	if readErr != nil {
-		return "", "", false, fmt.Errorf("failed to read main.go: %w", readErr)
+		return "", "", false, fmt.Errorf("failed to read cmd/server/main.go: %w", readErr)
 	}
-	moduleBytes, readErr := os.ReadFile(filepath.Join(projectRoot, "go.mod"))
+	modulePath, readErr = projectModulePath(projectRoot)
 	if readErr != nil {
-		return "", "", false, fmt.Errorf("failed to read go.mod: %w", readErr)
-	}
-	for _, line := range strings.Split(string(moduleBytes), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) == 2 && fields[0] == "module" {
-			modulePath = fields[1]
-			break
-		}
-	}
-	if modulePath == "" {
-		return "", "", false, fmt.Errorf("failed to wire auth API: go.mod has no module directive")
+		return "", "", false, fmt.Errorf("failed to wire auth API: %w", readErr)
 	}
 
 	content = string(mainBytes)
-	if strings.Contains(content, "auth.RegisterAuthAPI(") {
+	if strings.Contains(content, "auth.RegisterAuthAPI(") || strings.Contains(content, "auth.RegisterAuthAPIWithSecuritySettings(") {
 		return modulePath, content, true, nil
 	}
-	serverImport := `"github.com/gosaz-dev/gosaz/server"`
-	if !strings.Contains(content, serverImport) {
-		return "", "", false, fmt.Errorf("failed to wire auth API: server import not found in main.go")
+	if !strings.Contains(content, gosazServerImport) {
+		return "", "", false, fmt.Errorf("failed to wire auth API: server import not found in cmd/server/main.go")
 	}
 	adminRoutes := `		if settings.Admin.Enabled {
 			router.Mount(settings.Admin.Path, adminSite.Handler())
@@ -558,7 +547,7 @@ func checkAuthWiring(projectRoot string) (modulePath, content string, alreadyWir
 }
 
 func wireAuthAPI(projectRoot string) error {
-	mainPath := filepath.Join(projectRoot, "main.go")
+	mainPath := serverMainPath(projectRoot)
 	modulePath, content, alreadyWired, err := checkAuthWiring(projectRoot)
 	if err != nil {
 		return err
@@ -567,8 +556,7 @@ func wireAuthAPI(projectRoot string) error {
 		// No main.go to wire, or auth routes are already registered.
 		return nil
 	}
-	serverImport := `"github.com/gosaz-dev/gosaz/server"`
-	content = strings.Replace(content, serverImport, fmt.Sprintf("%q\n\t%s", modulePath+"/app/auth", serverImport), 1)
+	content = strings.Replace(content, gosazServerImport, fmt.Sprintf("%q\n\t%s", modulePath+"/app/auth", gosazServerImport), 1)
 
 	adminRoutes := `		if settings.Admin.Enabled {
 			router.Mount(settings.Admin.Path, adminSite.Handler())
@@ -581,7 +569,7 @@ func wireAuthAPI(projectRoot string) error {
 		}`
 	content = strings.Replace(content, adminRoutes, authRoutes, 1)
 	if err := os.WriteFile(mainPath, []byte(content), 0644); err != nil {
-		return fmt.Errorf("failed to update main.go: %w", err)
+		return fmt.Errorf("failed to update cmd/server/main.go: %w", err)
 	}
 	return nil
 }

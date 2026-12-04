@@ -37,7 +37,9 @@ func configure() {
 func TestAuthCommandCleansUpPartialScaffoldWhenWiringFails(t *testing.T) {
 	projectPath := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "go.mod"), []byte("module example.com/wiretest\n\ngo 1.23\n"), 0644))
-	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "main.go"), []byte(unwirableMain), 0644))
+	mainPath := filepath.Join(projectPath, "cmd", "server", "main.go")
+	require.NoError(t, os.MkdirAll(filepath.Dir(mainPath), 0755))
+	require.NoError(t, os.WriteFile(mainPath, []byte(unwirableMain), 0644))
 
 	originalWD, err := os.Getwd()
 	require.NoError(t, err)
@@ -51,8 +53,24 @@ func TestAuthCommandCleansUpPartialScaffoldWhenWiringFails(t *testing.T) {
 	require.True(t, os.IsNotExist(statErr), "partial auth app directory was left behind after wiring failure")
 
 	// After fixing main.go a second run must succeed.
-	require.NoError(t, os.WriteFile(filepath.Join(projectPath, "main.go"), []byte(wirableMain), 0644))
+	require.NoError(t, os.WriteFile(mainPath, []byte(wirableMain), 0644))
 	require.NoError(t, NewAuthCommand().Execute(&core.Context{}, nil))
 	require.FileExists(t, filepath.Join(projectPath, "app", "auth", "models.go"))
 	require.FileExists(t, filepath.Join(projectPath, "app", "auth", "api.go"))
+}
+
+func TestAuthCommandWiresSimpleTemplateServerMain(t *testing.T) {
+	projectPath := filepath.Join(t.TempDir(), "wiretest")
+	require.NoError(t, createProjectStructure(projectPath, "example.com/wiretest", "simple", "sqlite", false))
+
+	originalWD, err := os.Getwd()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = os.Chdir(originalWD) })
+	require.NoError(t, os.Chdir(projectPath))
+
+	require.NoError(t, NewAuthCommand().Execute(&core.Context{}, nil))
+	main, err := os.ReadFile(filepath.Join(projectPath, "cmd", "server", "main.go"))
+	require.NoError(t, err)
+	require.Contains(t, string(main), `"example.com/wiretest/app/auth"`)
+	require.Contains(t, string(main), "auth.RegisterAuthAPIWithSecuritySettings(")
 }
