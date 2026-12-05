@@ -83,6 +83,11 @@ func ColumnDefinition(driver core.Driver, field generator.FieldDefinition) (stri
 	return b.BuildColumnDefinition(field)
 }
 
+// FieldSQLType returns the SQL type the driver's column builder emits for field.
+func FieldSQLType(driver core.Driver, field generator.FieldDefinition) string {
+	return mapFieldTypeToSQL(field, driver.IsSQLite(), driver.IsPostgreSQL())
+}
+
 // mapCascadeType maps cascade type strings to SQL
 func mapCascadeType(cascade string) string {
 	cascade = strings.TrimPrefix(cascade, "Cascade")
@@ -145,6 +150,16 @@ func formatDefaultValue(value interface{}, goType string, fieldType string, fiel
 
 // mapFieldTypeToSQL maps field types to SQL types
 func mapFieldTypeToSQL(field generator.FieldDefinition, isSQLite, isPostgres bool) string {
+	if isSQLite {
+		if sqliteType, ok := field.Options["sqlite_type"].(string); ok && sqliteType != "" {
+			return sqliteType
+		}
+		fieldType := generator.NormalizeFieldType(field.Type)
+		custom, _ := field.Options["custom"].(bool)
+		if fieldType == "TypedField" || fieldType == "Custom" || custom {
+			return "TEXT"
+		}
+	}
 	if dbType, ok := field.Options["db_type"].(string); ok && dbType != "" {
 		return dbType
 	}

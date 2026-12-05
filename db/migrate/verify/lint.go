@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/gosaz-dev/gosaz/db/migrate/parse"
 	"github.com/gosaz-dev/gosaz/db/migrate/sqlfile"
 )
 
@@ -108,8 +109,47 @@ func getDefaultRules() []LintRule {
 		&InconsistentNamingRule{},
 		&DestructiveOperationRule{},
 		&DataLossWarningRule{},
+		&CustomTypeUsingRule{},
 		&PerformanceImpactRule{},
 	}
+}
+
+// CustomTypeUsingRule requires an explicit conversion expression when a
+// handwritten migration changes a column to a custom PostgreSQL type.
+type CustomTypeUsingRule struct{}
+
+func (r *CustomTypeUsingRule) Name() string {
+	return "custom-type-using"
+}
+
+var alterColumnTypeLintPattern = regexp.MustCompile(`(?is)^ALTER\s+TABLE\s+.*?\s+ALTER\s+(?:COLUMN\s+)?(?:"(?:[^"]|"")*"|'(?:[^']|'')*'|\w+)\s+(?:SET\s+DATA\s+)?TYPE\s+(.+)$`)
+var usingClauseLintPattern = regexp.MustCompile(`(?i)\bUSING\b`)
+
+func (r *CustomTypeUsingRule) Check(filePath, content string, lines []string) []LintResult {
+	statements, err := sqlfile.SplitStatements(content)
+	if err != nil {
+		return nil
+	}
+	var results []LintResult
+	for _, statement := range statements {
+		matches := alterColumnTypeLintPattern.FindStringSubmatch(strings.TrimSpace(statement))
+		if matches == nil {
+			continue
+		}
+		typeSQL := strings.TrimSpace(matches[1])
+		if usingClauseLintPattern.MatchString(typeSQL) {
+			continue
+		}
+		if parse.IsBuiltInSQLType(typeSQL) {
+			continue
+		}
+		results = append(results, LintResult{
+			File:    filePath,
+			Level:   "error",
+			Message: fmt.Sprintf("custom column type change to %s needs an explicit USING cast", parse.CanonicalSQLType(typeSQL)),
+		})
+	}
+	return results
 }
 
 // LargeMigrationRule checks for migrations that are too large

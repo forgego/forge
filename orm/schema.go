@@ -175,7 +175,7 @@ func BuildModelSchema(schemaInstance schema.Schema) (*ModelSchema, error) {
 		fieldInfo := FieldInfo{
 			Name:       field.Name,
 			DBColumn:   field.DBColumn,
-			Type:       getGoType(field.Type),
+			Type:       getGoType(field),
 			Required:   field.Required,
 			PrimaryKey: field.PrimaryKey,
 			Unique:     field.Unique,
@@ -319,9 +319,13 @@ func fieldStructName(f FieldInfo) string {
 	return f.DBColumn
 }
 
-// getGoType converts schema.FieldType to reflect.Type
-func getGoType(ft schema.FieldType) reflect.Type {
-	switch ft {
+// getGoType returns a field's concrete Go type when declared, otherwise it
+// converts the built-in schema type to its default Go type.
+func getGoType(field schema.Field) reflect.Type {
+	if field.Type == schema.TypeCustom && field.GoType != nil {
+		return field.GoType
+	}
+	switch field.Type {
 	case schema.TypeInt64:
 		return reflect.TypeOf(int64(0))
 	case schema.TypeInt32:

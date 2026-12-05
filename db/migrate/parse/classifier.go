@@ -21,7 +21,7 @@ const (
 	StmtDropTable
 	StmtDropIndex
 	StmtDropColumn
-	StmtNonDDL // SELECT, INSERT, UPDATE, DELETE, etc.
+	StmtNonDDL // Statements that do not change the reconstructed table state.
 )
 
 // Classifier classifies SQL statements by type
@@ -63,6 +63,12 @@ func (c *Classifier) Classify(stmt string) StatementKind {
 		return StmtDropTable
 	case strings.HasPrefix(upper, "DROP INDEX"):
 		return StmtDropIndex
+	case strings.HasPrefix(upper, "CREATE DOMAIN "),
+		strings.HasPrefix(upper, "CREATE TYPE "),
+		strings.HasPrefix(upper, "CREATE EXTENSION "):
+		// Custom types and extensions must precede tables that use them, but
+		// they do not have a representation in the reconstructed table state.
+		return StmtNonDDL
 	}
 
 	// Check for non-DDL statements (skip these)

@@ -9,6 +9,7 @@ import (
 
 	"github.com/gosaz-dev/gosaz/codegen"
 	"github.com/gosaz-dev/gosaz/db/migrate/core"
+	"github.com/gosaz-dev/gosaz/db/migrate/parse"
 	"github.com/gosaz-dev/gosaz/db/migrate/sql"
 	"github.com/gosaz-dev/gosaz/utils"
 )
@@ -80,7 +81,37 @@ func (d *Detector) DetectChangesWithOptions(current, previous []*generator.Model
 	if err != nil {
 		return nil, err
 	}
-	return d.detectChanges(current, previous, opts.NoRename, renames)
+	changes, err := d.detectChanges(current, previous, opts.NoRename, renames)
+	if err != nil {
+		return nil, err
+	}
+	if d.driver.IsPostgreSQL() {
+		if err := rejectCustomTypeChanges(changes, d.driver); err != nil {
+			return nil, err
+		}
+	}
+	return changes, nil
+}
+
+func rejectCustomTypeChanges(changes []core.Change, driver core.Driver) error {
+	for _, change := range changes {
+		modify, ok := change.(*core.ModifyColumn)
+		if !ok {
+			continue
+		}
+		oldType := parse.CanonicalSQLType(sql.FieldSQLType(driver, modify.OldColumn))
+		newType := parse.CanonicalSQLType(sql.FieldSQLType(driver, modify.NewColumn))
+		if oldType == newType {
+			continue
+		}
+		oldCustom := generator.NormalizeFieldType(modify.OldColumn.Type) == "TypedField" || !parse.IsBuiltInSQLType(oldType)
+		newCustom := generator.NormalizeFieldType(modify.NewColumn.Type) == "TypedField" || !parse.IsBuiltInSQLType(newType)
+		if oldCustom || newCustom {
+			return fmt.Errorf("custom column type change %s.%s: %s -> %s needs a handwritten USING cast; write it in a SQL migration (saz makemigrations <name> --empty) and re-run",
+				modify.Table, modify.NewColumn.Name, oldType, newType)
+		}
+	}
+	return nil
 }
 
 func (d *Detector) detectChanges(current, previous []*generator.ModelDefinition, noRename bool, renames []*renameSpec) ([]core.Change, error) {
@@ -580,6 +611,21 @@ func normalizeDDL(ddl string) string {
 func canonicalColumn(field generator.FieldDefinition) generator.FieldDefinition {
 	if autoNowAdd, ok := field.Options["auto_now_add"].(bool); ok && autoNowAdd && !field.PrimaryKey {
 		field.Required = true
+	}
+	for _, key := range []string{"db_type", core.SQLTypeOption} {
+		value, ok := field.Options[key].(string)
+		if !ok || value == "" {
+			continue
+		}
+		if field.Options == nil {
+			break
+		}
+		options := make(map[string]interface{}, len(field.Options))
+		for optionKey, optionValue := range field.Options {
+			options[optionKey] = optionValue
+		}
+		options[key] = parse.CanonicalSQLType(value)
+		field.Options = options
 	}
 	return field
 }

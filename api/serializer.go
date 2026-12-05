@@ -6,8 +6,17 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gosaz-dev/gosaz/api/internal/customfields"
 	"github.com/gosaz-dev/gosaz/schema"
 )
+
+type customFieldSerializationError struct {
+	err error
+}
+
+func (value customFieldSerializationError) MarshalJSON() ([]byte, error) {
+	return nil, value.err
+}
 
 // Serializer is the base interface for all serializers
 type Serializer interface {
@@ -173,12 +182,12 @@ func NewModelSerializer(model interface{}) *ModelSerializer {
 
 // modelToMap converts a model struct to a map
 func modelToMap(model interface{}) map[string]interface{} {
-	return modelToMapWithTypes(model, schemaFieldTypes(model))
+	return modelToMapWithTypes(model, schemaFieldsForJSON(model))
 }
 
 // modelToMapWithTypes converts a model struct to a map using schema field
 // types where their wire representation differs from Go's default encoding.
-func modelToMapWithTypes(model interface{}, fieldTypes map[string]schema.FieldType) map[string]interface{} {
+func modelToMapWithTypes(model interface{}, schemaFields map[string]schema.Field) map[string]interface{} {
 	result := make(map[string]interface{})
 	v := reflect.ValueOf(model)
 	if v.Kind() == reflect.Ptr {
@@ -205,7 +214,7 @@ func modelToMapWithTypes(model interface{}, fieldTypes map[string]schema.FieldTy
 				anonVal = anonVal.Elem()
 			}
 			if anonVal.Kind() == reflect.Struct {
-				embeddedMap := modelToMapWithTypes(anonVal.Interface(), fieldTypes)
+				embeddedMap := modelToMapWithTypes(anonVal.Interface(), schemaFields)
 				for k, v := range embeddedMap {
 					result[k] = v
 				}
@@ -224,6 +233,16 @@ func modelToMapWithTypes(model interface{}, fieldTypes map[string]schema.FieldTy
 		if key == "" {
 			key = field.Name
 		}
+		fieldSchema := schemaFields[key]
+		if fieldSchema.Type == schema.TypeCustom {
+			customValue, err := customfields.JSONValue(value)
+			if err != nil {
+				result[key] = customFieldSerializationError{err: err}
+			} else {
+				result[key] = customValue
+			}
+			continue
+		}
 
 		// Handle different types
 		switch value.Kind() {
@@ -240,7 +259,7 @@ func modelToMapWithTypes(model interface{}, fieldTypes map[string]schema.FieldTy
 		case reflect.Struct:
 			if value.Type() == reflect.TypeOf(time.Time{}) {
 				if timeVal, ok := value.Interface().(time.Time); ok {
-					result[key] = formatSchemaTime(timeVal, fieldTypes[key])
+					result[key] = formatSchemaTime(timeVal, fieldSchema.Type)
 				}
 			} else {
 				result[key] = modelToMap(value.Interface())
@@ -249,14 +268,14 @@ func modelToMapWithTypes(model interface{}, fieldTypes map[string]schema.FieldTy
 			if !value.IsNil() {
 				if value.Type().Elem() == reflect.TypeOf(time.Time{}) {
 					if timeVal, ok := value.Interface().(*time.Time); ok && timeVal != nil {
-						result[key] = formatSchemaTime(*timeVal, fieldTypes[key])
+						result[key] = formatSchemaTime(*timeVal, fieldSchema.Type)
 					}
 				} else {
 					result[key] = modelToMap(value.Elem().Interface())
 				}
 			}
 		case reflect.Slice, reflect.Array:
-			if fieldTypes[key] == schema.TypeJSON {
+			if fieldSchema.Type == schema.TypeJSON {
 				if raw, ok := value.Interface().([]byte); ok && json.Valid(raw) {
 					result[key] = json.RawMessage(raw)
 					break
@@ -304,9 +323,9 @@ func formatSchemaTime(value time.Time, fieldType schema.FieldType) string {
 	}
 }
 
-// schemaFieldTypes maps response keys to schema types. Field resolution also
-// considers db tags so renamed concrete fields retain their schema semantics.
-func schemaFieldTypes(model interface{}) map[string]schema.FieldType {
+// schemaFieldsForJSON maps response keys to fields whose schema changes their
+// JSON representation. Field resolution also considers db tags.
+func schemaFieldsForJSON(model interface{}) map[string]schema.Field {
 	var s schema.Schema
 	if v, ok := model.(schema.Schema); ok {
 		s = v
@@ -325,9 +344,9 @@ func schemaFieldTypes(model interface{}) map[string]schema.FieldType {
 		return nil
 	}
 
-	out := make(map[string]schema.FieldType)
+	out := make(map[string]schema.Field)
 	for _, field := range s.Fields() {
-		if field.Type != schema.TypeJSON && field.Type != schema.TypeDate {
+		if field.Type != schema.TypeJSON && field.Type != schema.TypeDate && field.Type != schema.TypeCustom {
 			continue
 		}
 		if resolved, ok := schema.ResolveField(model, field); ok {
@@ -336,7 +355,7 @@ func schemaFieldTypes(model interface{}) map[string]schema.FieldType {
 				name = resolved.GoName
 			}
 			if name != "" && name != "-" {
-				out[name] = field.Type
+				out[name] = field
 			}
 		}
 	}
