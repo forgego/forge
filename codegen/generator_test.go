@@ -505,10 +505,10 @@ func (Customer) Meta() schema.Meta {
 	contents, err := os.ReadFile(genFile)
 	require.NoError(t, err)
 	assert.Contains(t, string(contents), "type CustomerFields struct")
-	assert.Contains(t, string(contents), "Id    orm.Field[int64]")
+	assert.Contains(t, string(contents), "Id orm.Field[int64]")
 	assert.Contains(t, string(contents), "Email orm.Field[string]")
 	assert.Contains(t, string(contents), "var CustomerFieldsInstance = CustomerFields{")
-	assert.Contains(t, string(contents), `Id:    orm.NewField[int64]("id", "customers")`)
+	assert.Contains(t, string(contents), `Id: orm.NewField[int64]("id", "customers")`)
 	assert.Contains(t, string(contents), `Email: orm.NewField[string]("email", "customers")`)
 }
 

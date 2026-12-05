@@ -3,7 +3,6 @@ package generator
 import (
 	"bytes"
 	"fmt"
-	"go/format"
 	"io"
 	"os"
 	pathpkg "path"
@@ -96,11 +95,7 @@ func (w *Writer) renderCombined(definitions []*ModelDefinition) ([]byte, error) 
 	if err != nil {
 		return nil, err
 	}
-	formatted, err := format.Source(contents)
-	if err != nil {
-		return nil, fmt.Errorf("failed to format combined output: %w", err)
-	}
-	return formatted, nil
+	return contents, nil
 }
 
 func schemaFieldExpression(field FieldDefinition) string {

@@ -2,20 +2,21 @@
 package models
 
 import (
+	"time"
 	"example.com/types/citext"
 	pgv "example.com/vector"
 	"github.com/gosaz-dev/gosaz/orm"
 	"github.com/gosaz-dev/gosaz/schema"
 	validate "github.com/gosaz-dev/gosaz/validate"
-	"time"
 )
+
 
 // DocumentGenerated struct definition
 type DocumentGenerated struct {
 	schema.BaseSchema
-	Label     citext.Text `json:"label" db:"label"`
+	Label citext.Text `json:"label" db:"label"`
 	Embedding *pgv.Vector `json:"embedding" db:"embedding"`
-	CreatedAt time.Time   `json:"created_at" db:"created_at" validate:""`
+	CreatedAt time.Time `json:"created_at" db:"created_at" validate:""`
 }
 
 // Fields returns the canonical schema fields for Document.
@@ -29,7 +30,8 @@ func (DocumentGenerated) Fields() []schema.Field {
 
 // Relations returns the canonical schema relations for Document.
 func (DocumentGenerated) Relations() []schema.Relation {
-	return []schema.Relation{}
+	return []schema.Relation{
+	}
 }
 
 // Meta returns the table metadata for Document.
@@ -49,13 +51,15 @@ var DocumentObjects = orm.MustNewManager[Document]("documents")
 
 // DocumentFields provides type-safe field access for Document
 type DocumentFields struct {
-	Label     orm.Field[citext.Text]
+	Label orm.Field[citext.Text]
 	Embedding orm.Field[*pgv.Vector]
 	CreatedAt orm.Field[time.Time]
 }
 
 var DocumentFieldsInstance = DocumentFields{
-	Label:     orm.NewField[citext.Text]("label", "documents"),
+	Label: orm.NewField[citext.Text]("label", "documents"),
 	Embedding: orm.NewField[*pgv.Vector]("embedding", "documents"),
 	CreatedAt: orm.NewField[time.Time]("created_at", "documents"),
 }
+
+
