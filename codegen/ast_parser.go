@@ -7,15 +7,22 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	pathpkg "path"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
+
+type sourceImport struct {
+	spec string
+}
 
 // ASTParser parses Go AST to extract schema definitions
 type ASTParser struct {
 	fset          *token.FileSet
 	diagnostics   []Diagnostic
 	schemaAliases map[string]bool
+	sourceImports map[string]sourceImport
 }
 
 // NewASTParser creates a new AST parser
@@ -216,13 +223,23 @@ func (p *ASTParser) ParseFile(filename string) ([]*ModelDefinition, error) {
 		return nil, err
 	}
 	p.schemaAliases = make(map[string]bool)
+	p.sourceImports = make(map[string]sourceImport)
 	for _, imported := range node.Imports {
-		if imported.Path.Value != `"github.com/gosaz-dev/gosaz/schema"` {
+		importPath, unquoteErr := strconv.Unquote(imported.Path.Value)
+		if unquoteErr != nil {
 			continue
 		}
-		name := "schema"
+		name := pathpkg.Base(importPath)
+		spec := strconv.Quote(importPath)
 		if imported.Name != nil {
 			name = imported.Name.Name
+			spec = name + " " + strconv.Quote(importPath)
+		}
+		if name != "." && name != "_" {
+			p.sourceImports[name] = sourceImport{spec: spec}
+		}
+		if importPath != "github.com/gosaz-dev/gosaz/schema" {
+			continue
 		}
 		p.schemaAliases[name] = true
 	}

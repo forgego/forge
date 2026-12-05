@@ -23,6 +23,7 @@ import (
 	"github.com/gosaz-dev/gosaz/api/docs"
 	apierrors "github.com/gosaz-dev/gosaz/api/errors"
 	"github.com/gosaz-dev/gosaz/api/exceptions"
+	"github.com/gosaz-dev/gosaz/api/internal/customfields"
 	"github.com/gosaz-dev/gosaz/api/parsers"
 	"github.com/gosaz-dev/gosaz/api/permissions"
 	"github.com/gosaz-dev/gosaz/api/renderers"
@@ -2484,6 +2485,9 @@ func setFieldValue(field reflect.Value, value interface{}, schemaField ...*schem
 	var fieldSchema *schema.Field
 	if len(schemaField) > 0 {
 		fieldSchema = schemaField[0]
+	}
+	if fieldSchema != nil && fieldSchema.Type == schema.TypeCustom {
+		return customfields.SetJSONValue(field, value)
 	}
 
 	if fieldSchema != nil && fieldSchema.Type == schema.TypeJSON {

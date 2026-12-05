@@ -23,3 +23,16 @@ func TestClassifyDropColumnByStructure(t *testing.T) {
 		}
 	}
 }
+
+func TestClassifyCustomTypeSetupAsStateNeutral(t *testing.T) {
+	c := NewClassifier()
+	for _, statement := range []string{
+		`CREATE DOMAIN short_code AS varchar(16);`,
+		`CREATE TYPE order_status AS ENUM ('open', 'closed');`,
+		`CREATE EXTENSION IF NOT EXISTS citext;`,
+	} {
+		if got := c.Classify(statement); got != StmtNonDDL {
+			t.Errorf("Classify(%q) = %v, want state-neutral %v", statement, got, StmtNonDDL)
+		}
+	}
+}

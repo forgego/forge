@@ -1,6 +1,7 @@
 package orm
 
 import (
+	"database/sql/driver"
 	"fmt"
 	"reflect"
 	"strings"
@@ -47,6 +48,17 @@ func insertOmitsZeroValue(field schema.Field, value interface{}, fkColumns map[s
 	rv := reflect.ValueOf(value)
 	if !rv.IsValid() {
 		return true
+	}
+	if field.Type == schema.TypeCustom {
+		if rv.Kind() == reflect.Ptr && rv.IsNil() {
+			return true
+		}
+		if valuer, ok := value.(driver.Valuer); ok {
+			driverValue, err := valuer.Value()
+			// Write values whose conversion fails so database/sql returns the
+			// conversion error instead of silently turning it into an omission.
+			return err == nil && driverValue == nil
+		}
 	}
 	if !rv.IsZero() {
 		return false

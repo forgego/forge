@@ -227,11 +227,12 @@ func parseAlterColumn(sql string) *core.AlterColumn {
 		change.SetDefault = true
 		change.Default, change.DBDefault = parseDefault(readExpression(alterColumnSetDefaultRegex.FindStringSubmatch(action)[1]))
 	case alterColumnTypeRegex.MatchString(action):
-		typeMatch := columnTypeRegex.FindStringSubmatch(alterColumnTypeRegex.FindStringSubmatch(action)[1])
-		if typeMatch == nil {
+		typeSQL := alterColumnTypeRegex.FindStringSubmatch(action)[1]
+		typeName, _, ok := matchSQLTypeExpression(typeSQL)
+		if !ok {
 			return nil
 		}
-		field := fieldForSQLType("", typeMatch[1])
+		field := fieldForSQLType("", typeName)
 		change.NewType = &field
 	default:
 		return nil
@@ -275,18 +276,16 @@ func (p *DDLParser) parseAddColumn(sql string) *core.AddColumn {
 	if matches == nil {
 		return nil
 	}
-	typeMatch := columnTypeRegex.FindStringSubmatch(sql[matches[1]:])
-	if len(typeMatch) < 2 {
+	typeStr, consumed, ok := matchSQLTypeExpression(sql[matches[1]:])
+	if !ok {
 		return nil
 	}
 
 	tableName := sql[matches[2]:matches[3]]
 	columnName := sql[matches[4]:matches[5]]
-	typeStr := typeMatch[1] // Keep type as opaque string
-
 	// Parse basic constraints from remaining SQL, matching keywords outside
 	// quoted literals and the default expression
-	remaining := sql[matches[1]+len(typeMatch[0]):]
+	remaining := sql[matches[1]+consumed:]
 	masked, defaultExpr, hasDefault := maskedClauses(remaining)
 	required := strings.Contains(strings.ToUpper(masked), "NOT NULL")
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
+	"github.com/gosaz-dev/gosaz/api/internal/customfields"
 	"github.com/gosaz-dev/gosaz/orm"
 	"github.com/gosaz-dev/gosaz/schema"
 	validation "github.com/gosaz-dev/gosaz/validate"
@@ -217,7 +218,7 @@ func (ts *TypedSerializer[T]) Validate() error {
 			ts.addError(name, err.Error())
 			continue
 		}
-		converted, err := valueForField(value, destination.Type())
+		converted, err := valueForSchemaField(value, destination.Type(), field.schemaField)
 		if err != nil {
 			ts.addError(name, err.Error())
 			continue
@@ -282,6 +283,14 @@ func (ts *TypedSerializer[T]) Serialize(instance *T) (map[string]interface{}, er
 		if err != nil {
 			return nil, fmt.Errorf("field %s: %w", name, err)
 		}
+		if field.schemaField != nil && field.schemaField.Type == schema.TypeCustom {
+			customValue, err := customfields.JSONValue(fieldValue)
+			if err != nil {
+				return nil, fmt.Errorf("field %s: %w", name, err)
+			}
+			result[name] = customValue
+			continue
+		}
 		result[name] = fieldValue.Interface()
 	}
 
@@ -309,7 +318,7 @@ func (ts *TypedSerializer[T]) populateInstance() error {
 			ts.valid = false
 			return fmt.Errorf("field %s: %w", name, err)
 		}
-		converted, err := valueForField(value, fieldValue.Type())
+		converted, err := valueForSchemaField(value, fieldValue.Type(), field.schemaField)
 		if err != nil {
 			ts.valid = false
 			return fmt.Errorf("field %s: %w", name, err)
